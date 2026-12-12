@@ -57,6 +57,9 @@ BEGIN
 END;
 
 IF EXISTS (SELECT 1 FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo'))
+/*
+Throw is getting errors.
+*/
 BEGIN
     THROW 51001,
       'SmartParkDB already contains tables from another schema version. This clean installer will not overwrite them. Back up the database, rename/drop the old database only after confirming it is safe, then run this script again.',
