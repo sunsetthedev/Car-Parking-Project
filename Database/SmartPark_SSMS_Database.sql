@@ -35,6 +35,13 @@ GO
 
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
 
 DECLARE @ExpectedSchemaVersion nvarchar(128) = N'ERD-FINAL-2026.12.12-v1';
 DECLARE @InstalledSchemaVersion nvarchar(128);
@@ -50,6 +57,9 @@ BEGIN
 END;
 
 IF EXISTS (SELECT 1 FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo'))
+/*
+Throw is getting errors.
+*/
 BEGIN
     THROW 51001,
       'SmartParkDB already contains tables from another schema version. This clean installer will not overwrite them. Back up the database, rename/drop the old database only after confirming it is safe, then run this script again.',
