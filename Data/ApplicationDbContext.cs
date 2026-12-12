@@ -1,9 +1,7 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
+// Reserved for Member 1.
+// Add ASP.NET Core Identity configuration and map the Users/Roles tables here.
+namespace SmartPark.Data;
 
-namespace Car_Parking_Project.Data
+public class ApplicationDbContext
 {
-    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext(options)
-    {
-    }
 }
