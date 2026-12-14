@@ -1,0 +1,26 @@
+@model Car_Parking_Project.ViewModels.VehicleEntryViewModel
+@{ ViewData["Title"] = "Vehicle entry"; }
+<div class="page-header"><div><span class="eyebrow">PARKING OPERATIONS · STAFF</span><h1>Vehicle entry</h1><p class="page-subtitle">Search a vehicle plate, verify membership and record the driver when one is registered.</p></div><a class="btn btn-light rounded-pill px-4" asp-action="Active">View active parking</a></div>
+<div class="row g-3"><div class="col-lg-7"><div class="panel panel-body">
+    <h5 class="fw-bold mb-1">1. Search vehicle plate</h5><p class="text-secondary small mb-3">Registered members and vehicles can be found by plate. A new Walk-in vehicle can be entered without a Member account or pre-registration.</p>
+    <form asp-action="Entry" method="get" class="row g-2"><div class="col-sm-8"><input name="plate" value="@Model.PlateNumber" class="form-control" placeholder="Vehicle plate number" maxlength="20" required /></div><div class="col-sm-4"><button class="btn btn-outline-primary rounded-pill w-100">Find vehicle</button></div></form>
+    @if (ViewBag.LookupMessage != null) { <div class="alert alert-info mt-3 mb-0">@ViewBag.LookupMessage</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.MembershipStatus))
+    {
+        <div class="alert @(Model.IsWalkIn ? "alert-warning" : "alert-success") mt-3 mb-0">
+            <strong>Membership:</strong> @Model.MembershipStatus · <strong>Parking type:</strong> @Model.MembershipType
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerName)) { <div class="mt-1">Customer: <strong>@Model.CustomerName</strong></div> }
+            @if (!string.IsNullOrWhiteSpace(Model.VehicleDescription)) { <div>Vehicle: @Model.VehicleDescription</div> }
+        </div>
+        <hr class="my-4"/><h5 class="fw-bold mb-1">2. Record vehicle entry</h5>
+        <p class="text-secondary small">Driver is optional for Walk-in vehicles. When a registered vehicle has assigned drivers, select the person who brought the vehicle in.</p>
+        <form asp-action="Entry" method="post">
+            <input asp-for="PlateNumber" type="hidden"/>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="mb-3"><label asp-for="DriverId" class="form-label"></label><select asp-for="DriverId" asp-items="Model.Drivers" class="form-select"><option value="">No driver selected / Walk-in</option></select><span asp-validation-for="DriverId" class="text-danger"></span></div>
+            <button class="btn btn-primary rounded-pill px-4">Confirm entry and assign parking spot →</button>
+        </form>
+    }
+</div></div>
+<div class="col-lg-5"><div class="panel panel-body"><span class="eyebrow">ENTRY CHECKLIST</span><h5 class="fw-bold mt-1">Before assigning a spot</h5><ul class="text-secondary ps-3 mb-0"><li class="mb-2">Vehicle plate is checked against the database.</li><li class="mb-2">A new Walk-in vehicle is saved automatically with no Customer / Member record.</li><li class="mb-2">A selected driver must be assigned to the selected vehicle.</li><li class="mb-2">Active membership and membership type are verified.</li><li class="mb-2">Walk-in and expired memberships use the Walk-in Zone and the global parking rate.</li><li>Suitable available parking spot is assigned automatically.</li></ul></div><div class="alert alert-info mt-3 small">The Parking module must have an active global Parking Rate and available spots. Walk-in / expired vehicles require a zone whose name contains <strong>Walk-in</strong> and Standard spots (SpotType = 1). Parking fee calculation and payment are handled by Member 4.</div></div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,8 @@
+@model IReadOnlyList<Car_Parking_Project.Models.Vehicle>
+@{ ViewData["Title"] = "Vehicles"; }
+<div class="page-header"><div><span class="eyebrow">VEHICLE DIRECTORY</span><h1>Vehicles</h1><p class="page-subtitle">Manage vehicle registrations and customer ownership.</p></div><a class="btn btn-primary rounded-pill px-4" asp-action="Create">+ Register vehicle</a></div>
+<div class="panel"><div class="panel-body"><form method="get" class="row g-2 mb-3"><div class="col-sm-8 col-lg-5"><input name="search" value="@(ViewData["Search"])" class="form-control" placeholder="Search plate, customer, brand or model"/></div><div class="col-auto"><button class="btn btn-outline-primary rounded-pill px-4">Search</button></div><div class="col-auto"><a class="btn btn-light rounded-pill px-4" asp-action="Index">Clear</a></div></form>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Plate number</th><th>Vehicle</th><th>Customer</th><th>Drivers</th><th class="text-end">Actions</th></tr></thead><tbody>
+@foreach (var item in Model) { <tr><td><span class="badge-soft">@item.PlateNumber</span></td><td class="fw-semibold">@item.Brand @item.Model <div class="small text-secondary">@item.VehicleType · @item.Color</div></td><td>@(item.Customer?.CustomerName ?? "Walk-in / Unassigned")</td><td>@item.VehicleDrivers.Count</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.VehicleId">View</a> <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.VehicleId">Edit</a></td></tr> }
+@if (!Model.Any()) { <tr><td colspan="5"><div class="empty-state">No vehicles found.</div></td></tr> }
+</tbody></table></div></div></div>

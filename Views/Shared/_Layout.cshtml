@@ -1,51 +1,70 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Car_Parking_Project</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] - SmartPark</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Car_Parking_Project.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Car_Parking_Project</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                    <partial name="_LoginPartial" />
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Car_Parking_Project - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+<header class="app-header">
+    <nav class="navbar navbar-expand-lg navbar-dark container-fluid px-3 px-lg-4">
+        <a class="navbar-brand brand-mark" asp-controller="Home" asp-action="Index">
+            <span class="brand-icon">P</span><span>Smart<span class="brand-light">Park</span></span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto ms-lg-4 gap-lg-1">
+                <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Overview</a></li>
+                @if (User.IsInRole("Admin"))
+                {
+                    <li class="nav-item"><a class="nav-link" asp-controller="Customers" asp-action="Index">Customers</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Vehicles" asp-action="Index">Vehicles</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Drivers" asp-action="Index">Drivers</a></li>
+                }
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Parking operations</a>
+                        <ul class="dropdown-menu dropdown-menu-dark shadow">
+                            @if (User.IsInRole("Staff"))
+                            {
+                                <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="Entry">Vehicle entry</a></li>
+                            }
+                            <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="Active">Active parking</a></li>
+                            @if (User.IsInRole("Staff"))
+                            {
+                                <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="Exit">Vehicle exit</a></li>
+                            }
+                            <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="History">Parking history</a></li>
+                            <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="LostTicket">Lost ticket / approvals</a></li>
+                        </ul>
+                    </li>
+                }
+            </ul>
+            <partial name="_LoginPartial" />
         </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+    </nav>
+</header>
+<main class="container-fluid app-main px-3 px-lg-4">
+    @if (TempData["Success"] is string success)
+    {
+        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">@success<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">@error<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+    }
+    @RenderBody()
+</main>
+<footer class="app-footer"><div class="container-fluid px-3 px-lg-4">SmartPark · Car Parking Management System <span>Member 2 · Vehicle & Parking Operations</span></div></footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

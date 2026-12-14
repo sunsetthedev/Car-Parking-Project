@@ -1,0 +1,82 @@
+@model IReadOnlyList<Car_Parking_Project.ViewModels.ActiveParkingViewModel>
+@{
+    ViewData["Title"] = "Active parking";
+}
+
+<div class="page-header">
+    <div>
+        <span class="eyebrow">LIVE PARKING FLOOR</span>
+        <h1>Active parking</h1>
+        <p class="page-subtitle">Vehicles currently occupying parking spots.</p>
+    </div>
+    @if (User.IsInRole("Staff"))
+    {
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary rounded-pill px-4" asp-action="Entry">+ Vehicle entry</a>
+            <a class="btn btn-light rounded-pill px-4" asp-action="Exit">Vehicle exit</a>
+        </div>
+    }
+</div>
+
+<div class="panel">
+    <div class="panel-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="eyebrow">CURRENT SESSIONS</span>
+                <div class="fs-4 fw-bold">
+                    @Model.Count <span class="fs-6 fw-normal text-secondary">vehicles parked</span>
+                </div>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary rounded-pill" asp-action="History">Parking history</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Ticket</th>
+                        <th>Vehicle</th>
+                        <th>Customer / Category</th>
+                        <th>Driver</th>
+                        <th>Spot</th>
+                        <th>Entry time (UTC)</th>
+                        <th>Duration</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Ticket" asp-route-id="@item.ParkingSessionId" class="fw-semibold">@item.TicketNumber</a>
+                            </td>
+                            <td><span class="badge-soft">@item.PlateNumber</span></td>
+                            <td>
+                                @(item.CustomerName ?? "Walk-in")
+                                <div class="small text-secondary">@item.ParkingCategory</div>
+                            </td>
+                            <td>@(item.DriverName ?? "Not recorded")</td>
+                            <td class="fw-semibold">@item.SpotNumber</td>
+                            <td>@item.EntryTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@TimeSpan.FromMinutes(item.ParkedMinutes).ToString(@"d\.hh\:mm")</td>
+                            <td class="text-end">
+                                @if (User.IsInRole("Staff"))
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="TransferSpot" asp-route-id="@item.ParkingSessionId">Transfer spot</a>
+                                }
+                                <a class="btn btn-sm btn-outline-primary" asp-action="TransferHistory" asp-route-id="@item.ParkingSessionId">History</a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8"><div class="empty-state">No vehicles are currently parked.</div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

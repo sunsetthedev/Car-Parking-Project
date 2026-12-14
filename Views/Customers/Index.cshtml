@@ -1,0 +1,13 @@
+@model IReadOnlyList<Car_Parking_Project.Models.Customer>
+@{ ViewData["Title"] = "Customers"; }
+<div class="page-header">
+    <div><span class="eyebrow">MEMBER DIRECTORY</span><h1>Customers</h1><p class="page-subtitle">Register and maintain customer membership records.</p></div>
+    <a class="btn btn-primary rounded-pill px-4" asp-action="Register">+ Register customer</a>
+</div>
+<div class="panel"><div class="panel-body">
+    <form method="get" class="row g-2 mb-3"><div class="col-sm-8 col-lg-5"><input name="search" value="@(ViewData["Search"])" class="form-control" placeholder="Search member number, name, phone or email" /></div><div class="col-auto"><button class="btn btn-outline-primary rounded-pill px-4">Search</button></div><div class="col-auto"><a class="btn btn-light rounded-pill px-4" asp-action="Index">Clear</a></div></form>
+    <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Member number</th><th>Customer</th><th>Phone</th><th>Email</th><th>Vehicles</th><th class="text-end">Actions</th></tr></thead><tbody>
+    @foreach (var item in Model) { <tr><td><span class="badge-soft">@item.MemberNumber</span></td><td class="fw-semibold">@item.CustomerName</td><td>@item.PhoneNumber</td><td>@(item.Email ?? "—")</td><td>@item.Vehicles.Count</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.CustomerId">View</a> <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.CustomerId">Edit</a></td></tr> }
+    @if (!Model.Any()) { <tr><td colspan="6"><div class="empty-state">No customer records found.</div></td></tr> }
+    </tbody></table></div>
+</div></div>
