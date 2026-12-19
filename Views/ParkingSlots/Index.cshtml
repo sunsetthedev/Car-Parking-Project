@@ -1,2 +1,1255 @@
-@{ ViewData["Title"] = "ParkingSlots"; }
-<!-- Empty view scaffold: implement the ParkingSlots list page. -->
+@model List<SmartPark.ViewModels.ParkingSpotViewModel>
+
+@{
+    ViewData["Title"] = "Parking Spots";
+
+    int total = Model.Count;
+
+    int available = Model.Count(
+        x => x.IsActuallyAvailable);
+
+    int unavailable = total - available;
+
+    int occupied = Model.Count(
+        x => x.DisplayStatus == "Occupied");
+
+    int reserved = Model.Count(
+        x => x.DisplayStatus == "Reserved");
+
+    int maintenance = Model.Count(
+        x => x.DisplayStatus == "Maintenance");
+
+    int disabled = Model.Count(
+        x => x.DisplayStatus == "Disabled");
+
+    double availablePercent = total == 0
+        ? 0
+        : Math.Round(available * 100.0 / total);
+
+    var statusData = new[]
+    {
+        new
+        {
+            Name = "Available",
+            Count = available,
+            Color = "#23965c"
+        },
+        new
+        {
+            Name = "Occupied",
+            Count = occupied,
+            Color = "#dc6262"
+        },
+        new
+        {
+            Name = "Reserved",
+            Count = reserved,
+            Color = "#4285d5"
+        },
+        new
+        {
+            Name = "Maintenance",
+            Count = maintenance,
+            Color = "#e4ad43"
+        },
+        new
+        {
+            Name = "Disabled",
+            Count = disabled,
+            Color = "#94a3b8"
+        }
+    };
+
+    var typeData = new[]
+    {
+        new { Id = 1, Name = "Walk-in" },
+        new { Id = 2, Name = "VIP" },
+        new { Id = 3, Name = "Owned" }
+    };
+
+    double offset = 0;
+}
+
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/css/parking-spot-modal.css"
+      asp-append-version="true" />
+
+
+<div class="m3-page">
+
+    <!-- Breadcrumb -->
+
+    <div class="m3-breadcrumb">
+
+        <span>Parking Configuration</span>
+
+        <span>/</span>
+
+        <span class="m3-breadcrumb-current">
+            Parking Spots
+        </span>
+
+    </div>
+
+
+    <!-- Page Header -->
+
+    <div class="m3-header">
+
+        <div>
+
+            <h1 class="m3-title">
+                Parking Spots
+            </h1>
+
+            <p class="m3-subtitle">
+                Manage parking spaces, types and availability.
+            </p>
+
+        </div>
+
+        <button type="button"
+                class="m3-btn m3-btn-primary m3-btn-add"
+                data-m3-open="createSpotDialog">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2">
+
+                <path d="M12 5v14M5 12h14" />
+
+            </svg>
+
+            Add Spot
+
+        </button>
+
+    </div>
+
+
+    <!-- Success Message -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="m3-alert m3-alert-success">
+
+            @TempData["Success"]
+
+        </div>
+    }
+
+
+    <!-- Error Message -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="m3-alert m3-alert-danger">
+
+            @TempData["Error"]
+
+        </div>
+    }
+
+
+    <!-- ======================================== -->
+    <!-- 1. Summary Cards                         -->
+    <!-- ======================================== -->
+
+    <div class="m3-summary m3-spot-summary">
+
+        <!-- Total Spots -->
+
+        <div class="m3-stat-card">
+
+            <div class="m3-stat-content">
+
+                <div class="m3-stat-label">
+                    Total Spots
+                </div>
+
+                <div class="m3-stat-value">
+                    @total
+                </div>
+
+                <div class="m3-stat-description">
+                    Total parking capacity
+                </div>
+
+            </div>
+
+            <div class="m3-stat-icon m3-icon-primary">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2">
+
+                    <rect x="3" y="3"
+                          width="7" height="7" rx="1" />
+
+                    <rect x="14" y="3"
+                          width="7" height="7" rx="1" />
+
+                    <rect x="3" y="14"
+                          width="7" height="7" rx="1" />
+
+                    <rect x="14" y="14"
+                          width="7" height="7" rx="1" />
+
+                </svg>
+
+            </div>
+
+        </div>
+
+
+        <!-- Available Spots -->
+
+        <div class="m3-stat-card">
+
+            <div class="m3-stat-content">
+
+                <div class="m3-stat-label">
+                    Available Spots
+                </div>
+
+                <div class="m3-stat-value m3-text-success">
+                    @available
+                </div>
+
+                <div class="m3-stat-description">
+                    Ready for eligible vehicles
+                </div>
+
+            </div>
+
+            <div class="m3-stat-icon m3-icon-available">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2">
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="m8 12 3 3 5-6" />
+
+                </svg>
+
+            </div>
+
+        </div>
+
+
+        <!-- Not Available Spots -->
+
+        <div class="m3-stat-card">
+
+            <div class="m3-stat-content">
+
+                <div class="m3-stat-label">
+                    Not Available
+                </div>
+
+                <div class="m3-stat-value m3-text-danger">
+                    @unavailable
+                </div>
+
+                <div class="m3-stat-description">
+                    Currently unavailable
+                </div>
+
+            </div>
+
+            <div class="m3-stat-icon m3-icon-unavailable">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2">
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="m9 9 6 6M15 9l-6 6" />
+
+                </svg>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================== -->
+    <!-- 2. Compact Parking Overview              -->
+    <!-- ======================================== -->
+
+    <div class="m3-spot-overview">
+
+
+        <!-- Overall Parking Status -->
+
+        <div class="m3-spot-overview-card">
+
+            <h2 class="m3-overview-title">
+                Overall Parking Status
+            </h2>
+
+            <div class="m3-status-overview-content">
+
+
+                <!-- Donut Chart -->
+
+                <div class="m3-donut-chart">
+
+                    <svg viewBox="0 0 120 120"
+                         role="img"
+                         aria-label="Parking availability: @availablePercent percent">
+
+                        <!-- Background Circle -->
+
+                        <circle cx="60"
+                                cy="60"
+                                r="47"
+                                fill="none"
+                                stroke="#edf0f4"
+                                stroke-width="13" />
+
+
+                        <!-- Status Segments -->
+                        @foreach (var status in statusData)
+                        {
+                            double percent = total == 0
+                                ? 0
+                                : status.Count * 100.0 / total;
+
+                            string dashArray =
+                                FormattableString.Invariant(
+                                    $"{percent} {100 - percent}");
+
+                            string dashOffset =
+                                (-offset).ToString(
+                                    System.Globalization
+                                        .CultureInfo.InvariantCulture);
+
+                            if (percent > 0)
+                            {
+                                <circle cx="60"
+                                        cy="60"
+                                        r="47"
+                                        fill="none"
+                                        stroke="@status.Color"
+                                        stroke-width="13"
+                                        pathLength="100"
+                                        stroke-dasharray="@dashArray"
+                                        stroke-dashoffset="@dashOffset"
+                                        transform="rotate(-90 60 60)" />
+                            }
+
+                            offset += percent;
+                        }
+
+                    </svg>
+
+
+                    <!-- Donut Center -->
+
+                    <div class="m3-donut-center">
+
+                        <strong>
+                            @(availablePercent)%
+                        </strong>
+
+                        <span>
+                            Available
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Status Legend -->
+
+                <div class="m3-status-legend">
+
+                    @foreach (var status in statusData)
+                    {
+                        <div class="m3-legend-row">
+
+                            <span class="m3-legend-dot"
+                                  style="background-color:@status.Color">
+                            </span>
+
+                            <span class="m3-legend-name">
+                                @status.Name
+                            </span>
+
+                            <strong>
+                                @status.Count
+                            </strong>
+
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Availability by Type -->
+
+        <div class="m3-spot-overview-card">
+
+            <div class="m3-type-overview-header">
+
+                <h2 class="m3-overview-title">
+                    Availability by Type
+                </h2>
+
+                <button type="button"
+                        class="m3-type-reset"
+                        data-spot-type-reset>
+
+                    All
+
+                </button>
+
+            </div>
+
+
+            <div class="m3-type-overview-list">
+
+                @foreach (var type in typeData)
+                {
+                    int typeTotal = Model.Count(
+                        x => x.SpotType == type.Id);
+
+                    int typeAvailable = Model.Count(
+                        x => x.SpotType == type.Id &&
+                             x.IsActuallyAvailable);
+
+                    double percent = typeTotal == 0
+                        ? 0
+                        : Math.Round(
+                            typeAvailable * 100.0 / typeTotal);
+
+                    <button type="button"
+                            class="m3-type-overview-row"
+                            data-spot-type-card="@type.Id"
+                            aria-pressed="false">
+
+
+                        <span class="m3-type-overview-info">
+
+
+                            <!-- Parking Type Name and Icon -->
+
+                            <span class="m3-type-overview-name">
+
+                                @if (type.Id == 1)
+                                {
+                                    <!-- Walk-in Icon -->
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+
+                                        <path d="m5 11 2-6h10l2 6" />
+
+                                        <rect x="3"
+                                              y="11"
+                                              width="18"
+                                              height="8"
+                                              rx="2" />
+
+                                        <path d="M5 19v2M19 19v2" />
+
+                                    </svg>
+                                }
+                                else if (type.Id == 2)
+                                {
+                                    <!-- VIP Icon -->
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+
+                                        <path d="m3 5 4 5 5-7 5 7 4-5-2 13H5z" />
+
+                                    </svg>
+                                }
+                                else
+                                {
+                                    <!-- Owned Icon -->
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+
+                                        <circle cx="8"
+                                                cy="8"
+                                                r="5" />
+
+                                        <path d="m12 12 9 9M17 17l3-3" />
+
+                                    </svg>
+                                }
+
+                                @type.Name
+
+                            </span>
+
+
+                            <!-- Available / Total -->
+
+                            <span class="m3-type-overview-count">
+
+                                @typeAvailable / @typeTotal
+
+                            </span>
+
+
+                            <!-- Percentage -->
+
+                            <span class="m3-type-overview-percent">
+
+                                @(percent)%
+
+                            </span>
+
+
+                            <!-- Arrow -->
+
+                            <span class="m3-type-chevron">
+
+                                ›
+
+                            </span>
+
+                        </span>
+
+
+                        <!-- Progress Bar -->
+
+                        <span class="m3-type-progress"
+                              style="display:block">
+
+                            <span class="m3-type-progress-fill"
+                                  style="display:block;width:@(percent)%">
+
+                            </span>
+
+                        </span>
+
+                    </button>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================== -->
+    <!-- 3. Parking Spot Table                    -->
+    <!-- ======================================== -->
+
+    <div class="m3-card" data-spot-table>
+
+
+        <!-- Table Header -->
+
+        <div class="m3-card-header">
+
+            <h2 class="m3-card-title">
+                Parking Spot List
+            </h2>
+
+        </div>
+
+
+        <!-- Search and Filters -->
+
+        <div class="m3-toolbar m3-spot-toolbar">
+
+
+            <!-- Search: Left Side -->
+
+            <div class="m3-search">
+
+                <svg class="m3-search-icon"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2">
+
+                    <circle cx="11"
+                            cy="11"
+                            r="7" />
+
+                    <path d="m16 16 5 5" />
+
+                </svg>
+
+                <input type="search"
+                       class="m3-search-input"
+                       placeholder="Search parking spots..."
+                       aria-label="Search parking spots"
+                       data-spot-search />
+
+            </div>
+
+
+            <!-- Dropdowns: Right Side -->
+
+            <div class="m3-spot-filter-group">
+
+
+                <!-- Parking Type Filter -->
+
+                <select class="m3-filter-select"
+                        aria-label="Filter by spot type"
+                        data-spot-type>
+
+                    <option value="">
+                        All Types
+                    </option>
+
+                    <option value="1">
+                        Walk-in
+                    </option>
+
+                    <option value="2">
+                        VIP
+                    </option>
+
+                    <option value="3">
+                        Owned
+                    </option>
+
+                </select>
+
+
+                <!-- Parking Status Filter -->
+
+                <select class="m3-filter-select"
+                        aria-label="Filter by status"
+                        data-spot-status>
+
+                    <option value="">
+                        All Statuses
+                    </option>
+
+                    <option value="Available">
+                        Available
+                    </option>
+
+                    <option value="Occupied">
+                        Occupied
+                    </option>
+
+                    <option value="Reserved">
+                        Reserved
+                    </option>
+
+                    <option value="Maintenance">
+                        Maintenance
+                    </option>
+
+                    <option value="Disabled">
+                        Disabled
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <!-- Table -->
+
+        <div class="m3-table-wrapper">
+
+            <table class="m3-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>No.</th>
+
+                        <th>Spot Number</th>
+
+                        <th>Floor</th>
+
+                        <th>Zone</th>
+
+                        <th>Spot Type</th>
+
+                        <th>Status</th>
+
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    @{
+                        int no = 1;
+                    }
+
+                    @foreach (var item in Model)
+                    {
+                        string statusClass = item.DisplayStatus switch
+                        {
+                            "Available" => "m3-status-active",
+                            "Occupied" => "m3-status-danger",
+                            "Reserved" => "m3-status-info",
+                            "Maintenance" => "m3-status-pending",
+                            _ => "m3-status-inactive"
+                        };
+
+                        string typeClass = item.SpotType switch
+                        {
+                            1 => "m3-spot-type-walkin",
+                            2 => "m3-spot-type-vip",
+                            3 => "m3-spot-type-owned",
+                            _ => ""
+                        };
+
+                        <tr data-spot-row
+                            data-name="@($"{item.SpotNumber} {item.FloorName} {item.ZoneName}")"
+                            data-type="@item.SpotType"
+                            data-status="@item.DisplayStatus">
+
+
+                            <!-- Row Number -->
+
+                            <td class="m3-table-number"
+                                data-spot-number>
+
+                                @no.ToString("D2")
+
+                            </td>
+
+
+                            <!-- Spot Number -->
+
+                            <td>
+
+                                <span class="m3-table-name">
+
+                                    @item.SpotNumber
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Floor -->
+
+                            <td>
+
+                                @item.FloorName
+
+                            </td>
+
+
+                            <!-- Zone -->
+
+                            <td>
+
+                                @item.ZoneName
+
+                            </td>
+
+
+                            <!-- Spot Type -->
+
+                            <td>
+
+                                <span class="m3-spot-type @typeClass">
+
+                                    @item.SpotTypeName
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- Spot Status -->
+
+                            <td>
+
+                                @if (item.SpotStatus == "Available")
+                                {
+                                    <button type="button"
+                                            class="m3-status @statusClass"
+                                            data-m3-open="availabilityDialog-@item.ParkingSpotId"
+                                            title="Change availability">
+
+                                        <span class="m3-status-dot">
+                                        </span>
+
+                                        @item.DisplayStatus
+
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="m3-status @statusClass">
+
+                                        <span class="m3-status-dot">
+                                        </span>
+
+                                        @item.DisplayStatus
+
+                                    </span>
+                                }
+
+                            </td>
+
+
+                            <!-- Action Buttons -->
+
+                            <td>
+
+                                <div class="m3-table-actions m3-spot-actions">
+
+
+                                    <!-- Edit -->
+
+                                    <button type="button"
+                                            class="m3-btn m3-btn-edit m3-spot-icon-btn"
+                                            data-m3-open="editSpotDialog-@item.ParkingSpotId"
+                                            title="Edit spot"
+                                            aria-label="Edit spot">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2">
+
+                                            <path d="m15 5 4 4M4 20l4-1 12-12-4-4L4 15z" />
+
+                                        </svg>
+
+                                    </button>
+
+
+                                    <!-- Maintenance -->
+                                    @if ((item.SpotStatus == "Available" &&
+                                                                              item.IsAvailableForUse) ||
+                                                                              item.SpotStatus == "Maintenance")
+                                    {
+                                        <button type="button"
+                                                class="m3-btn m3-btn-edit m3-spot-icon-btn m3-spot-maintenance-btn"
+                                                data-m3-open="maintenanceDialog-@item.ParkingSpotId"
+                                                title="@(item.SpotStatus == "Maintenance" ? "End maintenance" : "Start maintenance")"
+                                                aria-label="Manage maintenance">
+
+                                            <svg viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="2">
+
+                                                <path d="m14 6 4 4 3-3a6 6 0 0 1-8 8l-7 7-4-4 7-7a6 6 0 0 1 8-8z" />
+
+                                            </svg>
+
+                                        </button>
+                                    }
+
+
+                                    <!-- Delete -->
+
+                                    <button type="button"
+                                            class="m3-btn m3-btn-delete m3-spot-icon-btn"
+                                            data-m3-open="deleteSpotDialog-@item.ParkingSpotId"
+                                            title="Delete spot"
+                                            aria-label="Delete spot">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2">
+
+                                            <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" />
+
+                                        </svg>
+
+                                    </button>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                        no++;
+                    }
+
+
+                    <!-- Empty Table -->
+
+                    <tr data-spot-empty
+                        hidden="@(Model.Count > 0)">
+
+                        <td colspan="7"
+                            class="m3-empty-cell">
+
+                            <div class="m3-empty-state">
+
+                                <div class="m3-empty-icon">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+
+                                        <rect x="4"
+                                              y="4"
+                                              width="16"
+                                              height="16"
+                                              rx="2" />
+
+                                        <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+
+                                    </svg>
+
+                                </div>
+
+                                <p class="m3-empty-title">
+
+                                    No parking spots found
+
+                                </p>
+
+                                <p class="m3-empty-description">
+
+                                    Add a parking spot or change your filters.
+
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- Record Count -->
+
+        <div class="m3-card-footer"
+             data-spot-count>
+
+            Showing @total parking spots
+
+        </div>
+
+    </div>
+
+
+    <!-- ======================================== -->
+    <!-- 4. Create Modal                          -->
+    <!-- ======================================== -->
+    @await Html.PartialAsync(
+            "_CreateModal",
+            new SmartPark.ViewModels.ParkingSpotViewModel())
+
+
+    @foreach (var item in Model)
+    {
+
+        <!-- ==================================== -->
+        <!-- 5. Edit Modal                        -->
+        <!-- ==================================== -->
+
+        @await Html.PartialAsync("_EditModal", item)
+
+
+        <!-- ==================================== -->
+        <!-- 6. Delete Confirmation               -->
+        <!-- ==================================== -->
+
+        <dialog class="m3-dialog"
+                id="deleteSpotDialog-@item.ParkingSpotId">
+
+
+            <div class="m3-dialog-header">
+
+                <h2 class="m3-dialog-title">
+
+                    Delete Parking Spot
+
+                </h2>
+
+            </div>
+
+
+            <div class="m3-dialog-body">
+
+                <p>
+
+                    Are you sure you want to delete
+
+                    <strong>
+                        @item.SpotNumber
+                    </strong>?
+
+                </p>
+
+                <div class="m3-alert m3-alert-warning">
+
+                    Spots currently in use cannot be deleted.
+
+                </div>
+
+            </div>
+
+
+            <div class="m3-dialog-footer">
+
+                <button type="button"
+                        class="m3-btn m3-btn-secondary"
+                        data-m3-close>
+
+                    Cancel
+
+                </button>
+
+
+                <form asp-action="Delete"
+                      asp-route-id="@item.ParkingSpotId"
+                      method="post"
+                      asp-antiforgery="true">
+
+                    <button type="submit"
+                            class="m3-btn m3-btn-danger">
+
+                        Delete Spot
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </dialog>
+
+
+        <!-- ==================================== -->
+        <!-- 7. Availability Confirmation         -->
+        <!-- ==================================== -->
+        @if (item.SpotStatus == "Available")
+        {
+            bool isDisabling = item.IsAvailableForUse;
+
+            <dialog class="m3-dialog"
+                    id="availabilityDialog-@item.ParkingSpotId">
+
+
+                <div class="m3-dialog-header">
+
+                    <h2 class="m3-dialog-title">
+
+                        @(isDisabling
+                            ? "Disable Parking Spot"
+                            : "Enable Parking Spot")
+
+                    </h2>
+
+                </div>
+
+
+                <div class="m3-dialog-body">
+
+                    <p>
+
+                        Are you sure you want to
+
+                        @(isDisabling
+                            ? "disable"
+                            : "enable")
+
+                        <strong>
+                            @item.SpotNumber
+                        </strong>?
+
+                    </p>
+
+                    <p>
+
+                        @(isDisabling
+                            ? "Vehicles cannot use this spot while it is disabled."
+                            : "The parking floor and zone must be active.")
+
+                    </p>
+
+                </div>
+
+
+                <div class="m3-dialog-footer">
+
+                    <button type="button"
+                            class="m3-btn m3-btn-secondary"
+                            data-m3-close>
+
+                        Cancel
+
+                    </button>
+
+
+                    <form asp-action="ChangeAvailability"
+                          asp-route-id="@item.ParkingSpotId"
+                          method="post"
+                          asp-antiforgery="true">
+
+                        <button type="submit"
+                                class="m3-btn @(isDisabling ? "m3-btn-danger" : "m3-btn-success")">
+
+                            @(isDisabling
+                                ? "Disable Spot"
+                                : "Enable Spot")
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </dialog>
+        }
+
+
+        <!-- ==================================== -->
+        <!-- 8. Maintenance Confirmation          -->
+        <!-- ==================================== -->
+        @if ((item.SpotStatus == "Available" &&
+                      item.IsAvailableForUse) ||
+                      item.SpotStatus == "Maintenance")
+        {
+            bool startMaintenance =
+                item.SpotStatus != "Maintenance";
+
+            <dialog class="m3-dialog"
+                    id="maintenanceDialog-@item.ParkingSpotId">
+
+
+                <div class="m3-dialog-header">
+
+                    <h2 class="m3-dialog-title">
+
+                        @(startMaintenance
+                            ? "Start Maintenance"
+                            : "End Maintenance")
+
+                    </h2>
+
+                </div>
+
+
+                <div class="m3-dialog-body">
+
+                    <p>
+
+                        @(startMaintenance
+                            ? "Start maintenance for"
+                            : "Complete maintenance for")
+
+                        <strong>
+                            @item.SpotNumber
+                        </strong>?
+
+                    </p>
+
+                    <p>
+
+                        @(startMaintenance
+                            ? "This spot will be unavailable for parking."
+                            : "This spot will become available and enabled.")
+
+                    </p>
+
+                </div>
+
+
+                <div class="m3-dialog-footer">
+
+                    <button type="button"
+                            class="m3-btn m3-btn-secondary"
+                            data-m3-close>
+
+                        Cancel
+
+                    </button>
+
+
+                    <form asp-action="SetMaintenance"
+                          method="post"
+                          asp-antiforgery="true">
+
+                        <input type="hidden"
+                               name="id"
+                               value="@item.ParkingSpotId" />
+
+                        <input type="hidden"
+                               name="isMaintenance"
+                               value="@(startMaintenance ? "true" : "false")" />
+
+                        <button type="submit"
+                                class="m3-btn m3-btn-primary">
+
+                            @(startMaintenance
+                                ? "Start Maintenance"
+                                : "End Maintenance")
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </dialog>
+        }
+
+    }
+
+</div>
+
+
+<!-- ============================================ -->
+<!-- 9. JavaScript                                -->
+<!-- ============================================ -->
+@section Scripts {
+
+    <script src="~/js/member3.js"
+            asp-append-version="true">
+    </script>
+
+    <script src="~/js/parking-spot-modal.js"
+            asp-append-version="true">
+    </script>
+
+}

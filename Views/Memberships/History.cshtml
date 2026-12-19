@@ -1,0 +1,89 @@
+﻿@model List<SmartPark.ViewModels.MembershipViewModel>
+
+@{
+    ViewData["Title"] = "Membership History";
+}
+
+<h2>Membership History</h2>
+
+@if (Model.Count > 0)
+{
+    <h5>Vehicle: @Model.First().PlateNumber</h5>
+}
+
+<p>Total Membership Records: @Model.Count</p>
+
+<a asp-action="Index" class="btn btn-secondary mb-3">
+    Back to Memberships
+</a>
+
+<table class="table table-bordered table-hover">
+
+    <thead>
+        <tr>
+            <th>No.</th>
+            <th>Membership ID</th>
+            <th>Plan</th>
+            <th>Fee (MMK)</th>
+            <th>Start Date (UTC)</th>
+            <th>Expiry Date (UTC)</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @if (Model.Count == 0)
+        {
+            <tr>
+                <td colspan="8" class="text-center">
+                    No membership history found.
+                </td>
+            </tr>
+        }
+        else
+        {
+            int no = 1;
+
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td>@no</td>
+
+                    <td>@item.ParkingMembershipId</td>
+
+                    <td>@item.PlanName</td>
+
+                    <td>@item.AgreedFee.ToString("N2")</td>
+
+                    <td>
+                        @(item.MembershipStatus == "Pending"
+                            ? "-"
+                            : item.StartDate.ToString("dd MMM yyyy"))
+                    </td>
+
+                    <td>
+                        @(item.MembershipStatus == "Pending"
+                            ? "-"
+                            : item.ExpiryDate.ToString("dd MMM yyyy"))
+                    </td>
+
+                    <td>@item.MembershipStatus</td>
+
+                    <td>
+                        <a asp-action="Details"
+                           asp-route-id="@item.ParkingMembershipId"
+                           class="btn btn-info btn-sm">
+                            Details
+                        </a>
+                    </td>
+                </tr>
+
+                no++;
+            }
+        }
+
+    </tbody>
+
+</table>

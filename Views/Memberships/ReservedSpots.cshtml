@@ -1,0 +1,137 @@
+﻿@model List<SmartPark.ViewModels.ReservedSpotViewModel>
+
+@{
+    ViewData["Title"] = "Reserved Parking Spots";
+}
+
+<h2>Reserved Parking Spot Management</h2>
+
+<!-- Summary -->
+<div class="row mb-3">
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Total Owned Spots</h5>
+            <h3>@ViewBag.TotalSpots</h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Assigned Spots</h5>
+            <h3>@ViewBag.AssignedSpots</h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Unassigned Spots</h5>
+            <h3>@ViewBag.UnassignedSpots</h3>
+        </div>
+    </div>
+
+</div>
+
+<a asp-action="Index" class="btn btn-secondary mb-3">
+    Back to Memberships
+</a>
+
+<!-- Reserved Parking Spot List -->
+<div class="table-responsive">
+
+    <table class="table table-bordered table-hover">
+
+        <thead>
+            <tr>
+                <th>No.</th>
+                <th>Spot Number</th>
+                <th>Floor</th>
+                <th>Zone</th>
+                <th>Vehicle</th>
+                <th>Assignment</th>
+                <th>Membership Status</th>
+                <th>Expiry Date (UTC)</th>
+                <th>Spot Status</th>
+                <th>Enabled</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="10" class="text-center">
+                        No owned parking spots found.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                int no = 1;
+
+                foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@no</td>
+
+                        <td>@item.SpotNumber</td>
+
+                        <td>@item.FloorName</td>
+
+                        <td>@item.ZoneName</td>
+
+                        <td>@(item.PlateNumber ?? "-")</td>
+
+                        <td>
+                            @if (item.IsAssigned)
+                            {
+                                <span class="badge bg-primary">
+                                    Assigned
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">
+                                    Unassigned
+                                </span>
+                            }
+                        </td>
+
+                        <td>@(item.MembershipStatus ?? "-")</td>
+
+                        <td>
+                            @if (item.ExpiryDate.HasValue &&
+                                 item.MembershipStatus != "Pending")
+                            {
+                                @item.ExpiryDate.Value.ToString("dd MMM yyyy")
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+
+                        <td>@item.SpotStatus</td>
+
+                        <td>
+                            @if (item.IsAvailableForUse)
+                            {
+                                <span>Yes</span>
+                            }
+                            else
+                            {
+                                <span>No</span>
+                            }
+                        </td>
+                    </tr>
+
+                    no++;
+                }
+            }
+
+        </tbody>
+
+    </table>
+
+</div>

@@ -1,0 +1,166 @@
+﻿@model SmartPark.ViewModels.ParkingZoneViewModel
+
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    var floors = ViewBag.Floors as List<SelectListItem>
+        ?? new List<SelectListItem>();
+
+    string currentFloorId = Model.ParkingFloorId.ToString();
+
+    bool currentFloorExists = floors.Any(x =>
+        x.Value == currentFloorId);
+}
+
+<dialog class="m3-dialog m3-zone-form-dialog"
+        id="editZoneDialog-@Model.ParkingZoneId"
+        aria-labelledby="editZoneTitle-@Model.ParkingZoneId">
+
+    <form asp-action="Edit"
+          asp-route-id="@Model.ParkingZoneId"
+          method="post"
+          asp-antiforgery="true"
+          data-zone-modal-form>
+
+        <input type="hidden"
+               name="ParkingZoneId"
+               value="@Model.ParkingZoneId" />
+
+        <div class="m3-dialog-header">
+
+            <h3 class="m3-dialog-title"
+                id="editZoneTitle-@Model.ParkingZoneId">
+
+                Edit Parking Zone
+
+            </h3>
+
+            <button type="button"
+                    class="m3-zone-close"
+                    data-m3-close
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="m3-dialog-body">
+
+            <div class="m3-alert m3-alert-danger"
+                 data-zone-error
+                 role="alert"
+                 hidden>
+            </div>
+
+            <!-- Parking Floor -->
+
+            <div class="m3-form-group">
+
+                <label for="editZoneFloor-@Model.ParkingZoneId"
+                       class="m3-label">
+
+                    Floor Name
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <select name="ParkingFloorId"
+                        id="editZoneFloor-@Model.ParkingZoneId"
+                        class="m3-select"
+                        required>
+
+                    <option value="">
+                        Select parking floor
+                    </option>
+
+                    @if (!currentFloorExists)
+                    {
+                        <option value="@Model.ParkingFloorId"
+                                selected>
+
+                            @Model.FloorName (Inactive)
+
+                        </option>
+                    }
+
+                    @foreach (var floor in floors)
+                    {
+                        if (floor.Value == currentFloorId)
+                        {
+                            <option value="@floor.Value"
+                                    selected>
+
+                                @floor.Text
+
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@floor.Value">
+
+                                @floor.Text
+
+                            </option>
+                        }
+                    }
+
+                </select>
+
+            </div>
+
+            <!-- Zone Name -->
+
+            <div class="m3-form-group">
+
+                <label for="editZoneName-@Model.ParkingZoneId"
+                       class="m3-label">
+
+                    Zone Name
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input type="text"
+                       name="ZoneName"
+                       id="editZoneName-@Model.ParkingZoneId"
+                       value="@Model.ZoneName"
+                       class="m3-input"
+                       maxlength="50"
+                       autocomplete="off"
+                       required />
+
+                <div class="m3-help">
+
+                    Current status:
+                    @(Model.IsActive ? "Active" : "Inactive")
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="m3-dialog-footer">
+
+            <button type="button"
+                    class="m3-btn m3-btn-secondary"
+                    data-m3-close>
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    class="m3-btn m3-btn-primary">
+
+                Save Changes
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>

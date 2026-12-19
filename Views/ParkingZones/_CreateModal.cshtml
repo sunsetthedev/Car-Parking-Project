@@ -1,0 +1,131 @@
+﻿@model SmartPark.ViewModels.ParkingZoneViewModel
+
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    var floors = ViewBag.Floors as List<SelectListItem>
+        ?? new List<SelectListItem>();
+}
+
+<dialog class="m3-dialog m3-zone-form-dialog"
+        id="createZoneDialog"
+        aria-labelledby="createZoneTitle">
+
+    <form asp-action="Create"
+          method="post"
+          asp-antiforgery="true"
+          data-zone-modal-form>
+
+        <div class="m3-dialog-header">
+
+            <h3 class="m3-dialog-title"
+                id="createZoneTitle">
+
+                Add Parking Zone
+
+            </h3>
+
+            <button type="button"
+                    class="m3-zone-close"
+                    data-m3-close
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+        <div class="m3-dialog-body">
+
+            <div class="m3-alert m3-alert-danger"
+                 data-zone-error
+                 role="alert"
+                 hidden>
+            </div>
+
+            <!-- Parking Floor -->
+
+            <div class="m3-form-group">
+
+                <label for="createZoneFloor"
+                       class="m3-label">
+
+                    Floor Name
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <select name="ParkingFloorId"
+                        id="createZoneFloor"
+                        class="m3-select"
+                        required>
+
+                    <option value="">
+                        Select parking floor
+                    </option>
+
+                    @foreach (var floor in floors)
+                    {
+                        <option value="@floor.Value">
+                            @floor.Text
+                        </option>
+                    }
+
+                </select>
+
+            </div>
+
+            <!-- Zone Name -->
+
+            <div class="m3-form-group">
+
+                <label for="createZoneName"
+                       class="m3-label">
+
+                    Zone Name
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input type="text"
+                       name="ZoneName"
+                       id="createZoneName"
+                       class="m3-input"
+                       placeholder="e.g. Zone-C"
+                       maxlength="50"
+                       autocomplete="off"
+                       required />
+
+                <div class="m3-help">
+
+                    New zones are active by default.
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="m3-dialog-footer">
+
+            <button type="button"
+                    class="m3-btn m3-btn-secondary"
+                    data-m3-close>
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    class="m3-btn m3-btn-primary">
+
+                Create Zone
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>

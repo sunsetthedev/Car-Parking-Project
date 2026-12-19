@@ -1,2 +1,90 @@
-@{ ViewData["Title"] = "Memberships Form"; }
-<!-- Empty view scaffold: implement the Memberships create/edit form. -->
+@model SmartPark.ViewModels.MembershipPurchaseViewModel
+
+@{
+    ViewData["Title"] = "Purchase Membership";
+}
+
+<h2>Purchase Membership</h2>
+
+<form asp-action="Purchase" method="post">
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger mb-3">
+    </div>
+
+    <!-- 1. Vehicle Dropdown -->
+    <div class="mb-3">
+        <label asp-for="VehicleId" class="form-label">
+            Vehicle Plate Number
+        </label>
+
+        <select asp-for="VehicleId"
+                asp-items="ViewBag.Vehicles"
+                class="form-select">
+            <option value="">-- Select Vehicle --</option>
+        </select>
+
+        <span asp-validation-for="VehicleId"
+              class="text-danger">
+        </span>
+    </div>
+
+    <!-- 2. Membership Plan Dropdown -->
+    <div class="mb-3">
+        <label asp-for="MembershipPlanId" class="form-label">
+            Membership Plan
+        </label>
+
+        <select asp-for="MembershipPlanId"
+                asp-items="ViewBag.MembershipPlans"
+                class="form-select">
+            <option value="">-- Select Membership Plan --</option>
+        </select>
+
+        <span asp-validation-for="MembershipPlanId"
+              class="text-danger">
+        </span>
+    </div>
+
+    <!-- 3. Owned Parking Spot Dropdown -->
+    <div class="mb-3">
+        <label asp-for="ReservedParkingSpotId"
+               class="form-label">
+            Owned Parking Spot
+        </label>
+
+        <select asp-for="ReservedParkingSpotId"
+                asp-items="ViewBag.OwnedSpots"
+                class="form-select">
+            <option value="">-- Select Owned Parking Spot --</option>
+        </select>
+
+        <span asp-validation-for="ReservedParkingSpotId"
+              class="text-danger">
+        </span>
+
+        <small class="text-muted">
+            Required for Owned Membership only.
+            Leave empty for Normal and VIP Memberships.
+        </small>
+    </div>
+
+    <!-- Payment Information -->
+    <div class="alert alert-info">
+        Membership will be activated after successful payment.
+    </div>
+
+    <!-- Buttons -->
+    <button type="submit" class="btn btn-primary">
+        Purchase Membership
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Back to List
+    </a>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

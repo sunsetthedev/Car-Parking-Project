@@ -1,2 +1,151 @@
-@{ ViewData["Title"] = "ParkingZones Form"; }
-<!-- Empty view scaffold: implement the ParkingZones create/edit form. -->
+@model SmartPark.ViewModels.ParkingZoneViewModel
+
+@{
+    bool isEdit = Model.ParkingZoneId != 0;
+
+    ViewData["Title"] = isEdit
+        ? "Edit Parking Zone"
+        : "Create Parking Zone";
+}
+
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
+
+<div class="m3-page">
+
+    <div class="m3-compact-container">
+
+        <div class="m3-header">
+
+            <div>
+
+                <h1 class="m3-title">
+                    @ViewData["Title"]
+                </h1>
+
+                <p class="m3-subtitle">
+                    @(isEdit
+                        ? "Update parking zone information."
+                        : "Add a new parking zone.")
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="m3-form-card">
+
+            <form asp-action="@(isEdit ? "Edit" : "Create")"
+                  asp-route-id="@(isEdit ? Model.ParkingZoneId : (int?)null)"
+                  method="post"
+                  asp-antiforgery="true">
+
+                @if (isEdit)
+                {
+                    <input type="hidden"
+                           asp-for="ParkingZoneId" />
+                }
+
+                <div class="m3-card-body">
+
+                    <div asp-validation-summary="All"
+                         class="m3-validation">
+                    </div>
+
+                    <!-- Parking Floor Dropdown -->
+
+                    <div class="m3-form-group">
+
+                        <label asp-for="ParkingFloorId"
+                               class="m3-label">
+
+                            Floor Name
+                            <span class="m3-required">*</span>
+
+                        </label>
+
+                        <select asp-for="ParkingFloorId"
+                                asp-items="ViewBag.Floors"
+                                class="m3-select"
+                                required>
+
+                            <option value="">
+                                Select parking floor
+                            </option>
+
+                        </select>
+
+                        <span asp-validation-for="ParkingFloorId"
+                              class="m3-validation">
+                        </span>
+
+                    </div>
+
+                    <!-- Zone Name -->
+
+                    <div class="m3-form-group">
+
+                        <label asp-for="ZoneName"
+                               class="m3-label">
+
+                            Zone Name
+                            <span class="m3-required">*</span>
+
+                        </label>
+
+                        <input asp-for="ZoneName"
+                               class="m3-input"
+                               placeholder="e.g. Zone-C"
+                               maxlength="50"
+                               autocomplete="off"
+                               required />
+
+                        <span asp-validation-for="ZoneName"
+                              class="m3-validation">
+                        </span>
+
+                        @if (!isEdit)
+                        {
+                            <div class="m3-help">
+                                New zones are active by default.
+                            </div>
+                        }
+
+                    </div>
+
+                </div>
+
+                <!-- Form Footer -->
+
+                <div class="m3-form-footer">
+
+                    <a asp-action="Index"
+                       class="m3-btn m3-btn-secondary">
+
+                        Back to Zones
+
+                    </a>
+
+                    <button type="submit"
+                            class="m3-btn m3-btn-primary">
+
+                        @(isEdit
+                            ? "Save Changes"
+                            : "Create Zone")
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

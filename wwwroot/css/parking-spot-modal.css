@@ -1,0 +1,556 @@
+﻿
+/* Summary Cards */
+
+.m3-page .m3-spot-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+    .m3-page .m3-spot-summary .m3-stat-card {
+        min-height: 110px;
+        padding: 18px 20px;
+    }
+
+    .m3-page .m3-spot-summary .m3-stat-description {
+        font-size: 13px;
+        color: var(--m3-muted);
+        margin-top: 7px;
+    }
+
+.m3-page .m3-icon-primary {
+    color: #206bc4;
+    background: #eaf2fc;
+}
+
+.m3-page .m3-icon-warning {
+    color: #b7791f;
+    background: #fff4db;
+}
+
+.m3-page .m3-icon-neutral {
+    color: #64748b;
+    background: #eef2f7;
+}
+
+
+/* Compact Parking Overview */
+
+.m3-page .m3-spot-overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.m3-page .m3-spot-overview-card {
+    min-width: 0;
+    padding: 14px 18px;
+    background: var(--m3-white);
+    border: 1px solid var(--m3-border);
+    border-radius: var(--m3-radius);
+    box-shadow: var(--m3-shadow);
+}
+
+.m3-page .m3-overview-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--m3-text);
+}
+
+
+/* Overall Parking Status */
+
+.m3-page .m3-status-overview-content {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-top: 12px;
+}
+
+.m3-page .m3-donut-chart {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    flex: 0 0 110px;
+}
+
+    .m3-page .m3-donut-chart svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+.m3-page .m3-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+    .m3-page .m3-donut-center strong {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--m3-text);
+    }
+
+    .m3-page .m3-donut-center span {
+        font-size: 10px;
+        color: var(--m3-muted);
+    }
+
+.m3-page .m3-status-legend {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.m3-page .m3-legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.m3-page .m3-legend-dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 2px;
+}
+
+.m3-page .m3-legend-name {
+    flex: 1;
+    color: var(--m3-muted);
+}
+
+.m3-page .m3-legend-row strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--m3-text);
+}
+
+
+/* Availability by Type */
+
+.m3-page .m3-type-overview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.m3-page .m3-type-reset {
+    border: none;
+    background: transparent;
+    color: var(--m3-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 7px;
+    border-radius: 4px;
+}
+
+    .m3-page .m3-type-reset:hover {
+        background: #eaf2fc;
+    }
+
+.m3-page .m3-type-overview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 5px;
+}
+
+.m3-page .m3-type-overview-row {
+    display: block;
+    width: 100%;
+    padding: 6px 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+    .m3-page .m3-type-overview-row:hover {
+        background: #f8fafc;
+    }
+
+    .m3-page .m3-type-overview-row.is-selected {
+        background: #eff6ff;
+        border-color: #206bc4;
+    }
+
+    .m3-page .m3-type-overview-row:focus-visible,
+    .m3-page .m3-type-reset:focus-visible {
+        outline: 2px solid var(--m3-primary);
+        outline-offset: 2px;
+    }
+
+.m3-page .m3-type-overview-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+}
+
+.m3-page .m3-type-overview-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--m3-text);
+}
+
+    .m3-page .m3-type-overview-name svg {
+        width: 15px;
+        height: 15px;
+        color: var(--m3-muted);
+    }
+
+.m3-page .m3-type-overview-count {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--m3-success);
+    white-space: nowrap;
+}
+
+.m3-page .m3-type-overview-percent {
+    width: 35px;
+    text-align: right;
+    font-size: 11px;
+    color: var(--m3-muted);
+}
+
+.m3-page .m3-type-chevron {
+    color: #94a3b8;
+    font-size: 17px;
+    line-height: 1;
+}
+
+.m3-page .m3-type-progress {
+    width: 100%;
+    height: 5px;
+    background: #edf0f4;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.m3-page .m3-type-progress-fill {
+    height: 100%;
+    background: #23965c;
+    border-radius: 10px;
+}
+
+
+/* Parking Spot Type Badges */
+
+.m3-page .m3-spot-type {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 550;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.m3-page .m3-spot-type-walkin {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+}
+
+.m3-page .m3-spot-type-vip {
+    background: #eaf2fc;
+    color: #206bc4;
+    border-color: #cbdff7;
+}
+
+.m3-page .m3-spot-type-owned {
+    background: #fff4db;
+    color: #946200;
+    border-color: #f3dfb3;
+}
+
+
+/* Table and Separated Toolbar */
+
+.m3-page [data-spot-table] .m3-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.m3-page [data-spot-table] .m3-table {
+    width: 100%;
+}
+
+    .m3-page [data-spot-table] .m3-table td {
+        white-space: nowrap;
+    }
+
+.m3-page .m3-spot-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding: 16px 20px;
+}
+
+.m3-page [data-spot-table] .m3-search {
+    position: relative;
+    width: 280px;
+    max-width: 100%;
+}
+
+.m3-page .m3-spot-filter-group {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+
+.m3-page [data-spot-table] .m3-filter-select {
+    width: 160px;
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #d5dce5;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+    .m3-page [data-spot-table] .m3-filter-select:focus {
+        outline: none;
+        border-color: var(--m3-primary);
+        box-shadow: 0 0 0 3px rgba(32, 107, 196, 0.12);
+    }
+
+.m3-page [data-spot-table] tr[hidden] {
+    display: none !important;
+}
+
+
+/* Action Buttons */
+
+.m3-page .m3-spot-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.m3-page .m3-spot-icon-btn {
+    width: 35px;
+    height: 35px;
+    min-height: 35px;
+    padding: 0;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+    .m3-page .m3-spot-icon-btn svg {
+        width: 16px;
+        height: 16px;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+.m3-page .m3-spot-maintenance-btn {
+    color: #b7791f;
+    border-color: #e8d4a8;
+}
+
+    .m3-page .m3-spot-maintenance-btn:hover {
+        background: #fff8e7;
+    }
+
+
+/* Create and Edit Modal */
+
+.m3-page .m3-spot-form-dialog {
+    width: calc(100% - 32px);
+    max-width: 500px;
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    overflow-y: auto;
+}
+
+    .m3-page .m3-spot-form-dialog form {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+.m3-page .m3-spot-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--m3-border);
+}
+
+    .m3-page .m3-spot-modal-header .m3-dialog-title {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 650;
+    }
+
+.m3-page .m3-spot-close {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--m3-muted);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+    .m3-page .m3-spot-close:hover {
+        background: #f1f5f9;
+    }
+
+.m3-page .m3-spot-modal-body {
+    padding: 20px;
+}
+
+    .m3-page .m3-spot-modal-body .m3-form-group {
+        margin-bottom: 18px;
+    }
+
+    .m3-page .m3-spot-modal-body .m3-form-help {
+        margin-top: 7px;
+        margin-bottom: 0;
+    }
+
+.m3-page .m3-spot-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    background: #f8fafc;
+    border-top: 1px solid var(--m3-border);
+}
+
+    .m3-page .m3-spot-modal-footer .m3-btn {
+        min-height: 38px;
+        font-size: 13px;
+    }
+
+.m3-page .m3-spot-modal-error {
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+    .m3-page .m3-spot-modal-error[hidden] {
+        display: none !important;
+    }
+
+.m3-page .m3-spot-form-note {
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #64748b;
+}
+
+.m3-page .m3-spot-form-dialog button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+
+/* Responsive Design */
+
+@media (max-width: 992px) {
+
+    .m3-page .m3-spot-summary {
+        gap: 12px;
+    }
+
+    .m3-page .m3-spot-overview {
+        gap: 12px;
+    }
+
+    .m3-page .m3-status-overview-content {
+        gap: 14px;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .m3-page .m3-spot-overview {
+        grid-template-columns: 1fr;
+    }
+
+    .m3-page .m3-spot-toolbar {
+        gap: 16px;
+    }
+
+    .m3-page .m3-spot-filter-group {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .m3-page .m3-spot-summary {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .m3-page .m3-spot-overview-card {
+        padding: 14px;
+    }
+
+    .m3-page [data-spot-table] .m3-search {
+        width: 100%;
+    }
+
+    .m3-page .m3-spot-filter-group {
+        width: 100%;
+        gap: 12px;
+    }
+
+    .m3-page [data-spot-table] .m3-filter-select {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+
+    .m3-page .m3-spot-modal-header,
+    .m3-page .m3-spot-modal-body,
+    .m3-page .m3-spot-modal-footer {
+        padding: 16px;
+    }
+
+        .m3-page .m3-spot-modal-footer .m3-btn {
+            flex: 1;
+        }
+}

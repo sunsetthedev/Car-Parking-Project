@@ -1,2 +1,225 @@
-@{ ViewData["Title"] = "ParkingRates Form"; }
-<!-- Empty view scaffold: implement the ParkingRates create/edit form. -->
+@model SmartPark.ViewModels.ParkingRateViewModel
+
+@{
+    bool isEdit = Model.ParkingRateId != 0;
+
+    bool isLocked = isEdit && Model.IsUsed;
+
+    string actionName = isEdit ? "Edit" : "Create";
+
+    ViewData["Title"] = isEdit
+        ? "Edit Parking Rate"
+        : "Create Parking Rate";
+}
+
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/css/parking-rate-modal.css"
+      asp-append-version="true" />
+
+<div class="m3-page">
+
+    <div class="m3-compact-container">
+
+        <div class="m3-page-header">
+
+            <div>
+
+                <h1 class="m3-page-title">
+                    @ViewData["Title"]
+                </h1>
+
+                <p class="m3-page-subtitle">
+                    Configure global parking pricing.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="m3-form-card">
+
+            <form asp-action="@actionName"
+                  asp-route-id="@Model.ParkingRateId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       asp-for="ParkingRateId" />
+
+                <div class="m3-form-body">
+
+                    <div asp-validation-summary="All"
+                         class="m3-validation">
+                    </div>
+
+                    @if (isLocked)
+                    {
+                        <div class="m3-alert m3-alert-warning">
+                            This rate has already been used.
+                            Please create a new rate.
+                        </div>
+                    }
+
+                    <!-- Hourly Rate -->
+                    <div class="m3-form-group">
+
+                        <label asp-for="HourlyRate"
+                               class="m3-label">
+
+                            Hourly Rate (MMK)
+
+                        </label>
+
+                        <input asp-for="HourlyRate"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               max="9999999999999999.99"
+                               class="m3-input"
+                               readonly="@isLocked"
+                               required />
+
+                        <span asp-validation-for="HourlyRate"
+                              class="m3-validation">
+                        </span>
+
+                    </div>
+
+                    <!-- Billing Unit -->
+                    <div class="m3-form-group">
+
+                        <label asp-for="BillingUnitMinutes"
+                               class="m3-label">
+
+                            Billing Unit (Minutes)
+
+                        </label>
+
+                        <input asp-for="BillingUnitMinutes"
+                               type="number"
+                               min="1"
+                               step="1"
+                               max="2147483647"
+                               class="m3-input"
+                               readonly="@isLocked"
+                               required />
+
+                        <div class="m3-help">
+
+                            Enter 1 for per-minute billing
+                            or 60 for hourly billing units.
+
+                        </div>
+
+                        <span asp-validation-for="BillingUnitMinutes"
+                              class="m3-validation">
+                        </span>
+
+                    </div>
+
+                    <!-- Lost Ticket Fee -->
+                    <div class="m3-form-group">
+
+                        <label asp-for="LostTicketFee"
+                               class="m3-label">
+
+                            Lost Ticket Fee (MMK)
+
+                        </label>
+
+                        <input asp-for="LostTicketFee"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               max="9999999999999999.99"
+                               class="m3-input"
+                               readonly="@isLocked"
+                               required />
+
+                        <span asp-validation-for="LostTicketFee"
+                              class="m3-validation">
+                        </span>
+
+                    </div>
+
+                    @if (isEdit)
+                    {
+                        <div class="m3-compact-status">
+
+                            <div>
+
+                                <div class="m3-compact-status-title">
+                                    Current Status
+                                </div>
+
+                                <div class="m3-compact-status-description">
+                                    Change status from the rate list.
+                                </div>
+
+                            </div>
+
+                            <span class="m3-status @(Model.IsActive ? "m3-status-active" : "m3-status-inactive")">
+
+                                <span class="m3-status-dot"></span>
+
+                                @(Model.IsActive
+                                    ? "Active"
+                                    : "Inactive")
+
+                            </span>
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="m3-rate-note">
+
+                            The first parking rate is active by default.
+                            Additional rates are created as inactive.
+
+                        </div>
+                    }
+
+                </div>
+
+                <div class="m3-form-footer">
+
+                    <a asp-action="Index"
+                       class="m3-btn m3-btn-secondary">
+
+                        Cancel
+
+                    </a>
+
+                    @if (!isLocked)
+                    {
+                        <button type="submit"
+                                class="m3-btn m3-btn-primary">
+
+                            @(isEdit
+                                ? "Save Changes"
+                                : "Create Rate")
+
+                        </button>
+                    }
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+}
