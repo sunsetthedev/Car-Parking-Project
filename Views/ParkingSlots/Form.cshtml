@@ -1,2 +1,153 @@
-@{ ViewData["Title"] = "ParkingSlots Form"; }
-<!-- Empty view scaffold: implement the ParkingSlots create/edit form. -->
+@model SmartPark.ViewModels.ParkingSpotViewModel
+
+@{
+    bool isEdit = Model.ParkingSpotId != 0;
+
+    string actionName = isEdit ? "Edit" : "Create";
+
+    ViewData["Title"] = isEdit
+        ? "Edit Parking Spot"
+        : "Add Parking Spot";
+}
+
+<link rel="stylesheet" href="~/css/member3.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet" href="~/css/parking-spot-modal.css"
+      asp-append-version="true" />
+
+<div class="m3-page">
+
+    <div class="m3-compact-container">
+
+        <div class="m3-header">
+            <div>
+                <h1 class="m3-title">@ViewData["Title"]</h1>
+
+                <p class="m3-subtitle">
+                    Configure parking spot information.
+                </p>
+            </div>
+        </div>
+
+        <div class="m3-form-card">
+
+            <form asp-action="@actionName"
+                  asp-route-id="@Model.ParkingSpotId"
+                  method="post"
+                  asp-antiforgery="true"
+                  class="m3-form">
+
+                <input type="hidden"
+                       asp-for="ParkingSpotId" />
+
+                <div class="m3-form-body">
+
+                    <div asp-validation-summary="All"
+                         class="m3-validation"></div>
+
+                    <div class="m3-form-group">
+
+                        <label asp-for="ParkingZoneId"
+                               class="m3-label">
+                            Parking Zone
+                            <span class="m3-required">*</span>
+                        </label>
+
+                        <select asp-for="ParkingZoneId"
+                                asp-items="ViewBag.Zones"
+                                class="m3-select">
+
+                            <option value="">
+                                Select parking zone
+                            </option>
+
+                        </select>
+
+                        <span asp-validation-for="ParkingZoneId"
+                              class="m3-validation"></span>
+                    </div>
+
+                    <div class="m3-form-group">
+
+                        <label asp-for="SpotNumber"
+                               class="m3-label">
+                            Spot Number
+                            <span class="m3-required">*</span>
+                        </label>
+
+                        <input asp-for="SpotNumber"
+                               class="m3-input"
+                               maxlength="20"
+                               placeholder="e.g. A-01" />
+
+                        <span asp-validation-for="SpotNumber"
+                              class="m3-validation"></span>
+                    </div>
+
+                    <div class="m3-form-group">
+
+                        <label asp-for="SpotType"
+                               class="m3-label">
+                            Spot Type
+                            <span class="m3-required">*</span>
+                        </label>
+
+                        <select asp-for="SpotType"
+                                class="m3-select">
+                            <option value="1">Walk-in</option>
+                            <option value="2">VIP</option>
+                            <option value="3">Owned</option>
+                        </select>
+
+                        <span asp-validation-for="SpotType"
+                              class="m3-validation"></span>
+
+                        <p class="m3-form-help">
+                            All spots in a zone must have the same type.
+                        </p>
+                    </div>
+
+                    @if (isEdit)
+                    {
+                        <div class="m3-status-panel">
+                            <div>
+                                <strong>Current Status</strong>
+                                <p class="m3-form-help">
+                                    Managed separately from this form.
+                                </p>
+                            </div>
+
+                            <strong>@Model.DisplayStatus</strong>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="m3-form-help">
+                            New parking spots are available and enabled by default.
+                        </p>
+                    }
+
+                </div>
+
+                <div class="m3-form-footer">
+
+                    <a asp-action="Index"
+                       class="m3-btn m3-btn-secondary">
+                        Cancel
+                    </a>
+
+                    <button type="submit"
+                            class="m3-btn m3-btn-primary">
+                        @(isEdit ? "Save Changes" : "Create Spot")
+                    </button>
+
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

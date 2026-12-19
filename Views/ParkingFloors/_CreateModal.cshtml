@@ -1,0 +1,96 @@
+﻿@model SmartPark.ViewModels.ParkingFloorViewModel
+
+<dialog class="m3-dialog m3-floor-form-dialog"
+        id="createFloorDialog"
+        aria-labelledby="createFloorTitle">
+
+    <form asp-action="Create"
+          method="post"
+          asp-antiforgery="true"
+          data-floor-modal-form>
+
+        <!-- Modal Header -->
+
+        <div class="m3-floor-modal-header">
+
+            <h3 class="m3-dialog-title"
+                id="createFloorTitle">
+
+                Add Parking Floor
+
+            </h3>
+
+            <button type="button"
+                    class="m3-floor-modal-close"
+                    data-m3-close
+                    aria-label="Close">
+
+                &times;
+
+            </button>
+
+        </div>
+
+
+        <!-- Modal Body -->
+
+        <div class="m3-dialog-body">
+
+            <div class="m3-alert m3-alert-danger"
+                 data-floor-error
+                 role="alert"
+                 hidden>
+            </div>
+
+            <label for="createFloorName"
+                   class="m3-label">
+
+                Floor Name
+
+                <span class="m3-required">*</span>
+
+            </label>
+
+            <input name="FloorName"
+                   id="createFloorName"
+                   value="@Model.FloorName"
+                   class="m3-input"
+                   placeholder="e.g. Basement Floor"
+                   maxlength="50"
+                   required
+                   autocomplete="off"
+                   autofocus />
+
+            <div class="m3-help-text">
+
+                New floors are active by default.
+
+            </div>
+
+        </div>
+
+
+        <!-- Modal Footer -->
+
+        <div class="m3-dialog-footer">
+
+            <button type="button"
+                    class="m3-btn m3-btn-secondary"
+                    data-m3-close>
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    class="m3-btn m3-btn-primary">
+
+                Create Floor
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>

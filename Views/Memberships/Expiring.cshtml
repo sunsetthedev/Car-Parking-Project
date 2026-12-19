@@ -1,0 +1,91 @@
+﻿@model List<SmartPark.ViewModels.MembershipViewModel>
+
+@{
+    ViewData["Title"] = "Expiring Memberships";
+
+    DateTime now = DateTime.UtcNow;
+}
+
+<h2>Expiring Memberships</h2>
+
+<div class="alert alert-warning">
+    Memberships expiring within the next 7 days.
+</div>
+
+<div class="card p-3 mb-3">
+    <h5>Total Expiring Memberships</h5>
+    <h3>@ViewBag.TotalExpiring</h3>
+</div>
+
+<a asp-action="Index" class="btn btn-secondary mb-3">
+    Back to Memberships
+</a>
+
+<table class="table table-bordered table-hover">
+
+    <thead>
+        <tr>
+            <th>No.</th>
+            <th>Vehicle Plate Number</th>
+            <th>Membership Plan</th>
+            <th>Expiry Date (UTC)</th>
+            <th>Days Remaining</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @if (Model.Count == 0)
+        {
+            <tr>
+                <td colspan="7" class="text-center">
+                    No memberships expiring within 7 days.
+                </td>
+            </tr>
+        }
+        else
+        {
+            int no = 1;
+
+            foreach (var item in Model)
+            {
+                int daysRemaining = Math.Max(
+                    0,
+                    (int)Math.Ceiling(
+                        (item.ExpiryDate - now).TotalDays));
+
+                <tr>
+                    <td>@no</td>
+
+                    <td>@item.PlateNumber</td>
+
+                    <td>@item.PlanName</td>
+
+                    <td>
+                        @item.ExpiryDate.ToString("dd MMM yyyy")
+                    </td>
+
+                    <td>
+                        @daysRemaining day(s)
+                    </td>
+
+                    <td>@item.MembershipStatus</td>
+
+                    <td>
+                        <a asp-action="Details"
+                           asp-route-id="@item.ParkingMembershipId"
+                           class="btn btn-info btn-sm">
+                            Details
+                        </a>
+                    </td>
+                </tr>
+
+                no++;
+            }
+        }
+
+    </tbody>
+
+</table>

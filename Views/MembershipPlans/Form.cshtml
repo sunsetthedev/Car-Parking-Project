@@ -1,2 +1,177 @@
-@{ ViewData["Title"] = "MembershipPlans Form"; }
-<!-- Empty view scaffold: implement the MembershipPlans create/edit form. -->
+@model SmartPark.ViewModels.MembershipPlanViewModel
+
+@{
+    bool isEdit = Model.MembershipPlanId != 0;
+
+    string actionName = isEdit ? "Edit" : "Create";
+
+    ViewData["Title"] = isEdit
+        ? "Edit Membership Plan"
+        : "Create Membership Plan";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-action="@actionName"
+      asp-route-id="@Model.MembershipPlanId"
+      method="post">
+
+    <input type="hidden" asp-for="MembershipPlanId" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="text-danger">
+    </div>
+
+    <!-- Plan Name -->
+    <div class="mb-3">
+
+        <label asp-for="PlanName">
+            Plan Name
+        </label>
+
+        <input asp-for="PlanName"
+               class="form-control" />
+
+        <span asp-validation-for="PlanName"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <!-- Membership Type -->
+    <div class="mb-3">
+
+        <label asp-for="MembershipType">
+            Membership Type
+        </label>
+
+        <select asp-for="MembershipType"
+                class="form-select">
+
+            <option value="1">Normal</option>
+            <option value="2">VIP</option>
+            <option value="3">Owned</option>
+
+        </select>
+
+        <span asp-validation-for="MembershipType"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <!-- Duration -->
+    <div class="mb-3">
+
+        <label asp-for="DurationMonths">
+            Duration
+        </label>
+
+        <select asp-for="DurationMonths"
+                class="form-select">
+
+            <option value="1">1 Month</option>
+            <option value="3">3 Months</option>
+            <option value="6">6 Months</option>
+            <option value="12">12 Months</option>
+
+        </select>
+
+        <span asp-validation-for="DurationMonths"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <!-- Membership Fee -->
+    <div class="mb-3">
+
+        <label asp-for="MembershipFee">
+            Membership Fee (MMK)
+        </label>
+
+        <input asp-for="MembershipFee"
+               type="number"
+               min="0"
+               step="0.01"
+               class="form-control" />
+
+        <span asp-validation-for="MembershipFee"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <!-- Free Minutes -->
+    <div class="mb-3">
+
+        <label asp-for="FreeMinutes">
+            Free Minutes
+        </label>
+
+        <input asp-for="FreeMinutes"
+               type="number"
+               min="0"
+               class="form-control" />
+
+        <span asp-validation-for="FreeMinutes"
+              class="text-danger">
+        </span>
+
+        <small class="text-muted">
+            Example: 120 minutes = 2 hours.
+        </small>
+
+    </div>
+
+    <!-- Discount Percentage -->
+    <div class="mb-3">
+
+        <label asp-for="DiscountPercent">
+            Discount Percentage (%)
+        </label>
+
+        <input asp-for="DiscountPercent"
+               type="number"
+               min="0"
+               max="100"
+               step="0.01"
+               class="form-control" />
+
+        <span asp-validation-for="DiscountPercent"
+              class="text-danger">
+        </span>
+
+    </div>
+
+    <!-- Active Status -->
+    <div class="mb-3">
+
+        <input asp-for="IsActive"
+               class="form-check-input" />
+
+        <label asp-for="IsActive">
+            Active
+        </label>
+
+    </div>
+
+    <button type="submit"
+            class="btn btn-primary">
+
+        @(isEdit ? "Update" : "Save")
+
+    </button>
+
+    <a asp-action="Index"
+       class="btn btn-secondary">
+
+        Back
+
+    </a>
+
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

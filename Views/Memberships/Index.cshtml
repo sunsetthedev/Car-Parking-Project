@@ -1,2 +1,238 @@
-@{ ViewData["Title"] = "Memberships"; }
-<!-- Empty view scaffold: implement the Memberships list page. -->
+@model List<SmartPark.ViewModels.MembershipViewModel>
+
+@{
+    ViewData["Title"] = "Membership Management";
+
+    DateTime now = DateTime.UtcNow;
+
+    int totalMemberships = Model.Count;
+
+    int activeMemberships = Model.Count(x =>
+        x.MembershipStatus == "Active" &&
+        x.StartDate <= now &&
+        x.ExpiryDate > now);
+
+    int pendingMemberships = Model.Count(x =>
+        x.MembershipStatus == "Pending");
+
+    int expiredMemberships = Model.Count(x =>
+        x.MembershipStatus == "Expired");
+}
+
+<h2>Membership Management</h2>
+
+<!-- Success Message -->
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+<!-- Error Message -->
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<!-- Membership Summary -->
+<div class="row mb-3">
+
+    <div class="col-md-3">
+        <div class="card p-3">
+            <h5>Total Memberships</h5>
+            <h3>@totalMemberships</h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3">
+            <h5>Active Memberships</h5>
+            <h3>@activeMemberships</h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3">
+            <h5>Pending Memberships</h5>
+            <h3>@pendingMemberships</h3>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3">
+            <h5>Expired Memberships</h5>
+            <h3>@expiredMemberships</h3>
+        </div>
+    </div>
+
+</div>
+
+<!-- Main Buttons -->
+<div class="mb-3">
+
+    <a asp-action="Purchase"
+       class="btn btn-primary">
+        Purchase Membership
+    </a>
+
+    <a asp-action="ReservedSpots"
+       class="btn btn-outline-primary">
+        Reserved Parking Spots
+    </a>
+
+    <a asp-action="Expiring"
+       class="btn btn-warning">
+        Expiring Memberships
+    </a>
+
+</div>
+
+<!-- Membership Table -->
+<div class="table-responsive">
+
+    <table class="table table-bordered table-hover">
+
+        <thead>
+            <tr>
+                <th>No.</th>
+                <th>Vehicle Plate Number</th>
+                <th>Membership Plan</th>
+                <th>Membership Type</th>
+                <th>Fee (MMK)</th>
+                <th>Start Date (UTC)</th>
+                <th>Expiry Date (UTC)</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @if (Model.Count == 0)
+            {
+                <tr>
+                    <td colspan="9" class="text-center">
+                        No memberships found.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                int no = 1;
+
+                foreach (var item in Model)
+                {
+                    string membershipType = item.MembershipType switch
+                    {
+                        1 => "Normal",
+                        2 => "VIP",
+                        3 => "Owned",
+                        _ => "Unknown"
+                    };
+
+                    <tr>
+                        <td>@no</td>
+
+                        <td>@item.PlateNumber</td>
+
+                        <td>@item.PlanName</td>
+
+                        <td>@membershipType</td>
+
+                        <td>@item.AgreedFee.ToString("N2")</td>
+
+                        <!-- Start Date -->
+                        <td>
+                            @if (item.MembershipStatus == "Pending")
+                            {
+                                <span>-</span>
+                            }
+                            else
+                            {
+                                @item.StartDate.ToString("dd MMM yyyy")
+                            }
+                        </td>
+
+                        <!-- Expiry Date -->
+                        <td>
+                            @if (item.MembershipStatus == "Pending")
+                            {
+                                <span>-</span>
+                            }
+                            else
+                            {
+                                @item.ExpiryDate.ToString("dd MMM yyyy")
+                            }
+                        </td>
+
+                        <!-- Membership Status -->
+                        <td>
+                            @switch (item.MembershipStatus)
+                            {
+                                case "Active":
+                                    <span class="badge bg-success">
+                                        Active
+                                    </span>
+                                    break;
+
+                                case "Pending":
+                                    <span class="badge bg-warning text-dark">
+                                        Pending
+                                    </span>
+                                    break;
+
+                                case "Expired":
+                                    <span class="badge bg-danger">
+                                        Expired
+                                    </span>
+                                    break;
+
+                                case "Cancelled":
+                                    <span class="badge bg-secondary">
+                                        Cancelled
+                                    </span>
+                                    break;
+
+                                case "Suspended":
+                                    <span class="badge bg-dark">
+                                        Suspended
+                                    </span>
+                                    break;
+
+                                default:
+                                    <span class="badge bg-secondary">
+                                        @item.MembershipStatus
+                                    </span>
+                                    break;
+                            }
+                        </td>
+
+                        <!-- Actions -->
+                        <td>
+                            <a asp-action="Details"
+                               asp-route-id="@item.ParkingMembershipId"
+                               class="btn btn-info btn-sm">
+                                Details
+                            </a>
+
+                            <a asp-action="History"
+                               asp-route-vehicleId="@item.VehicleId"
+                               class="btn btn-outline-primary btn-sm">
+                                History
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    no++;
+                }
+            }
+
+        </tbody>
+
+    </table>
+
+</div>

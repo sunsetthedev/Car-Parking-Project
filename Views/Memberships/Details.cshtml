@@ -1,0 +1,171 @@
+﻿@model SmartPark.ViewModels.MembershipViewModel
+
+@{
+    ViewData["Title"] = "Membership Details";
+
+    string membershipType = Model.MembershipType switch
+    {
+        1 => "Normal",
+        2 => "VIP",
+        3 => "Owned",
+        _ => "Unknown"
+    };
+}
+
+<h2>Membership Details</h2>
+
+<!-- Error Message -->
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<!-- Membership Information -->
+<table class="table table-bordered">
+
+    <tr>
+        <th>Membership ID</th>
+        <td>@Model.ParkingMembershipId</td>
+    </tr>
+
+    <tr>
+        <th>Vehicle Plate Number</th>
+        <td>@Model.PlateNumber</td>
+    </tr>
+
+    <tr>
+        <th>Membership Plan</th>
+        <td>@Model.PlanName</td>
+    </tr>
+
+    <tr>
+        <th>Membership Type</th>
+        <td>@membershipType</td>
+    </tr>
+
+    <tr>
+        <th>Membership Fee</th>
+        <td>@Model.AgreedFee.ToString("N2") MMK</td>
+    </tr>
+
+    <tr>
+        <th>Free Minutes</th>
+        <td>@Model.AgreedFreeMinutes minutes</td>
+    </tr>
+
+    <tr>
+        <th>Discount</th>
+        <td>@Model.AgreedDiscountPercent.ToString("0.##")%</td>
+    </tr>
+
+    <tr>
+        <th>Start Date (UTC)</th>
+        <td>
+            @if (Model.MembershipStatus == "Pending")
+            {
+                <span>-</span>
+            }
+            else
+            {
+                @Model.StartDate.ToString("dd MMM yyyy")
+            }
+        </td>
+    </tr>
+
+    <tr>
+        <th>Expiry Date (UTC)</th>
+        <td>
+            @if (Model.MembershipStatus == "Pending")
+            {
+                <span>-</span>
+            }
+            else
+            {
+                @Model.ExpiryDate.ToString("dd MMM yyyy")
+            }
+        </td>
+    </tr>
+
+    <tr>
+        <th>Reserved Parking Spot ID</th>
+        <td>
+            @(Model.ReservedParkingSpotId?.ToString() ?? "-")
+        </td>
+    </tr>
+
+    <tr>
+        <th>Membership Status</th>
+        <td>@Model.MembershipStatus</td>
+    </tr>
+
+</table>
+
+<!-- Membership Renewal -->
+@if (Model.MembershipStatus == "Expired" &&
+     Model.ExpiryDate <= DateTime.UtcNow)
+{
+    <form asp-action="Renew"
+          asp-route-id="@Model.ParkingMembershipId"
+          method="post"
+          class="d-inline">
+
+        <button type="submit" class="btn btn-success">
+            Renew Membership
+        </button>
+
+    </form>
+
+    <p class="text-muted mt-2">
+        Renewal uses the current membership plan fee and benefits.
+        Payment is required before activation.
+    </p>
+}
+
+<!-- Membership Cancellation -->
+@if (Model.MembershipStatus == "Pending")
+{
+    <div class="card p-3 mb-3">
+
+        <h5>Cancel Membership</h5>
+
+        <form asp-action="Cancel"
+              asp-route-id="@Model.ParkingMembershipId"
+              method="post">
+
+            <div class="mb-3">
+
+                <label for="reason" class="form-label">
+                    Cancellation Reason
+                </label>
+
+                <textarea id="reason"
+                          name="reason"
+                          class="form-control"
+                          maxlength="250"
+                          rows="3"
+                          required></textarea>
+
+            </div>
+
+            <button type="submit" class="btn btn-danger">
+                Cancel Membership
+            </button>
+
+        </form>
+
+    </div>
+}
+
+<!-- Membership History -->
+<a asp-action="History"
+   asp-route-vehicleId="@Model.VehicleId"
+   class="btn btn-primary">
+    Membership History
+</a>
+
+<!-- Back to Index -->
+<a asp-action="Index" class="btn btn-secondary">
+    Back to List
+</a>

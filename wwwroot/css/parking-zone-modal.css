@@ -1,0 +1,112 @@
+﻿/* ========================================
+   PARKING ZONE MANAGEMENT
+   ======================================== */
+
+/* Three summary cards */
+
+.m3-page .m3-zone-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Zone table */
+
+.m3-page .m3-zone-table {
+    min-width: 950px;
+}
+
+    .m3-page .m3-zone-table th {
+        white-space: nowrap;
+    }
+
+    .m3-page .m3-zone-table td {
+        vertical-align: middle;
+    }
+
+/* Zone form modal */
+
+.m3-page .m3-zone-form-dialog {
+    max-width: 500px;
+}
+
+    .m3-page .m3-zone-form-dialog form {
+        width: 100%;
+        margin: 0;
+    }
+
+    .m3-page .m3-zone-form-dialog .m3-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--m3-border);
+    }
+
+    .m3-page .m3-zone-form-dialog .m3-dialog-body {
+        padding: 20px;
+    }
+
+    .m3-page .m3-zone-form-dialog .m3-dialog-footer {
+        padding: 14px 20px;
+    }
+
+    .m3-page .m3-zone-form-dialog .m3-form-group {
+        margin-bottom: 18px;
+    }
+
+        .m3-page .m3-zone-form-dialog .m3-form-group:last-child {
+            margin-bottom: 0;
+        }
+
+/* Close button */
+
+.m3-page .m3-zone-close {
+    border: 0;
+    background: transparent;
+    color: var(--m3-muted);
+    font-size: 25px;
+    line-height: 1;
+    padding: 4px 8px;
+    cursor: pointer;
+}
+
+    .m3-page .m3-zone-close:hover {
+        color: var(--m3-text);
+    }
+
+/* Validation */
+
+.m3-page [data-zone-error] {
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+    .m3-page [data-zone-error][hidden] {
+        display: none !important;
+    }
+
+/* Responsive */
+
+@media (max-width: 768px) {
+
+    .m3-page .m3-zone-summary {
+        gap: 12px;
+    }
+
+        .m3-page .m3-zone-summary .m3-stat-card {
+            padding: 16px;
+        }
+}
+
+@media (max-width: 576px) {
+
+    .m3-page .m3-zone-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .m3-page .m3-zone-form-dialog {
+        max-width: calc(100% - 32px);
+    }
+}

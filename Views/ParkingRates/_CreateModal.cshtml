@@ -1,0 +1,169 @@
+﻿@model SmartPark.ViewModels.ParkingRateViewModel
+
+<dialog id="createRateDialog"
+        class="m3-dialog m3-rate-form-dialog">
+
+    <form asp-action="Create"
+          method="post"
+          data-rate-modal-form>
+
+        @Html.AntiForgeryToken()
+
+        <!-- Header -->
+        <div class="m3-rate-modal-header">
+
+            <h2 class="m3-dialog-title">
+                Add Parking Rate
+            </h2>
+
+            <button type="button"
+                    class="m3-rate-modal-close"
+                    aria-label="Close dialog"
+                    data-m3-close>
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2">
+
+                    <path d="m6 6 12 12M18 6 6 18" />
+
+                </svg>
+
+            </button>
+
+        </div>
+
+        <!-- Body -->
+        <div class="m3-rate-modal-body">
+
+            <div class="m3-alert m3-alert-danger m3-rate-error"
+                 role="alert"
+                 data-rate-error
+                 hidden>
+            </div>
+
+            <!-- Hourly Rate -->
+            <div class="m3-form-group">
+
+                <label for="createRateHourly"
+                       class="m3-label">
+
+                    Hourly Rate (MMK)
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input id="createRateHourly"
+                       name="HourlyRate"
+                       type="number"
+                       class="m3-input"
+                       placeholder="e.g. 1000"
+                       min="0"
+                       max="9999999999999999.99"
+                       step="0.01"
+                       required />
+
+            </div>
+
+            <!-- Billing Unit -->
+            <div class="m3-form-group">
+
+                <label for="createRateBilling"
+                       class="m3-label">
+
+                    Billing Unit (Minutes)
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input id="createRateBilling"
+                       name="BillingUnitMinutes"
+                       type="number"
+                       class="m3-input"
+                       value="60"
+                       min="1"
+                       max="2147483647"
+                       step="1"
+                       required />
+
+                <div class="m3-help">
+
+                    Enter 1 for per-minute billing
+                    or 60 for hourly billing units.
+
+                </div>
+
+            </div>
+
+            <!-- Lost Ticket Fee -->
+            <div class="m3-form-group">
+
+                <label for="createRateLostFee"
+                       class="m3-label">
+
+                    Lost Ticket Fee (MMK)
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input id="createRateLostFee"
+                       name="LostTicketFee"
+                       type="number"
+                       class="m3-input"
+                       placeholder="e.g. 5000"
+                       min="0"
+                       max="9999999999999999.99"
+                       step="0.01"
+                       required />
+
+            </div>
+
+            <!-- Information -->
+            <div class="m3-rate-note">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8">
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="M12 11v6M12 7h.01" />
+
+                </svg>
+
+                <span>
+
+                    The first parking rate is active by default.
+                    Additional rates are created as inactive.
+
+                </span>
+
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="m3-rate-modal-footer">
+
+            <button type="button"
+                    class="m3-btn m3-btn-secondary"
+                    data-m3-close>
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    class="m3-btn m3-btn-primary">
+
+                Create Rate
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>

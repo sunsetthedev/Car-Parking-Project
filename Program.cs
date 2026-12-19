@@ -23,6 +23,22 @@ builder.Services.AddIdentity<User, Role>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
+// ========================================
+// Member 3 - Membership Service Registration
+// ========================================
+
+/*
+builder.Services.AddScoped<IMembershipService, MembershipService>();
+
+builder.Services.AddScoped<MembershipExpiryService>();
+
+builder.Services.AddHostedService<MembershipExpiryHostedService>();
+
+builder.Services.AddScoped<
+    IParkingFloorService,
+    ParkingFloorService>();
+*/
+
 var app = builder.Build();
 
 // Create SmartParkDB from the supplied SQL Server script on first run.

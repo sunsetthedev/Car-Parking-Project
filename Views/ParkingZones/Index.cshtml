@@ -1,2 +1,847 @@
-@{ ViewData["Title"] = "ParkingZones"; }
-<!-- Empty view scaffold: implement the ParkingZones list page. -->
+@model List<SmartPark.ViewModels.ParkingZoneViewModel>
+
+@{
+    ViewData["Title"] = "Parking Zones";
+
+    int no = 1;
+
+    int totalZones = Model.Count;
+
+    int activeZones = Model.Count(x => x.IsActive);
+
+    int inactiveZones = Model.Count(x => !x.IsActive);
+}
+
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/css/parking-zone-modal.css"
+      asp-append-version="true" />
+
+<div class="m3-page">
+
+    <!-- Breadcrumb -->
+
+    <div class="m3-breadcrumb">
+
+        <span>Parking Configuration</span>
+
+        <span class="m3-breadcrumb-separator">/</span>
+
+        <span class="m3-breadcrumb-current">
+            Parking Zones
+        </span>
+
+    </div>
+
+    <!-- Page Header -->
+
+    <div class="m3-header">
+
+        <div>
+
+            <h1 class="m3-title">
+                Parking Zones
+            </h1>
+
+            <p class="m3-subtitle">
+                Manage parking zones and monitor availability.
+            </p>
+
+        </div>
+
+        <button type="button"
+                class="m3-btn m3-btn-primary m3-btn-add"
+                data-m3-open="createZoneDialog"
+                aria-haspopup="dialog">
+
+            <svg width="18"
+                 height="18"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round">
+
+                <path d="M12 5v14M5 12h14" />
+
+            </svg>
+
+            Add Zone
+
+        </button>
+
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="m3-alert m3-alert-success"
+             role="status">
+
+            @TempData["Success"]
+
+        </div>
+    }
+
+    <!-- Error Message -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="m3-alert m3-alert-danger"
+             role="alert">
+
+            @TempData["Error"]
+
+        </div>
+    }
+
+    <!-- Summary Cards -->
+
+    <div class="m3-summary m3-zone-summary">
+
+        <!-- Total Zones -->
+
+        <div class="m3-stat-card">
+
+            <div class="m3-stat-content">
+
+                <div class="m3-stat-label">
+                    Total Zones
+                </div>
+
+                <div class="m3-stat-value m3-text-primary">
+                    @totalZones
+                </div>
+
+                <div class="m3-stat-description">
+                    All registered parking zones
+                </div>
+
+            </div>
+
+            <div class="m3-stat-icon m3-stat-icon-primary">
+
+                <svg width="25"
+                     height="25"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linejoin="round">
+
+                    <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+
+                    <path d="m3 12 9 5 9-5" />
+
+                    <path d="m3 16 9 5 9-5" />
+
+                </svg>
+
+            </div>
+
+        </div>
+
+        <!-- Active Zones -->
+
+        <div class="m3-stat-card">
+
+            <div class="m3-stat-content">
+
+                <div class="m3-stat-label">
+                    Active Zones
+                </div>
+
+                <div class="m3-stat-value m3-text-success">
+                    @activeZones
+                </div>
+
+                <div class="m3-stat-description">
+                    Zones currently marked active
+                </div>
+
+            </div>
+
+            <div class="m3-stat-icon m3-icon-available">
+
+                <svg width="25"
+                     height="25"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="m8 12 3 3 5-6" />
+
+                </svg>
+
+            </div>
+
+        </div>
+
+        <!-- Inactive Zones -->
+
+        <div class="m3-stat-card">
+
+            <div class="m3-stat-content">
+
+                <div class="m3-stat-label">
+                    Inactive Zones
+                </div>
+
+                <div class="m3-stat-value m3-text-danger">
+                    @inactiveZones
+                </div>
+
+                <div class="m3-stat-description">
+                    Zones currently disabled
+                </div>
+
+            </div>
+
+            <div class="m3-stat-icon m3-icon-unavailable">
+
+                <svg width="25"
+                     height="25"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round">
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="M8 12h8" />
+
+                </svg>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Zone Table -->
+
+    <div class="m3-card"
+         data-m3-table-section
+         data-m3-singular="parking zone"
+         data-m3-plural="parking zones">
+
+        <!-- Table Toolbar -->
+
+        <div class="m3-table-info">
+
+            <div class="m3-record-count"
+                 data-m3-count>
+
+                Showing @totalZones parking zones
+
+            </div>
+
+            <div class="m3-toolbar-actions">
+
+                <!-- Search -->
+
+                <div class="m3-search">
+
+                    <svg class="m3-search-icon"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round">
+
+                        <circle cx="11"
+                                cy="11"
+                                r="7" />
+
+                        <path d="m20 20-4-4" />
+
+                    </svg>
+
+                    <input type="search"
+                           class="m3-search-input"
+                           placeholder="Search zones..."
+                           aria-label="Search parking zones"
+                           data-m3-search />
+
+                </div>
+
+                <!-- Status Filter -->
+
+                <div class="m3-filter">
+
+                    <select class="m3-filter-select"
+                            aria-label="Filter by status"
+                            data-m3-filter>
+
+                        <option value="all">
+                            All Statuses
+                        </option>
+
+                        <option value="active">
+                            Active
+                        </option>
+
+                        <option value="inactive">
+                            Inactive
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Table -->
+
+        <div class="m3-table-wrapper">
+
+            <table class="m3-table m3-zone-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>No.</th>
+
+                        <th>Zone Name</th>
+
+                        <th>Floor Name</th>
+
+                        <th>Total Spots</th>
+
+                        <th>Available Spots</th>
+
+                        <th>Not Available Spots</th>
+
+                        <th>Status</th>
+
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in Model)
+                    {
+                        <tr data-m3-row
+                            data-m3-name="@($"{item.ZoneName} {item.FloorName}")"
+                            data-m3-status="@(item.IsActive ? "active" : "inactive")">
+
+                            <!-- No -->
+
+                            <td class="m3-table-number"
+                                data-m3-row-number>
+
+                                @((no++).ToString("D2"))
+
+                            </td>
+
+                            <!-- Zone Name -->
+
+                            <td>
+
+                                <div class="m3-table-entity">
+
+                                    <div class="m3-entity-icon">
+
+                                        <svg width="18"
+                                             height="18"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             stroke-linejoin="round">
+
+                                            <rect x="3"
+                                                  y="3"
+                                                  width="7"
+                                                  height="7"
+                                                  rx="1" />
+
+                                            <rect x="14"
+                                                  y="3"
+                                                  width="7"
+                                                  height="7"
+                                                  rx="1" />
+
+                                            <rect x="3"
+                                                  y="14"
+                                                  width="7"
+                                                  height="7"
+                                                  rx="1" />
+
+                                            <rect x="14"
+                                                  y="14"
+                                                  width="7"
+                                                  height="7"
+                                                  rx="1" />
+
+                                        </svg>
+
+                                    </div>
+
+                                    <span class="m3-entity-name">
+                                        @item.ZoneName
+                                    </span>
+
+                                </div>
+
+                            </td>
+
+                            <!-- Floor Name -->
+
+                            <td>
+
+                                @item.FloorName
+
+                            </td>
+
+                            <!-- Total Spots -->
+
+                            <td>
+
+                                <span class="m3-count-badge">
+                                    @item.TotalSpots
+                                </span>
+
+                            </td>
+
+                            <!-- Available Spots -->
+
+                            <td>
+
+                                <span class="m3-text-success m3-text-bold">
+                                    @item.AvailableSpots
+                                </span>
+
+                            </td>
+
+                            <!-- Not Available Spots -->
+
+                            <td>
+
+                                <span class="@(item.NotAvailableSpots > 0
+                                                                        ? "m3-text-danger m3-text-bold"
+                                                                        : "m3-text-muted")">
+
+                                    @item.NotAvailableSpots
+
+                                </span>
+
+                            </td>
+
+                            <!-- Status -->
+
+                            <td>
+
+                                <button type="button"
+                                        class="m3-status @(item.IsActive
+                                                                                ? "m3-status-active"
+                                                                                : "m3-status-inactive")"
+                                        data-m3-open="statusZoneDialog-@item.ParkingZoneId"
+                                        title="Change zone status"
+                                        aria-haspopup="dialog">
+
+                                    <span class="m3-status-dot">
+                                    </span>
+
+                                    @(item.IsActive
+                                        ? "Active"
+                                        : "Inactive")
+
+                                    <svg width="12"
+                                         height="12"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2">
+
+                                        <path d="m6 9 6 6 6-6" />
+
+                                    </svg>
+
+                                </button>
+
+                            </td>
+
+                            <!-- Actions -->
+
+                            <td>
+
+                                <div class="m3-actions">
+
+                                    <!-- Edit -->
+
+                                    <button type="button"
+                                            class="m3-btn m3-btn-edit"
+                                            data-m3-open="editZoneDialog-@item.ParkingZoneId"
+                                            title="Edit zone"
+                                            aria-label="Edit @item.ZoneName"
+                                            aria-haspopup="dialog">
+
+                                        <svg width="16"
+                                             height="16"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round">
+
+                                            <path d="m16 3 5 5-12 12-6 1 1-6L16 3Z" />
+
+                                            <path d="m13 6 5 5" />
+
+                                        </svg>
+
+                                    </button>
+
+                                    <!-- Delete -->
+
+                                    <button type="button"
+                                            class="m3-btn m3-btn-delete"
+                                            data-m3-open="deleteZoneDialog-@item.ParkingZoneId"
+                                            title="Delete zone"
+                                            aria-label="Delete @item.ZoneName"
+                                            aria-haspopup="dialog">
+
+                                        <svg width="16"
+                                             height="16"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round">
+
+                                            <path d="M3 6h18" />
+
+                                            <path d="M9 6V3h6v3" />
+
+                                            <path d="m5 6 1 15h12l1-15" />
+
+                                            <path d="M10 10v7M14 10v7" />
+
+                                        </svg>
+
+                                    </button>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    <!-- Empty State -->
+
+                    <tr data-m3-empty
+                        hidden="@(Model.Count > 0)">
+
+                        <td colspan="8"
+                            class="m3-empty">
+
+                            <div class="m3-empty-state">
+
+                                <div class="m3-empty-icon">
+
+                                    <svg width="26"
+                                         height="26"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8">
+
+                                        <rect x="3"
+                                              y="3"
+                                              width="18"
+                                              height="18"
+                                              rx="3" />
+
+                                        <path d="M12 3v18M3 12h18" />
+
+                                    </svg>
+
+                                </div>
+
+                                <p class="m3-empty-title"
+                                   data-m3-empty-title>
+
+                                    No parking zones found
+
+                                </p>
+
+                                <p class="m3-empty-description"
+                                   data-m3-empty-description>
+
+                                    Add a parking zone to get started.
+
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- Create Modal -->
+
+    <partial name="_CreateModal"
+             model="@(new SmartPark.ViewModels.ParkingZoneViewModel())" />
+
+    @foreach (var item in Model)
+    {
+        <!-- Edit Modal -->
+
+        <partial name="_EditModal"
+                 model="item" />
+
+        <!-- Change Status Modal -->
+
+        <dialog class="m3-dialog"
+                id="statusZoneDialog-@item.ParkingZoneId"
+                aria-labelledby="statusZoneTitle-@item.ParkingZoneId">
+
+            <div class="m3-dialog-header">
+
+                <div class="m3-dialog-heading">
+
+                    <div class="m3-dialog-icon @(item.IsActive
+                                                ? "m3-dialog-icon-warning"
+                                                : "m3-dialog-icon-success")">
+
+                        <svg width="22"
+                             height="22"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+
+                            <circle cx="12"
+                                    cy="12"
+                                    r="9" />
+
+                            <path d="M12 8v4M12 16h.01" />
+
+                        </svg>
+
+                    </div>
+
+                    <h3 class="m3-dialog-title"
+                        id="statusZoneTitle-@item.ParkingZoneId">
+
+                        @(item.IsActive
+                            ? "Deactivate Zone"
+                            : "Activate Zone")
+
+                    </h3>
+
+                </div>
+
+            </div>
+
+            <div class="m3-dialog-body">
+
+                <p>
+
+                    Are you sure you want to
+
+                    @(item.IsActive
+                        ? "deactivate"
+                        : "activate")
+
+                    <strong>@item.ZoneName</strong>
+
+                    on
+
+                    <strong>@item.FloorName</strong>?
+
+                </p>
+
+                @if (item.IsActive)
+                {
+                    <div class="m3-alert m3-alert-warning">
+
+                        Deactivating this zone will make its
+                        parking spots unavailable for new
+                        parking sessions.
+
+                        Zones with parked cars cannot
+                        be deactivated.
+
+                    </div>
+                }
+                else
+                {
+                    <div class="m3-alert m3-alert-info">
+
+                        The parent parking floor must be active.
+
+                        Spot availability will depend on
+                        each parking spot's current status.
+
+                    </div>
+                }
+
+            </div>
+
+            <div class="m3-dialog-footer">
+
+                <button type="button"
+                        class="m3-btn m3-btn-secondary"
+                        data-m3-close>
+
+                    Cancel
+
+                </button>
+
+                <form asp-action="ChangeStatus"
+                      asp-route-id="@item.ParkingZoneId"
+                      method="post"
+                      asp-antiforgery="true">
+
+                    <button type="submit"
+                            class="m3-btn @(item.IsActive
+                                                        ? "m3-btn-danger"
+                                                        : "m3-btn-success")">
+
+                        @(item.IsActive
+                            ? "Deactivate"
+                            : "Activate")
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </dialog>
+
+        <!-- Delete Modal -->
+
+        <dialog class="m3-dialog"
+                id="deleteZoneDialog-@item.ParkingZoneId"
+                aria-labelledby="deleteZoneTitle-@item.ParkingZoneId">
+
+            <div class="m3-dialog-header">
+
+                <div class="m3-dialog-heading">
+
+                    <div class="m3-dialog-icon m3-dialog-icon-danger">
+
+                        <svg width="22"
+                             height="22"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+
+                            <path d="M3 6h18" />
+
+                            <path d="M9 6V3h6v3" />
+
+                            <path d="m5 6 1 15h12l1-15" />
+
+                            <path d="M10 10v7M14 10v7" />
+
+                        </svg>
+
+                    </div>
+
+                    <h3 class="m3-dialog-title"
+                        id="deleteZoneTitle-@item.ParkingZoneId">
+
+                        Delete Parking Zone
+
+                    </h3>
+
+                </div>
+
+            </div>
+
+            <div class="m3-dialog-body">
+
+                <p>
+
+                    Are you sure you want to delete
+
+                    <strong>@item.ZoneName</strong>
+
+                    on
+
+                    <strong>@item.FloorName</strong>?
+
+                </p>
+
+                <div class="m3-alert m3-alert-warning">
+
+                    Zones with existing parking spots
+                    or parked cars cannot be deleted.
+
+                </div>
+
+            </div>
+
+            <div class="m3-dialog-footer">
+
+                <button type="button"
+                        class="m3-btn m3-btn-secondary"
+                        data-m3-close>
+
+                    Cancel
+
+                </button>
+
+                <form asp-action="Delete"
+                      asp-route-id="@item.ParkingZoneId"
+                      method="post"
+                      asp-antiforgery="true">
+
+                    <button type="submit"
+                            class="m3-btn m3-btn-danger">
+
+                        Delete Zone
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </dialog>
+    }
+
+</div>
+
+<script src="~/js/member3.js"
+        asp-append-version="true"
+        defer>
+</script>
+
+<script src="~/js/parking-zone-modal.js"
+        asp-append-version="true"
+        defer>
+</script>

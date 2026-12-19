@@ -1,0 +1,137 @@
+﻿@model SmartPark.ViewModels.ParkingSpotViewModel
+
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    var zones = ViewBag.Zones as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+}
+
+<dialog class="m3-dialog m3-spot-form-dialog"
+        id="createSpotDialog">
+
+    <form asp-action="Create"
+          method="post"
+          asp-antiforgery="true"
+          data-spot-modal-form>
+
+        <div class="m3-spot-modal-header">
+
+            <h2 class="m3-dialog-title">
+                Add Parking Spot
+            </h2>
+
+            <button type="button"
+                    class="m3-spot-close"
+                    data-m3-close
+                    aria-label="Close">
+                &times;
+            </button>
+
+        </div>
+
+        <div class="m3-spot-modal-body">
+
+            <div class="m3-alert m3-alert-danger m3-spot-modal-error"
+                 data-spot-error
+                 role="alert"
+                 hidden>
+            </div>
+
+            <!-- Parking Zone -->
+            <div class="m3-form-group">
+
+                <label for="createSpotZone"
+                       class="m3-label">
+                    Parking Zone
+                    <span class="m3-required">*</span>
+                </label>
+
+                <select name="ParkingZoneId"
+                        id="createSpotZone"
+                        class="m3-select"
+                        required>
+
+                    <option value="">
+                        Select parking zone
+                    </option>
+
+                    @foreach (var zone in zones)
+                    {
+                        <option value="@zone.Value">
+                            @zone.Text
+                        </option>
+                    }
+
+                </select>
+
+            </div>
+
+            <!-- Spot Number -->
+            <div class="m3-form-group">
+
+                <label for="createSpotNumber"
+                       class="m3-label">
+                    Spot Number
+                    <span class="m3-required">*</span>
+                </label>
+
+                <input type="text"
+                       name="SpotNumber"
+                       id="createSpotNumber"
+                       class="m3-input"
+                       maxlength="20"
+                       placeholder="e.g. A-01"
+                       required />
+
+            </div>
+
+            <!-- Spot Type -->
+            <div class="m3-form-group">
+
+                <label for="createSpotType"
+                       class="m3-label">
+                    Spot Type
+                    <span class="m3-required">*</span>
+                </label>
+
+                <select name="SpotType"
+                        id="createSpotType"
+                        class="m3-select"
+                        required>
+
+                    <option value="1">Walk-in</option>
+                    <option value="2">VIP</option>
+                    <option value="3">Owned</option>
+
+                </select>
+
+                <p class="m3-form-help">
+                    All parking spots in a zone must have the same type.
+                </p>
+
+            </div>
+
+            <div class="m3-spot-form-note">
+                New parking spots are available and enabled by default.
+            </div>
+
+        </div>
+
+        <div class="m3-spot-modal-footer">
+
+            <button type="button"
+                    class="m3-btn m3-btn-secondary"
+                    data-m3-close>
+                Cancel
+            </button>
+
+            <button type="submit"
+                    class="m3-btn m3-btn-primary">
+                Create Spot
+            </button>
+
+        </div>
+
+    </form>
+</dialog>

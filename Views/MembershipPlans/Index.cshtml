@@ -1,2 +1,169 @@
-@{ ViewData["Title"] = "MembershipPlans"; }
-<!-- Empty view scaffold: implement the MembershipPlans list page. -->
+@model List<SmartPark.ViewModels.MembershipPlanViewModel>
+
+@{
+    ViewData["Title"] = "Membership Plans";
+
+    int no = 1;
+
+    int totalPlans = Model.Count;
+
+    int activePlans = Model.Count(x => x.IsActive);
+
+    int inactivePlans = Model.Count(x => !x.IsActive);
+}
+
+<h2>Membership Plans</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<!-- Membership Plan Summary -->
+
+<div class="row mb-3">
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Total Plans</h5>
+            <h3>@totalPlans</h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Active Plans</h5>
+            <h3 class="text-success">
+                @activePlans
+            </h3>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Inactive Plans</h5>
+            <h3 class="text-secondary">
+                @inactivePlans
+            </h3>
+        </div>
+    </div>
+
+</div>
+
+<a asp-action="Create" class="btn btn-primary mb-3">
+    Add Membership Plan
+</a>
+
+<table class="table table-bordered">
+
+    <thead>
+        <tr>
+            <th>No.</th>
+            <th>Plan Name</th>
+            <th>Membership Type</th>
+            <th>Duration (Months)</th>
+            <th>Membership Fee (MMK)</th>
+            <th>Free Minutes</th>
+            <th>Discount (%)</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var item in Model)
+        {
+            <tr>
+
+                <td>@(no++)</td>
+
+                <td>@item.PlanName</td>
+
+                <td>
+                    @switch (item.MembershipType)
+                    {
+                        case 1:
+                            <span>Normal</span>
+                            break;
+
+                        case 2:
+                            <span>VIP</span>
+                            break;
+
+                        case 3:
+                            <span>Owned</span>
+                            break;
+                    }
+                </td>
+
+                <td>@item.DurationMonths</td>
+
+                <td>
+                    @item.MembershipFee.ToString("N2")
+                </td>
+
+                <td>@item.FreeMinutes</td>
+
+                <td>
+                    @item.DiscountPercent.ToString("0.##")%
+                </td>
+
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="text-success">
+                            Active
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="text-secondary">
+                            Inactive
+                        </span>
+                    }
+                </td>
+
+                <td>
+
+                    <a asp-action="Edit"
+                       asp-route-id="@item.MembershipPlanId"
+                       class="btn btn-warning btn-sm">
+                        Edit
+                    </a>
+
+                    <form asp-action="Delete"
+                          asp-route-id="@item.MembershipPlanId"
+                          method="post"
+                          class="d-inline">
+
+                        <button type="submit"
+                                class="btn btn-danger btn-sm"
+                                onclick="return confirm('Are you sure?')">
+                            Delete
+                        </button>
+
+                    </form>
+
+                </td>
+
+            </tr>
+        }
+
+    </tbody>
+
+</table>
+
+@if (Model.Count == 0)
+{
+    <p>No membership plans found.</p>
+}

@@ -1,0 +1,186 @@
+﻿@model SmartPark.ViewModels.ParkingRateViewModel
+
+@{
+    var hourlyRate = Model.HourlyRate.ToString(
+        System.Globalization.CultureInfo.InvariantCulture);
+
+    var lostTicketFee = Model.LostTicketFee.ToString(
+        System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<dialog id="editRateDialog-@Model.ParkingRateId"
+        class="m3-dialog m3-rate-form-dialog">
+
+    <form asp-action="Edit"
+          asp-route-id="@Model.ParkingRateId"
+          method="post"
+          data-rate-modal-form>
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden"
+               name="ParkingRateId"
+               value="@Model.ParkingRateId" />
+
+        <!-- Header -->
+        <div class="m3-rate-modal-header">
+
+            <h2 class="m3-dialog-title">
+                Edit Parking Rate
+            </h2>
+
+            <button type="button"
+                    class="m3-rate-modal-close"
+                    aria-label="Close dialog"
+                    data-m3-close>
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2">
+
+                    <path d="m6 6 12 12M18 6 6 18" />
+
+                </svg>
+
+            </button>
+
+        </div>
+
+        <!-- Body -->
+        <div class="m3-rate-modal-body">
+
+            <div class="m3-alert m3-alert-danger m3-rate-error"
+                 role="alert"
+                 data-rate-error
+                 hidden>
+            </div>
+
+            <!-- Hourly Rate -->
+            <div class="m3-form-group">
+
+                <label for="editHourly-@Model.ParkingRateId"
+                       class="m3-label">
+
+                    Hourly Rate (MMK)
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input id="editHourly-@Model.ParkingRateId"
+                       name="HourlyRate"
+                       type="number"
+                       class="m3-input"
+                       value="@hourlyRate"
+                       min="0"
+                       max="9999999999999999.99"
+                       step="0.01"
+                       required />
+
+            </div>
+
+            <!-- Billing Unit -->
+            <div class="m3-form-group">
+
+                <label for="editBilling-@Model.ParkingRateId"
+                       class="m3-label">
+
+                    Billing Unit (Minutes)
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input id="editBilling-@Model.ParkingRateId"
+                       name="BillingUnitMinutes"
+                       type="number"
+                       class="m3-input"
+                       value="@Model.BillingUnitMinutes"
+                       min="1"
+                       max="2147483647"
+                       step="1"
+                       required />
+
+                <div class="m3-help">
+
+                    Enter 1 for per-minute billing
+                    or 60 for hourly billing units.
+
+                </div>
+
+            </div>
+
+            <!-- Lost Ticket Fee -->
+            <div class="m3-form-group">
+
+                <label for="editLostFee-@Model.ParkingRateId"
+                       class="m3-label">
+
+                    Lost Ticket Fee (MMK)
+                    <span class="m3-required">*</span>
+
+                </label>
+
+                <input id="editLostFee-@Model.ParkingRateId"
+                       name="LostTicketFee"
+                       type="number"
+                       class="m3-input"
+                       value="@lostTicketFee"
+                       min="0"
+                       max="9999999999999999.99"
+                       step="0.01"
+                       required />
+
+            </div>
+
+            <!-- Current Status -->
+            <div class="m3-compact-status">
+
+                <div>
+
+                    <div class="m3-compact-status-title">
+                        Current Status
+                    </div>
+
+                    <div class="m3-compact-status-description">
+                        Manage status from the rate list.
+                    </div>
+
+                </div>
+
+                <span class="m3-status @(Model.IsActive ? "m3-status-active" : "m3-status-inactive")">
+
+                    <span class="m3-status-dot"></span>
+
+                    @(Model.IsActive
+                        ? "Active"
+                        : "Inactive")
+
+                </span>
+
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="m3-rate-modal-footer">
+
+            <button type="button"
+                    class="m3-btn m3-btn-secondary"
+                    data-m3-close>
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    class="m3-btn m3-btn-primary">
+
+                Save Changes
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
