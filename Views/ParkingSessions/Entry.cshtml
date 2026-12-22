@@ -1,26 +1,56 @@
 @model Car_Parking_Project.ViewModels.VehicleEntryViewModel
 @{ ViewData["Title"] = "Vehicle entry"; }
-<div class="page-header"><div><span class="eyebrow">PARKING OPERATIONS · STAFF</span><h1>Vehicle entry</h1><p class="page-subtitle">Search a vehicle plate, verify membership and record the driver when one is registered.</p></div><a class="btn btn-light rounded-pill px-4" asp-action="Active">View active parking</a></div>
-<div class="row g-3"><div class="col-lg-7"><div class="panel panel-body">
-    <h5 class="fw-bold mb-1">1. Search vehicle plate</h5><p class="text-secondary small mb-3">Registered members and vehicles can be found by plate. A new Walk-in vehicle can be entered without a Member account or pre-registration.</p>
-    <form asp-action="Entry" method="get" class="row g-2"><div class="col-sm-8"><input name="plate" value="@Model.PlateNumber" class="form-control" placeholder="Vehicle plate number" maxlength="20" required /></div><div class="col-sm-4"><button class="btn btn-outline-primary rounded-pill w-100">Find vehicle</button></div></form>
-    @if (ViewBag.LookupMessage != null) { <div class="alert alert-info mt-3 mb-0">@ViewBag.LookupMessage</div> }
-    @if (!string.IsNullOrWhiteSpace(Model.MembershipStatus))
-    {
-        <div class="alert @(Model.IsWalkIn ? "alert-warning" : "alert-success") mt-3 mb-0">
-            <strong>Membership:</strong> @Model.MembershipStatus · <strong>Parking type:</strong> @Model.MembershipType
-            @if (!string.IsNullOrWhiteSpace(Model.CustomerName)) { <div class="mt-1">Customer: <strong>@Model.CustomerName</strong></div> }
-            @if (!string.IsNullOrWhiteSpace(Model.VehicleDescription)) { <div>Vehicle: @Model.VehicleDescription</div> }
+<div class="page-header"><div><span class="eyebrow">PARKING OPERATIONS · STAFF</span><h1>Vehicle entry</h1><p class="page-subtitle">Verify a vehicle, confirm the driver and create a parking session with an automatically allocated spot.</p></div><a class="btn btn-light px-4" asp-action="Active">View active parking <span>→</span></a></div>
+<div class="workflow-grid">
+    <section class="panel panel-body">
+        <div class="workflow-panel-title"><span class="workflow-icon"><svg viewBox="0 0 24 24"><path d="m5 14 1.4-5h11.2L19 14M3.5 14h17v5h-17zM6 19v1.5M18 19v1.5M7 16.5h.01M17 16.5h.01" /></svg></span><div><h2>Start a vehicle entry</h2><p>Enter the number plate exactly as shown on the vehicle. The system checks registration and membership details.</p></div></div>
+        <div class="workflow-step-list mb-4">
+            <div class="workflow-step-item"><span class="workflow-step-no">1</span><div><strong>Find the vehicle</strong><span>Search by plate number to check whether it is registered.</span></div></div>
+            <div class="workflow-step-item"><span class="workflow-step-no">2</span><div><strong>Verify membership and driver</strong><span>Review the customer category and select an assigned driver when available.</span></div></div>
+            <div class="workflow-step-item"><span class="workflow-step-no">3</span><div><strong>Assign a parking spot</strong><span>Confirm entry. SmartPark records the session and generates a ticket.</span></div></div>
         </div>
-        <hr class="my-4"/><h5 class="fw-bold mb-1">2. Record vehicle entry</h5>
-        <p class="text-secondary small">Driver is optional for Walk-in vehicles. When a registered vehicle has assigned drivers, select the person who brought the vehicle in.</p>
-        <form asp-action="Entry" method="post">
-            <input asp-for="PlateNumber" type="hidden"/>
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-            <div class="mb-3"><label asp-for="DriverId" class="form-label"></label><select asp-for="DriverId" asp-items="Model.Drivers" class="form-select"><option value="">No driver selected / Walk-in</option></select><span asp-validation-for="DriverId" class="text-danger"></span></div>
-            <button class="btn btn-primary rounded-pill px-4">Confirm entry and assign parking spot →</button>
+        <form asp-action="Entry" method="get" class="entry-search-form">
+            <label class="form-label" for="entryPlate">Vehicle plate number</label>
+            <div class="input-group input-group-entry"><input id="entryPlate" name="plate" value="@Model.PlateNumber" class="form-control" placeholder="e.g. YGN-1A / 1234" maxlength="20" required autocomplete="off"/><button class="btn btn-primary px-4" type="submit">Find vehicle <span>→</span></button></div>
         </form>
-    }
-</div></div>
-<div class="col-lg-5"><div class="panel panel-body"><span class="eyebrow">ENTRY CHECKLIST</span><h5 class="fw-bold mt-1">Before assigning a spot</h5><ul class="text-secondary ps-3 mb-0"><li class="mb-2">Vehicle plate is checked against the database.</li><li class="mb-2">A new Walk-in vehicle is saved automatically with no Customer / Member record.</li><li class="mb-2">A selected driver must be assigned to the selected vehicle.</li><li class="mb-2">Active membership and membership type are verified.</li><li class="mb-2">Walk-in and expired memberships use the Walk-in Zone and the global parking rate.</li><li>Suitable available parking spot is assigned automatically.</li></ul></div><div class="alert alert-info mt-3 small">The Parking module must have an active global Parking Rate and available spots. Walk-in / expired vehicles require a zone whose name contains <strong>Walk-in</strong> and Standard spots (SpotType = 1). Parking fee calculation and payment are handled by Member 4.</div></div></div>
+        @if (ViewBag.LookupMessage != null) { <div class="status-note status-note-info mt-3">@ViewBag.LookupMessage</div> }
+
+        @if (!string.IsNullOrWhiteSpace(Model.MembershipStatus))
+        {
+            <div class="entry-verified-card mt-4">
+                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3"><div><span class="eyebrow">VEHICLE CHECK RESULT</span><h3 class="entry-plate-title">@Model.PlateNumber</h3></div><span class="@(Model.IsWalkIn ? "status-note status-note-warning" : "status-note status-note-success")">@(Model.IsWalkIn ? "Walk-in / standard rate" : "Membership recognised")</span></div>
+                <div class="row g-3">
+                    <div class="col-sm-6"><div class="ticket-detail"><span>Membership status</span><strong>@Model.MembershipStatus</strong></div></div>
+                    <div class="col-sm-6"><div class="ticket-detail"><span>Parking category</span><strong>@Model.MembershipType</strong></div></div>
+                    <div class="col-sm-6"><div class="ticket-detail"><span>Customer</span><strong>@(Model.CustomerName ?? "Walk-in / Unassigned")</strong></div></div>
+                    <div class="col-sm-6"><div class="ticket-detail"><span>Vehicle</span><strong>@(Model.VehicleDescription ?? "Not available")</strong></div></div>
+                </div>
+                <div class="entry-confirm-block mt-3">
+                    <h3>Confirm entry details</h3>
+                    <p>Select the person driving this vehicle into the car park. Driver selection remains optional for walk-in vehicles.</p>
+                    <form asp-action="Entry" method="post">
+                        <input asp-for="PlateNumber" type="hidden" />
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                        <label asp-for="DriverId" class="form-label"></label>
+                        <select asp-for="DriverId" asp-items="Model.Drivers" class="form-select"><option value="">No driver selected / Walk-in</option></select>
+                        <span asp-validation-for="DriverId" class="text-danger"></span>
+                        <button class="btn btn-primary w-100 mt-3" type="submit">Confirm entry and allocate spot <span>→</span></button>
+                    </form>
+                </div>
+            </div>
+        }
+    </section>
+    <aside>
+        <div class="panel panel-body mb-3">
+            <div class="workflow-panel-title"><span class="workflow-icon"><svg viewBox="0 0 24 24"><path d="M12 3 3 7v5c0 5 3.8 8 9 9 5.2-1 9-4 9-9V7l-9-4Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><h2>Entry checklist</h2><p>What SmartPark verifies during entry.</p></div></div>
+            <ul class="workflow-step-list">
+                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Vehicle record</strong><span>Registered plates are matched. New walk-in vehicles can be added during entry.</span></div></li>
+                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Driver relationship</strong><span>Only drivers assigned to the selected vehicle are offered.</span></div></li>
+                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Membership rules</strong><span>Active membership determines the parking category and eligible spot type.</span></div></li>
+                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Spot availability</strong><span>A suitable available spot is allocated by the parking service.</span></div></li>
+            </ul>
+        </div>
+        <div class="info-note"><strong>Note</strong><span>An active parking rate and suitable available spots must be configured. Walk-in and expired memberships require an active Walk-in zone. Fee calculation and payment are handled by the payment workflow.</span></div>
+    </aside>
+</div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

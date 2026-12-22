@@ -3,17 +3,22 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 
-<ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
 @if (SignInManager.IsSignedIn(User))
 {
     var user = await UserManager.GetUserAsync(User);
-    <li class="nav-item"><span class="nav-link small text-secondary">Hello, @(user?.FullName ?? User.Identity?.Name)</span></li>
-    <li class="nav-item"><form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="~/" method="post">
-        <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Sign out</button>
-    </form></li>
+    var displayName = user?.FullName ?? User.Identity?.Name ?? "User";
+    var initial = displayName.Length > 0 ? displayName[..1].ToUpperInvariant() : "U";
+    <div class="account-menu">
+        <span class="account-avatar">@initial</span>
+        <span class="account-copy"><strong>@displayName</strong><small>@(User.IsInRole("Admin") ? "Administrator" : User.IsInRole("Staff") ? "Parking staff" : "Workspace user")</small></span>
+        <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="~/" method="post" class="account-signout">
+            <button type="submit" class="signout-button" title="Sign out" aria-label="Sign out">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M13 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" /></svg>
+            </button>
+        </form>
+    </div>
 }
 else
 {
-    <li class="nav-item"><a class="btn btn-sm btn-primary rounded-pill px-3" asp-area="Identity" asp-page="/Account/Login">Sign in</a></li>
+    <a class="btn btn-primary account-login" asp-area="Identity" asp-page="/Account/Login">Sign in <span>→</span></a>
 }
-</ul>

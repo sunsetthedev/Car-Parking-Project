@@ -55,7 +55,7 @@ The supplied database is created by the SSMS script. The old EF Identity migrati
 
 ## Git branch handover
 
-The uploaded repository metadata identifies the current branch as `feature/vehicle-parking-op` and the remote as `origin`. This ZIP preserves that `.git` metadata. If you already have this repository cloned, keep your existing `.git` folder and copy the updated source files into that clone; do not overwrite its `.git` folder. If you use the extracted ZIP as the working copy, its existing branch metadata is already included. Review the changes and run:
+The uploaded repository was on branch `feature/vehicle-parking-op`. This repaired ZIP intentionally excludes `.git` metadata to avoid carrying the unfinished merge state into another working copy. If you already have the repository cloned, keep its existing `.git` folder and copy these project files into that clone; do not overwrite the `.git` folder. Then review the changes and run:
 
 ```powershell
 git status
@@ -73,3 +73,9 @@ If your branch has a different name, use the name shown by `git branch --show-cu
 ## Verification note
 
 The source has been reviewed for consistency with the uploaded SQL schema and Member 2 requirements. The current execution environment does not have the .NET SDK / MSBuild installed, so a local `dotnet build` could not be run here. Run **Build > Build Solution** in Visual Studio after applying the SQL update.
+
+## UI/UX refresh
+
+The Member 2 screens now use a responsive SmartPark workspace layout with a role-aware navigation sidebar, mobile navigation, clearer directory summaries, improved search toolbars, consistent form controls, parking workflow guidance, more readable active-session tables and a print-focused entry ticket.
+
+The refresh is isolated in `wwwroot/css/smartpark-refresh.css` and `wwwroot/js/smartpark-refresh.js`. The existing `wwwroot/css/site.css` and `wwwroot/js/site.js` placeholders are intentionally retained because they are shared UI ownership files. The shared layout references the new refresh assets to apply the workspace shell consistently. Coordinate the `_Layout.cshtml` change with the member responsible for shared UI before merging into `main`.

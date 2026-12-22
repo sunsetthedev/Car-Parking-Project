@@ -1,8 +1,81 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Overview";
+    var isAdmin = User.IsInRole("Admin");
+    var isStaff = User.IsInRole("Staff");
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="home-hero">
+    <div class="home-hero-copy">
+        <span class="eyebrow">SMARTER PARKING · SIMPLER OPERATIONS</span>
+        <h1>Every arrival.<br />Every space. In control.</h1>
+        <p>Bring customer records, vehicle details, driver assignments and daily parking operations together in one clear workspace.</p>
+        <div class="home-hero-actions">
+            @if (isStaff)
+            {
+                <a class="btn btn-light px-4" asp-controller="ParkingSessions" asp-action="Entry">Record vehicle entry <span>→</span></a>
+                <a class="btn btn-outline-light px-4" asp-controller="ParkingSessions" asp-action="Active">View active parking</a>
+            }
+            else if (isAdmin)
+            {
+                <a class="btn btn-light px-4" asp-controller="Customers" asp-action="Index">Manage directory <span>→</span></a>
+                <a class="btn btn-outline-light px-4" asp-controller="ParkingSessions" asp-action="Active">View parking activity</a>
+            }
+            else if (!isSignedIn)
+            {
+                <a class="btn btn-light px-4" asp-area="Identity" asp-page="/Account/Login">Sign in to workspace <span>→</span></a>
+            }
+            else
+            {
+                <span class="hero-user-note">Your SmartPark workspace is ready.</span>
+            }
+        </div>
+    </div>
+    <div class="hero-parking-art" aria-hidden="true">
+        <div class="parking-art-board">
+            <div class="parking-art-top"><span>SMARTPARK · BAY OVERVIEW</span><span>LIVE</span></div>
+            <div class="parking-art-slots">
+                <div class="parking-art-slot occupied"><svg viewBox="0 0 24 24"><path d="m5 14 1.4-5h11.2L19 14M3.5 14h17v5h-17zM6 19v1.5M18 19v1.5M7 16.5h.01M17 16.5h.01" /></svg></div>
+                <div class="parking-art-slot"><span>P2</span></div>
+                <div class="parking-art-slot occupied"><svg viewBox="0 0 24 24"><path d="m5 14 1.4-5h11.2L19 14M3.5 14h17v5h-17zM6 19v1.5M18 19v1.5M7 16.5h.01M17 16.5h.01" /></svg></div>
+                <div class="parking-art-slot"><span>P4</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (isAdmin || isStaff)
+{
+    <div class="overview-section-head">
+        <div><h2>Quick access</h2><p>Jump straight into the tasks you manage most.</p></div>
+        <span class="badge-soft">@(isAdmin ? "ADMIN WORKSPACE" : "STAFF WORKSPACE")</span>
+    </div>
+    <div class="quick-grid">
+        @if (isAdmin)
+        {
+            <a class="quick-card" asp-controller="Customers" asp-action="Index"><span class="quick-card-icon"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 4.2a3.5 3.5 0 0 1 0 6.6M17 14h.5a3.5 3.5 0 0 1 3.5 3.5V20" /></svg></span><strong>Customer directory</strong><span>Register members and keep contact records up to date.</span><span class="quick-arrow">↗</span></a>
+            <a class="quick-card" asp-controller="Vehicles" asp-action="Index"><span class="quick-card-icon"><svg viewBox="0 0 24 24"><path d="m5 11 1.5-5h11L19 11M3 11h18v7H3zM6.5 18v2M17.5 18v2M6 14h.01M18 14h.01" /></svg></span><strong>Vehicle directory</strong><span>Manage registrations, ownership and vehicle details.</span><span class="quick-arrow">↗</span></a>
+            <a class="quick-card" asp-controller="Drivers" asp-action="Index"><span class="quick-card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></svg></span><strong>Driver directory</strong><span>Maintain driver profiles and vehicle assignments.</span><span class="quick-arrow">↗</span></a>
+        }
+        <a class="quick-card" asp-controller="ParkingSessions" asp-action="Active"><span class="quick-card-icon"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM7 7V4h10v3M7 12h4M7 16h10" /></svg></span><strong>Active parking</strong><span>Review current sessions, occupied spots and transfers.</span><span class="quick-arrow">↗</span></a>
+        @if (isStaff)
+        {
+            <a class="quick-card" asp-controller="ParkingSessions" asp-action="Entry"><span class="quick-card-icon"><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6M4 5v14" /></svg></span><strong>Vehicle entry</strong><span>Verify a plate, choose a driver and assign a spot.</span><span class="quick-arrow">↗</span></a>
+            <a class="quick-card" asp-controller="ParkingSessions" asp-action="Exit"><span class="quick-card-icon"><svg viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6M20 5v14" /></svg></span><strong>Vehicle exit</strong><span>Find an active ticket and complete the exit workflow.</span><span class="quick-arrow">↗</span></a>
+        }
+        <a class="quick-card" asp-controller="ParkingSessions" asp-action="History"><span class="quick-card-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM8 3v4M16 3v4M8 11h8M8 15h5" /></svg></span><strong>Parking history</strong><span>Search past sessions and review recorded movements.</span><span class="quick-arrow">↗</span></a>
+    </div>
+    <div class="overview-section-head"><div><h2>How the workflow connects</h2><p>A consistent process helps the team keep records accurate.</p></div></div>
+    <div class="process-strip">
+        <div class="process-step"><span class="process-number">01</span><div><strong>Verify the vehicle</strong><small>Plate, owner and membership status</small></div></div>
+        <div class="process-step"><span class="process-number">02</span><div><strong>Record the session</strong><small>Driver, ticket and allocated spot</small></div></div>
+        <div class="process-step"><span class="process-number">03</span><div><strong>Complete the exit</strong><small>Payment check and spot release</small></div></div>
+    </div>
+}
+else
+{
+    <div class="panel panel-body welcome-panel">
+        <div class="workflow-panel-title"><span class="workflow-icon">✦</span><div><h2>Welcome to SmartPark</h2><p>Sign in with your assigned account to access the parking workspace and role-based tools.</p></div></div>
+        <a class="btn btn-primary px-4" asp-area="Identity" asp-page="/Account/Login">Continue to sign in <span>→</span></a>
+    </div>
+}

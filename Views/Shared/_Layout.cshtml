@@ -1,70 +1,146 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    bool IsCurrent(string controller, params string[] actions)
+    {
+        if (!string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)) return false;
+        return actions.Length == 0 || actions.Contains(currentAction, StringComparer.OrdinalIgnoreCase);
+    }
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - SmartPark</title>
+    <meta name="theme-color" content="#101d33" />
+    <title>@ViewData["Title"] · SmartPark</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Car_Parking_Project.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/smartpark-refresh.css" asp-append-version="true" />
 </head>
 <body>
-<header class="app-header">
-    <nav class="navbar navbar-expand-lg navbar-dark container-fluid px-3 px-lg-4">
-        <a class="navbar-brand brand-mark" asp-controller="Home" asp-action="Index">
-            <span class="brand-icon">P</span><span>Smart<span class="brand-light">Park</span></span>
+<div class="app-shell">
+    <div class="sidebar-backdrop" data-close-sidebar></div>
+    <aside class="app-sidebar" id="appSidebar" aria-label="Main navigation">
+        <a class="brand-lockup" asp-controller="Home" asp-action="Index">
+            <span class="brand-symbol" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none"><path d="M8 31V9h12.5a8 8 0 0 1 0 16H15v6H8Z" fill="currentColor"/><path d="M15 14v6h5.5a3 3 0 0 0 0-6H15Z" fill="#14233B"/><path d="M27 27h6M30 24v6" stroke="#64D6C1" stroke-width="2.5" stroke-linecap="round"/></svg>
+            </span>
+            <span class="brand-wordmark"><span class="brand-text">Smart<span>Park</span></span><small>CONTROL CENTER</small></span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="mainNav">
-            <ul class="navbar-nav me-auto ms-lg-4 gap-lg-1">
-                <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Overview</a></li>
-                @if (User.IsInRole("Admin"))
-                {
-                    <li class="nav-item"><a class="nav-link" asp-controller="Customers" asp-action="Index">Customers</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-controller="Vehicles" asp-action="Index">Vehicles</a></li>
-                    <li class="nav-item"><a class="nav-link" asp-controller="Drivers" asp-action="Index">Drivers</a></li>
-                }
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
-                {
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Parking operations</a>
-                        <ul class="dropdown-menu dropdown-menu-dark shadow">
-                            @if (User.IsInRole("Staff"))
-                            {
-                                <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="Entry">Vehicle entry</a></li>
-                            }
-                            <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="Active">Active parking</a></li>
-                            @if (User.IsInRole("Staff"))
-                            {
-                                <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="Exit">Vehicle exit</a></li>
-                            }
-                            <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="History">Parking history</a></li>
-                            <li><a class="dropdown-item" asp-controller="ParkingSessions" asp-action="LostTicket">Lost ticket / approvals</a></li>
-                        </ul>
-                    </li>
-                }
-            </ul>
-            <partial name="_LoginPartial" />
+
+        <div class="sidebar-workspace">
+            <span class="workspace-dot"></span>
+            <span>Parking operations</span>
+            <span class="workspace-chevron">⌄</span>
         </div>
-    </nav>
-</header>
-<main class="container-fluid app-main px-3 px-lg-4">
-    @if (TempData["Success"] is string success)
-    {
-        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">@success<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
-    }
-    @if (TempData["Error"] is string error)
-    {
-        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">@error<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
-    }
-    @RenderBody()
-</main>
-<footer class="app-footer"><div class="container-fluid px-3 px-lg-4">SmartPark · Car Parking Management System <span>Member 2 · Vehicle & Parking Operations</span></div></footer>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-label">WORKSPACE</div>
+            <a class="sidebar-link @(IsCurrent("Home", "Index") ? "active" : "")" asp-controller="Home" asp-action="Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
+                <span>Overview</span>
+            </a>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="sidebar-label sidebar-label-spaced">DIRECTORY</div>
+                <a class="sidebar-link @(IsCurrent("Customers") ? "active" : "")" asp-controller="Customers" asp-action="Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 4.2a3.5 3.5 0 0 1 0 6.6M17 14h.5a3.5 3.5 0 0 1 3.5 3.5V20" /></svg>
+                    <span>Customers</span>
+                </a>
+                <a class="sidebar-link @(IsCurrent("Vehicles") ? "active" : "")" asp-controller="Vehicles" asp-action="Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 1.5-5h11L19 11M3 11h18v7H3zM6.5 18v2M17.5 18v2M6 14h.01M18 14h.01M6.5 6 5 4h14l-1.5 2" /></svg>
+                    <span>Vehicles</span>
+                </a>
+                <a class="sidebar-link @(IsCurrent("Drivers") ? "active" : "")" asp-controller="Drivers" asp-action="Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2M9 14l3 3 3-3" /></svg>
+                    <span>Drivers</span>
+                </a>
+            }
+
+            @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+            {
+                <div class="sidebar-label sidebar-label-spaced">PARKING OPERATIONS</div>
+                @if (User.IsInRole("Staff"))
+                {
+                    <a class="sidebar-link @(IsCurrent("ParkingSessions", "Entry", "Ticket") ? "active" : "")" asp-controller="ParkingSessions" asp-action="Entry">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6M4 5v14" /></svg>
+                        <span>Vehicle entry</span><span class="nav-pill">IN</span>
+                    </a>
+                }
+                <a class="sidebar-link @(IsCurrent("ParkingSessions", "Active", "TransferSpot", "TransferHistory") ? "active" : "")" asp-controller="ParkingSessions" asp-action="Active">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM7 7V4h10v3M7 12h4M7 16h10M16 11v2" /></svg>
+                    <span>Active parking</span>
+                </a>
+                @if (User.IsInRole("Staff"))
+                {
+                    <a class="sidebar-link @(IsCurrent("ParkingSessions", "Exit") ? "active" : "")" asp-controller="ParkingSessions" asp-action="Exit">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6M20 5v14" /></svg>
+                        <span>Vehicle exit</span><span class="nav-pill nav-pill-muted">OUT</span>
+                    </a>
+                }
+                <a class="sidebar-link @(IsCurrent("ParkingSessions", "History") ? "active" : "")" asp-controller="ParkingSessions" asp-action="History">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4M16 3v4M8 11h8M8 15h5" /></svg>
+                    <span>Parking history</span>
+                </a>
+                <a class="sidebar-link @(IsCurrent("ParkingSessions", "LostTicket") ? "active" : "")" asp-controller="ParkingSessions" asp-action="LostTicket">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3Z M12 9v5M12 17h.01" /></svg>
+                    <span>Lost ticket</span>
+                </a>
+            }
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-help-card">
+                <span class="help-orb">✦</span>
+                <strong>Keep things moving.</strong>
+                <span>Manage every arrival and departure in one place.</span>
+            </div>
+            <div class="sidebar-version"><span class="status-indicator"></span> SmartPark workspace <span>v1.0</span></div>
+        </div>
+    </aside>
+
+    <div class="app-main-column">
+        <header class="app-topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-toggle" type="button" aria-label="Open navigation" aria-controls="appSidebar" aria-expanded="false" data-toggle-sidebar>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                </button>
+                <div class="topbar-heading">
+                    <span class="topbar-kicker">SMARTPARK / WORKSPACE</span>
+                    <span class="topbar-title">@ViewData["Title"]</span>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <div class="topbar-live"><span></span> Operations workspace</div>
+                <partial name="_LoginPartial" />
+            </div>
+        </header>
+
+        <main class="app-main">
+            <div class="alert-stack" aria-live="polite">
+                @if (TempData["Success"] is string success)
+                {
+                    <div class="alert app-alert app-alert-success alert-dismissible fade show" role="alert"><span class="alert-mark">✓</span><div>@success</div><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+                }
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="alert app-alert app-alert-danger alert-dismissible fade show" role="alert"><span class="alert-mark">!</span><div>@error</div><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+                }
+            </div>
+            @RenderBody()
+        </main>
+        <footer class="app-footer">
+            <span>© @DateTime.Now.Year SmartPark</span>
+            <span>Car Parking Management System <i></i> Member 2 · Vehicle & Parking Operations</span>
+        </footer>
+    </div>
+</div>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/smartpark-refresh.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
