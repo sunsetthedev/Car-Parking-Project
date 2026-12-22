@@ -1,0 +1,41 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<section class="login-shell">
+    <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>smartpark</strong><small>OPERATIONS</small></span>
+    </div>
+    <div class="panel login-panel">
+        <p class="eyebrow">STAFF ACCESS</p>
+        <h1>Welcome back</h1>
+        <p class="login-intro">Sign in with your SmartPark staff account.</p>
+
+        <form asp-action="Login" method="post" class="login-form">
+            <input asp-for="ReturnUrl" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <div class="form-field">
+                <label asp-for="UserName"></label>
+                <input asp-for="UserName" class="form-control" autocomplete="username" autofocus />
+                <span asp-validation-for="UserName" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <label class="remember-option">
+                <input asp-for="RememberMe" />
+                <span>Keep me signed in on this device</span>
+            </label>
+
+            <button type="submit" class="button button-primary login-submit">Sign in</button>
+        </form>
+    </div>
+    <p class="login-footnote">Access is provided by your SmartPark administrator.</p>
+</section>

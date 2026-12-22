@@ -1,2 +1,85 @@
-@{ ViewData["Title"] = "Payments Form"; }
-<!-- Empty view scaffold: implement the Payments create/edit form. -->
+@model PaymentCreateViewModel
+@{
+    ViewData["Title"] = "Record payment";
+}
+
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">TRANSACTION MANAGEMENT</p>
+        <h1>Record a payment</h1>
+        <p class="page-intro">Amounts are taken from the saved parking fee or membership agreement.</p>
+    </div>
+    <a class="button button-secondary" asp-action="Index">Back to payments</a>
+</section>
+
+<div class="form-layout">
+    <form asp-action="Create" method="post" class="panel form-panel">
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+        <div class="form-field">
+            <label asp-for="PaymentType">Payment category</label>
+            <select asp-for="PaymentType" class="form-control">
+                <option value="">Select a category</option>
+                <option value="Parking">Parking session</option>
+                <option value="Membership">Membership</option>
+            </select>
+            <span asp-validation-for="PaymentType" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="PaymentMethodId">Payment method</label>
+            <select asp-for="PaymentMethodId" class="form-control">
+                <option value="0">Select a payment method</option>
+                @foreach (var method in Model.PaymentMethods)
+                {
+                    <option value="@method.PaymentMethodId">@method.MethodName</option>
+                }
+            </select>
+            <span asp-validation-for="PaymentMethodId" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="ParkingSessionId">Parking session ID</label>
+            <input asp-for="ParkingSessionId" class="form-control" type="number" min="1" inputmode="numeric" placeholder="Enter the parking session ID" />
+            <span asp-validation-for="ParkingSessionId" class="field-error"></span>
+            <span class="field-hint">A saved parking fee greater than zero is required.</span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="ParkingMembershipId">Membership ID</label>
+            <input asp-for="ParkingMembershipId" class="form-control" type="number" min="1" inputmode="numeric" placeholder="Enter the membership ID" />
+            <span asp-validation-for="ParkingMembershipId" class="field-error"></span>
+            <span class="field-hint">The saved agreed fee is used; only one payment per membership is allowed.</span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="TransactionReference">External transaction reference <span class="optional-label">Optional</span></label>
+            <input asp-for="TransactionReference" class="form-control" maxlength="100" autocomplete="off" placeholder="Reference supplied by the payment method" />
+            <span asp-validation-for="TransactionReference" class="field-error"></span>
+        </div>
+
+        <div class="notice notice-info">
+            This records a payment reported as received. It does not contact or verify a bank, card, or QR payment provider.
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="button button-primary">Save payment</button>
+            <a class="button button-quiet" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+
+    <aside class="guidance-card">
+        <span class="guidance-icon" aria-hidden="true">i</span>
+        <h2>Before you record</h2>
+        <ul>
+            <li>Confirm the source record with the customer.</li>
+            <li>Use exactly one record ID matching the selected category.</li>
+            <li>The server validates the saved fee and active payment method.</li>
+            <li>Recorded transactions cannot be edited or deleted from this screen.</li>
+        </ul>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,2 +1,77 @@
-@{ ViewData["Title"] = "Payments"; }
-<!-- Empty view scaffold: implement the Payments list page. -->
+@model PaymentListViewModel
+@{
+    ViewData["Title"] = "Payments";
+}
+
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">TRANSACTION MANAGEMENT</p>
+        <h1>Payments</h1>
+        <p class="page-intro">Review recent parking and membership payments.</p>
+    </div>
+    <a class="button button-primary" asp-action="Create">Record payment</a>
+</section>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="notice notice-success" role="status">@successMessage</div>
+}
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Recent transactions</h2>
+            <p>The latest 100 records across both payment types.</p>
+        </div>
+        <span class="result-count">@Model.Payments.Count records</span>
+    </div>
+
+    @if (Model.Payments.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="empty-state-mark" aria-hidden="true">$</span>
+            <h3>No payments recorded yet</h3>
+            <p>Once a parking session or membership has a valid saved fee, record its payment here.</p>
+            <a class="button button-secondary" asp-action="Create">Record first payment</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Receipt</th>
+                        <th scope="col">Type / reference</th>
+                        <th scope="col">Method</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="numeric">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in Model.Payments)
+                    {
+                        <tr>
+                            <td>
+                                <span class="receipt-code">@payment.ReceiptId</span>
+                                @if (!string.IsNullOrWhiteSpace(payment.TransactionReference))
+                                {
+                                    <span class="table-secondary">Ref: @payment.TransactionReference</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="table-primary">@payment.PaymentType</span>
+                                <span class="table-secondary">@(payment.PaymentType == "Parking" ? "Session" : "Membership") #@payment.RelatedRecordId</span>
+                            </td>
+                            <td>@payment.PaymentMethod</td>
+                            <td>@DateTime.SpecifyKind(payment.PaymentDate, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                            <td><span class="status-pill status-@payment.PaymentStatus.ToLowerInvariant()">@payment.PaymentStatus</span></td>
+                            <td class="numeric amount-cell">@payment.Amount.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

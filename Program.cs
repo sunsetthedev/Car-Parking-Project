@@ -1,8 +1,27 @@
 using SmartPark.Data;
+using SmartPark.Data.Business;
+using SmartPark.Models;
+using SmartPark.Services;
+using SmartPark.Services.Business;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("SmartPark")
+        ?? throw new InvalidOperationException("ConnectionStrings:SmartPark is missing.")));
+builder.Services.AddDbContext<SmartParkBusinessDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("SmartPark")
+        ?? throw new InvalidOperationException("ConnectionStrings:SmartPark is missing.")));
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<InitialCashierSeeder>();
+builder.Services.AddIdentity<User, Role>()
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
 
 var app = builder.Build();
 
@@ -16,6 +35,13 @@ if (app.Configuration.GetValue<bool>("Database:AutoCreate"))
         app.Environment.ContentRootPath);
 }
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider
+        .GetRequiredService<InitialCashierSeeder>()
+        .SeedAsync();
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -25,6 +51,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(
