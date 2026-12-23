@@ -1,2 +1,27 @@
-@{ ViewData["Title"] = "Memberships Form"; }
-<!-- Empty view scaffold: implement the Memberships create/edit form. -->
+@model SmartPark.ViewModels.MembershipPurchaseViewModel
+
+@{
+    ViewData["Title"] = "Purchase Membership";
+}
+
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/css/membership-purchase.css"
+      asp-append-version="true" />
+
+<div class="m3-page mpu-page">
+
+    <partial name="_PurchaseModal"
+             model="Model" />
+
+</div>
+
+@section Scripts {
+
+    <script src="~/js/membership-purchase.js"
+            asp-append-version="true"></script>
+
+}

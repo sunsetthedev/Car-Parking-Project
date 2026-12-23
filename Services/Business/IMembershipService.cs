@@ -1,0 +1,55 @@
+﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using SmartPark.ViewModels;
+
+namespace SmartPark.Services.Business;
+
+public interface IMembershipService
+{
+    // Lesson 6
+
+    Task<List<MembershipPlanViewModel>> GetAllPlansAsync();
+
+    Task<MembershipPlanViewModel?> GetPlanByIdAsync(int id);
+
+    Task<string?> CreatePlanAsync(
+        MembershipPlanViewModel model);
+
+    Task<string?> UpdatePlanAsync(
+        MembershipPlanViewModel model);
+
+    Task<string?> DeletePlanAsync(int id);
+
+    Task<string?> ChangePlanStatusAsync(
+        int id, bool isActive);
+
+    // Lesson 7
+
+    Task<List<MembershipViewModel>> GetAllMembershipsAsync();
+
+    Task<IEnumerable<SelectListItem>> GetPurchaseVehiclesAsync();
+
+    Task<IEnumerable<SelectListItem>> GetPurchasePlansAsync();
+
+    Task<string?> CreateMembershipAsync(
+        MembershipPurchaseViewModel model,
+        string userId);
+
+    Task<bool> HasActiveMembershipAsync(int vehicleId);
+
+    Task<IEnumerable<SelectListItem>> GetAvailableOwnedSpotsAsync();
+
+    Task<List<ReservedSpotViewModel>> GetReservedSpotsAsync();
+
+    Task<MembershipViewModel?> GetMembershipByIdAsync(int id);
+
+    Task<string?> RenewMembershipAsync(
+        int id, string userId);
+
+    Task<string?> CancelMembershipAsync(
+        int id, string reason, string userId);
+
+    Task<List<MembershipViewModel>> GetMembershipHistoryAsync(
+        int vehicleId);
+
+    Task<List<MembershipViewModel>> GetExpiringMembershipsAsync();
+}

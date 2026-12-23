@@ -1,0 +1,50 @@
+﻿/* Parking Floor Modal Design */
+
+.m3-page .m3-floor-form-dialog {
+    max-width: 500px;
+}
+
+    .m3-page .m3-floor-form-dialog form {
+        margin: 0;
+        width: 100%;
+    }
+
+.m3-page .m3-floor-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--m3-border);
+}
+
+.m3-page .m3-floor-modal-close {
+    border: 0;
+    background: transparent;
+    color: var(--m3-muted);
+    font-size: 25px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px 8px;
+}
+
+    .m3-page .m3-floor-modal-close:hover {
+        color: var(--m3-text);
+    }
+
+.m3-page .m3-floor-form-dialog .m3-dialog-body {
+    padding: 20px;
+}
+
+.m3-page .m3-floor-form-dialog .m3-dialog-footer {
+    padding: 14px 20px;
+}
+
+.m3-page .m3-floor-form-dialog [data-floor-error] {
+    margin-bottom: 14px;
+}
+
+.m3-page .m3-floor-form-dialog [hidden] {
+    display: none !important;
+}
+s

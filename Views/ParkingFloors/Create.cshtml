@@ -1,0 +1,239 @@
+﻿@model SmartPark.ViewModels.ParkingFloorViewModel
+
+@{
+    ViewData["Title"] = "Create Parking Floor";
+}
+
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
+
+<div class="m3-page">
+
+    <!-- Breadcrumb -->
+
+    <div class="m3-breadcrumb">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+            <path d="m12 3 9 5-9 5-9-5z" />
+            <path d="m3 12 9 5 9-5" />
+            <path d="m3 16 9 5 9-5" />
+
+        </svg>
+
+        <span>Parking Configuration</span>
+
+        <span class="m3-breadcrumb-separator">/</span>
+
+        <a asp-action="Index">Parking Floors</a>
+
+        <span class="m3-breadcrumb-separator">/</span>
+
+        <span class="m3-breadcrumb-current">
+            Create Floor
+        </span>
+
+    </div>
+
+
+    <div class="m3-compact-container">
+
+        <!-- Page Header -->
+
+        <div class="m3-header">
+
+            <div>
+
+                <h2 class="m3-title">
+                    Create Parking Floor
+                </h2>
+
+                <p class="m3-subtitle">
+                    Add a new floor to your parking facility.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- Form Card -->
+
+        <div class="m3-form-card">
+
+            <form asp-action="Create"
+                  method="post"
+                  asp-antiforgery="true">
+
+                <!-- Card Header -->
+
+                <div class="m3-card-header">
+
+                    <div class="m3-form-heading">
+
+                        <div class="m3-form-heading-icon">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="m12 3 9 5-9 5-9-5z" />
+                                <path d="m3 12 9 5 9-5" />
+                                <path d="m3 16 9 5 9-5" />
+
+                            </svg>
+
+                        </div>
+
+                        <h3 class="m3-card-title">
+                            Floor Information
+                        </h3>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Card Body -->
+
+                <div class="m3-card-body">
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="m3-validation"
+                         role="alert">
+                    </div>
+
+
+                    <!-- Floor Name -->
+
+                    <div class="m3-form-group">
+
+                        <label asp-for="FloorName"
+                               class="m3-label">
+
+                            Floor Name
+
+                            <span class="m3-required">*</span>
+
+                        </label>
+
+                        <input asp-for="FloorName"
+                               class="m3-input"
+                               placeholder="e.g. Ground Floor"
+                               maxlength="50"
+                               autocomplete="off"
+                               aria-describedby="floorNameHelp"
+                               autofocus />
+
+                        <span asp-validation-for="FloorName"
+                              class="m3-validation">
+                        </span>
+
+                        <div class="m3-help-text"
+                             id="floorNameHelp">
+
+                            Enter a unique floor name.
+                            Maximum 50 characters.
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Default Status -->
+
+                    <div class="m3-compact-status">
+
+                        <div>
+
+                            <p class="m3-compact-status-title">
+                                Default Status
+                            </p>
+
+                            <p class="m3-compact-status-description">
+                                New floors are active by default.
+                            </p>
+
+                        </div>
+
+                        <span class="m3-status m3-status-active">
+
+                            <span class="m3-status-dot"></span>
+
+                            Active
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Form Footer -->
+
+                <div class="m3-form-footer">
+
+                    <a asp-action="Index"
+                       class="m3-btn m3-btn-secondary">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <path d="M19 12H5M12 19l-7-7 7-7" />
+
+                        </svg>
+
+                        Back to Floors
+
+                    </a>
+
+                    <button type="submit"
+                            class="m3-btn m3-btn-primary">
+
+                        <svg viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+
+                            <path d="M12 5v14M5 12h14" />
+
+                        </svg>
+
+                        Create Floor
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+}

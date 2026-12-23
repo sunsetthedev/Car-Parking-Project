@@ -1,0 +1,191 @@
+﻿@* Note by Thiha: Descriptive lambda parameter names for readability. *@
+@model SmartPark.ViewModels.ParkingSpotViewModel
+
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    var zones = ViewBag.Zones as IEnumerable<SelectListItem>
+        ?? Enumerable.Empty<SelectListItem>();
+
+    string currentZoneId = Model.ParkingZoneId.ToString();
+
+    bool currentZoneExists = zones.Any(
+        optionItem => optionItem.Value == currentZoneId);
+
+    string statusClass = Model.DisplayStatus switch
+    {
+        "Available" => "m3-status-active",
+        "Occupied" => "m3-status-danger",
+        "Reserved" => "m3-status-info",
+        "Maintenance" => "m3-status-pending",
+        _ => "m3-status-inactive"
+    };
+}
+
+<dialog class="m3-dialog m3-spot-form-dialog"
+        id="editSpotDialog-@Model.ParkingSpotId">
+
+    <form asp-action="Edit"
+          asp-route-id="@Model.ParkingSpotId"
+          method="post"
+          asp-antiforgery="true"
+          data-spot-modal-form>
+
+        <input type="hidden"
+               name="ParkingSpotId"
+               value="@Model.ParkingSpotId" />
+
+        <div class="m3-spot-modal-header">
+
+            <h2 class="m3-dialog-title">
+                Edit Parking Spot
+            </h2>
+
+            <button type="button"
+                    class="m3-spot-close"
+                    data-m3-close
+                    aria-label="Close">
+                &times;
+            </button>
+
+        </div>
+
+        <div class="m3-spot-modal-body">
+
+            <div class="m3-alert m3-alert-danger m3-spot-modal-error"
+                 data-spot-error
+                 role="alert"
+                 hidden>
+            </div>
+
+            <!-- Parking Zone -->
+            <div class="m3-form-group">
+
+                <label for="editZone-@Model.ParkingSpotId"
+                       class="m3-label">
+                    Parking Zone
+                    <span class="m3-required">*</span>
+                </label>
+
+                <select name="ParkingZoneId"
+                        id="editZone-@Model.ParkingSpotId"
+                        class="m3-select"
+                        required>
+
+                    <option value="">
+                        Select parking zone
+                    </option>
+
+                    @if (!currentZoneExists)
+                    {
+                        <option value="@currentZoneId"
+                                selected>
+                            @Model.FloorName - @Model.ZoneName (Inactive)
+                        </option>
+                    }
+
+                    @foreach (var zone in zones)
+                    {
+                        <option value="@zone.Value"
+                                selected="@(zone.Value == currentZoneId)">
+                            @zone.Text
+                        </option>
+                    }
+
+                </select>
+
+            </div>
+
+            <!-- Spot Number -->
+            <div class="m3-form-group">
+
+                <label for="editNumber-@Model.ParkingSpotId"
+                       class="m3-label">
+                    Spot Number
+                    <span class="m3-required">*</span>
+                </label>
+
+                <input type="text"
+                       name="SpotNumber"
+                       id="editNumber-@Model.ParkingSpotId"
+                       value="@Model.SpotNumber"
+                       class="m3-input"
+                       maxlength="20"
+                       required />
+
+            </div>
+
+            <!-- Spot Type -->
+            <div class="m3-form-group">
+
+                <label for="editType-@Model.ParkingSpotId"
+                       class="m3-label">
+                    Spot Type
+                    <span class="m3-required">*</span>
+                </label>
+
+                <select name="SpotType"
+                        id="editType-@Model.ParkingSpotId"
+                        class="m3-select"
+                        required>
+
+                    <option value="1"
+                            selected="@(Model.SpotType == 1)">
+                        Walk-in
+                    </option>
+
+                    <option value="2"
+                            selected="@(Model.SpotType == 2)">
+                        VIP
+                    </option>
+
+                    <option value="3"
+                            selected="@(Model.SpotType == 3)">
+                        Owned
+                    </option>
+
+                </select>
+
+                <p class="m3-form-help">
+                    All parking spots in a zone must have the same type.
+                </p>
+
+            </div>
+
+            <!-- Current Status -->
+            <div class="m3-status-panel">
+
+                <div>
+                    <strong>Current Status</strong>
+
+                    <p class="m3-form-help">
+                        Managed through parking operations.
+                    </p>
+                </div>
+
+                <span class="m3-status @statusClass">
+                    <span class="m3-status-dot"></span>
+                    @Model.DisplayStatus
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="m3-spot-modal-footer">
+
+            <button type="button"
+                    class="m3-btn m3-btn-secondary"
+                    data-m3-close>
+                Cancel
+            </button>
+
+            <button type="submit"
+                    class="m3-btn m3-btn-primary">
+                Save Changes
+            </button>
+
+        </div>
+
+    </form>
+</dialog>

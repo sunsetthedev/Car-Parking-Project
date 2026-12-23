@@ -1,0 +1,433 @@
+﻿.mpu-page {
+    --mpu-primary: #5478c9;
+    --mpu-text: #334155;
+    --mpu-muted: #64748b;
+    --mpu-border: #e8ecf3;
+    color: var(--mpu-text);
+    font-family: inherit;
+}
+
+    .mpu-page,
+    .mpu-page * {
+        box-sizing: border-box;
+    }
+
+        .mpu-page [hidden] {
+            display: none !important;
+        }
+
+
+/* =========================================
+   Modal
+   ========================================= */
+
+dialog.mpu-dialog {
+    position: fixed;
+    inset: 0;
+    width: calc(100% - 32px);
+    max-width: 480px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid #e8ecf3;
+    border-radius: 15px;
+    background: white;
+    overflow-y: auto;
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.15);
+}
+
+    dialog.mpu-dialog:not([open]) {
+        display: none;
+    }
+
+    dialog.mpu-dialog::backdrop {
+        background: rgba(15, 23, 42, 0.35);
+    }
+
+
+/* =========================================
+   Card
+   ========================================= */
+
+.mpu-page .mpu-card {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px;
+    background: white;
+    border: 1px solid var(--mpu-border);
+    border-radius: 15px;
+}
+
+.mpu-dialog .mpu-card {
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    margin: 0;
+}
+
+
+/* =========================================
+   Close Button
+   ========================================= */
+
+.mpu-page .mpu-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    padding: 4px 7px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 24px;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+    .mpu-page .mpu-close:hover {
+        color: #334155;
+    }
+
+
+/* =========================================
+   Header
+   ========================================= */
+
+.mpu-page .mpu-header {
+    margin-bottom: 20px;
+}
+
+.mpu-page .mpu-header-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: #eaf0ff;
+    color: #5478c9;
+}
+
+    .mpu-page .mpu-header-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+.mpu-page .mpu-header h1 {
+    margin: 0;
+    color: var(--mpu-text);
+    font-size: 22px;
+    font-weight: 650;
+}
+
+.mpu-page .mpu-header p {
+    margin: 6px 0 0;
+    color: var(--mpu-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =========================================
+   Form Fields
+   ========================================= */
+
+.mpu-page .mpu-field {
+    margin-bottom: 16px;
+}
+
+    .mpu-page .mpu-field label {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--mpu-text);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+.mpu-page .mpu-required {
+    color: #c96a76;
+}
+
+.mpu-page .mpu-select {
+    width: 100%;
+    max-width: none;
+    height: 42px;
+    min-height: 42px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--mpu-border);
+    border-radius: 8px;
+    background: white;
+    color: var(--mpu-text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+    .mpu-page .mpu-select:focus {
+        border-color: var(--mpu-primary);
+        box-shadow: 0 0 0 2px #eaf0ff;
+    }
+
+.mpu-page .mpu-help {
+    display: block;
+    margin-top: 6px;
+    color: var(--mpu-muted);
+    font-size: 12px;
+}
+
+
+/* =========================================
+   Validation
+   ========================================= */
+
+.mpu-page .mpu-validation {
+    display: block;
+    margin-top: 5px;
+    color: #b94f60;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.mpu-page .validation-summary-valid,
+.mpu-page .field-validation-valid {
+    display: none;
+}
+
+.mpu-page .validation-summary-errors {
+    padding: 12px;
+    margin-bottom: 14px;
+    border-radius: 7px;
+    background: #fcebec;
+}
+
+    .mpu-page .validation-summary-errors ul {
+        margin: 0;
+        padding-left: 16px;
+    }
+
+.mpu-page .input-validation-error {
+    border-color: #c96a76;
+}
+
+
+/* =========================================
+   Selected Plan
+   ========================================= */
+
+.mpu-page .mpu-plan-summary {
+    margin-bottom: 16px;
+    padding: 14px;
+    border: 1px solid var(--mpu-border);
+    border-radius: 9px;
+    background: #f7f8fc;
+}
+
+.mpu-page .mpu-plan-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mpu-page .mpu-plan-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+
+    .mpu-page .mpu-plan-icon svg {
+        width: 23px;
+        height: 23px;
+    }
+
+.mpu-page .mpu-plan-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+}
+
+    .mpu-page .mpu-plan-info strong {
+        font-size: 14px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .mpu-page .mpu-plan-info span {
+        color: var(--mpu-muted);
+        font-size: 12px;
+    }
+
+.mpu-page .mpu-type-badge {
+    padding: 5px 9px;
+    border-radius: 15px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+
+/* Membership Type Colors */
+
+.mpu-page .mpu-normal {
+    background: #eaf0ff;
+    color: #5478c9;
+}
+
+.mpu-page .mpu-vip {
+    background: #fff4df;
+    color: #b58a45;
+}
+
+.mpu-page .mpu-owned {
+    background: #e7f5ed;
+    color: #39896a;
+}
+
+
+/* Membership Fee */
+
+.mpu-page .mpu-plan-fee {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--mpu-border);
+}
+
+    .mpu-page .mpu-plan-fee span {
+        color: var(--mpu-muted);
+        font-size: 12px;
+    }
+
+    .mpu-page .mpu-plan-fee strong {
+        color: var(--mpu-primary);
+        font-size: 17px;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+
+/* =========================================
+   Payment Note
+   ========================================= */
+
+.mpu-page .mpu-payment-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+    margin-bottom: 18px;
+    border-radius: 8px;
+    background: #fff7e8;
+    color: #92703c;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+    .mpu-page .mpu-payment-note svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+
+/* =========================================
+   Action Buttons
+   ========================================= */
+
+.mpu-page .mpu-actions {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+}
+
+.mpu-page .mpu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+
+/* Cancel Button */
+
+.mpu-page .mpu-btn-cancel {
+    background: #f7f8fc;
+    border-color: var(--mpu-border);
+    color: var(--mpu-muted);
+}
+
+    .mpu-page .mpu-btn-cancel:hover {
+        background: #eef1f6;
+    }
+
+
+/* Create Membership Button */
+
+.mpu-page .mpu-btn-primary {
+    background: var(--mpu-primary);
+    color: white;
+}
+
+    .mpu-page .mpu-btn-primary:hover {
+        background: #4267b7;
+    }
+
+    .mpu-page .mpu-btn-primary:disabled {
+        background: #b8c9ec;
+        cursor: not-allowed;
+    }
+
+
+/* =========================================
+   Mobile Responsive
+   ========================================= */
+
+@media (max-width: 480px) {
+
+    dialog.mpu-dialog {
+        width: calc(100% - 24px);
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .mpu-page .mpu-card {
+        padding: 18px;
+    }
+
+    .mpu-page .mpu-header h1 {
+        font-size: 20px;
+    }
+
+    .mpu-page .mpu-header p {
+        font-size: 12px;
+    }
+
+    .mpu-page .mpu-btn {
+        font-size: 12px;
+    }
+}

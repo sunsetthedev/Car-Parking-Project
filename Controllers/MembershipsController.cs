@@ -1,9 +1,227 @@
+// Note by Thiha: Descriptive lambda parameter names for readability.
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using SmartPark.Services.Business;
+using SmartPark.ViewModels;
 
 namespace SmartPark.Controllers;
 
-// Empty controller scaffold. Implement actions in the assigned member branch.
+[Authorize(Roles = "Admin")]
 public class MembershipsController : Controller
 {
-    public IActionResult Index() => View();
+    private readonly IMembershipService _service;
+
+    public MembershipsController(IMembershipService service)
+    {
+        _service = service;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index()
+    {
+        var memberships =
+            await _service.GetAllMembershipsAsync();
+
+        await LoadPurchaseDataAsync();
+
+        ViewBag.PurchaseModel =
+            new MembershipPurchaseViewModel();
+
+        return View(memberships);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Purchase()
+    {
+        await LoadPurchaseDataAsync();
+
+        return View("Form",
+            new MembershipPurchaseViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Purchase(
+        MembershipPurchaseViewModel model)
+    {
+        string? userId =
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Challenge();
+        }
+
+        if (ModelState.IsValid)
+        {
+            var error = await _service.CreateMembershipAsync(
+                model, userId);
+
+            if (error == null)
+            {
+                TempData["Success"] =
+                    "Membership created. Payment is pending.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            ModelState.AddModelError(string.Empty, error);
+        }
+
+        await LoadPurchaseDataAsync();
+
+        ViewBag.PurchaseModel = model;
+        ViewBag.OpenPurchaseModal = true;
+
+        return View("Index",
+            await _service.GetAllMembershipsAsync());
+    }
+
+    private async Task LoadPurchaseDataAsync()
+    {
+        ViewBag.Vehicles =
+            await _service.GetPurchaseVehiclesAsync();
+
+        ViewBag.MembershipPlans =
+            await _service.GetPurchasePlansAsync();
+
+        ViewBag.OwnedSpots =
+            await _service.GetAvailableOwnedSpotsAsync();
+
+        var plans = await _service.GetAllPlansAsync();
+
+        ViewBag.PlanInformation = plans
+            .Where(planItem =>
+                planItem.IsActive &&
+                planItem.MembershipFee > 0 &&
+                planItem.MembershipType >= 1 &&
+                planItem.MembershipType <= 3)
+            .ToList();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ReservedSpots()
+    {
+        var spots =
+            await _service.GetReservedSpotsAsync();
+
+        // Note by Thiha: Count distinct physical parking spots, not assignment rows.
+        ViewBag.TotalSpots = spots.Select(spotItem => spotItem.ParkingSpotId).Distinct().Count();
+
+        ViewBag.AssignedSpots =
+            spots.Where(spotItem => spotItem.IsAssigned).Select(spotItem => spotItem.ParkingSpotId).Distinct().Count();
+
+        ViewBag.UnassignedSpots =
+            (int)ViewBag.TotalSpots - (int)ViewBag.AssignedSpots;
+
+        return View(spots);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var membership =
+            await _service.GetMembershipByIdAsync(id);
+
+        if (membership == null)
+        {
+            return NotFound();
+        }
+
+        if (membership.MembershipStatus == "Expired" &&
+            membership.ExpiryDate <= DateTime.UtcNow)
+        {
+            ViewBag.RenewalPlan =
+                await _service.GetPlanByIdAsync(
+                    membership.MembershipPlanId);
+        }
+
+        return View(membership);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Renew(int id)
+    {
+        string? userId =
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Challenge();
+        }
+
+        var error =
+            await _service.RenewMembershipAsync(id, userId);
+
+        if (error != null)
+        {
+            TempData["Error"] = error;
+
+            return RedirectToAction(
+                nameof(Details), new { id });
+        }
+
+        TempData["Success"] =
+            "Membership renewed. Payment is pending.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(
+        int id, string reason)
+    {
+        string? userId =
+            User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Challenge();
+        }
+
+        var error =
+            await _service.CancelMembershipAsync(
+                id, reason, userId);
+
+        if (error != null)
+        {
+            TempData["Error"] = error;
+
+            return RedirectToAction(
+                nameof(Details), new { id });
+        }
+
+        TempData["Success"] =
+            "Membership cancelled successfully.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> History(int vehicleId)
+    {
+        if (vehicleId <= 0)
+        {
+            return BadRequest();
+        }
+
+        var memberships =
+            await _service.GetMembershipHistoryAsync(vehicleId);
+
+        return View(memberships);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Expiring()
+    {
+        var memberships =
+            await _service.GetExpiringMembershipsAsync();
+
+        ViewBag.TotalExpiring = memberships.Count;
+
+        return View(memberships);
+    }
 }

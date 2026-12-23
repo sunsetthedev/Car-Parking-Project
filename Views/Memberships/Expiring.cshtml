@@ -1,0 +1,433 @@
+﻿@* Note by Thiha: Descriptive lambda parameter names for readability. *@
+@using SmartPark.ViewModels
+@using System.Linq
+@model List<MembershipViewModel>
+
+@{
+    ViewData["Title"] = "Expiring Memberships";
+
+    DateTime now = DateTime.UtcNow;
+
+    var expiringMemberships = Model
+        .Where(membershipItem =>
+            membershipItem.MembershipStatus == "Active" &&
+            membershipItem.StartDate <= now &&
+            membershipItem.ExpiryDate > now &&
+            membershipItem.ExpiryDate <= now.AddDays(7))
+        .OrderBy(membershipItem => membershipItem.ExpiryDate)
+        .ToList();
+
+    var urgentMemberships = expiringMemberships
+        .Where(membershipItem => membershipItem.ExpiryDate <= now.AddDays(3))
+        .ToList();
+
+    var upcomingMemberships = expiringMemberships
+        .Where(membershipItem => membershipItem.ExpiryDate > now.AddDays(3))
+        .ToList();
+
+    var groups = new[]
+    {
+        new
+        {
+            Title = "Within 3 Days",
+            Description = "Priority attention",
+            CssClass = "me-urgent",
+            Items = urgentMemberships
+        },
+        new
+        {
+            Title = "4–7 Days",
+            Description = "Upcoming expirations",
+            CssClass = "me-upcoming",
+            Items = upcomingMemberships
+        }
+    };
+}
+
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
+
+<link rel="stylesheet"
+      href="~/css/membership-expiring.css"
+      asp-append-version="true" />
+
+<div class="m3-page me-page">
+
+    <!-- Breadcrumb -->
+
+    <div class="me-breadcrumb">
+
+        <a asp-action="Index">Memberships</a>
+
+        <span>/</span>
+
+        <span>Expiring</span>
+
+    </div>
+
+    <!-- Page Header -->
+
+    <div class="me-header">
+
+        <div class="me-header-icon">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7">
+
+                <rect x="3" y="5"
+                      width="18" height="16"
+                      rx="3" />
+
+                <path d="M7 3v4m10-4v4M3 10h18" />
+
+                <path d="M12 13v3l2 1" />
+
+            </svg>
+
+        </div>
+
+        <div class="me-header-info">
+
+            <h1>Upcoming Expirations</h1>
+
+            <p>Monitor memberships expiring within 7 days.</p>
+
+        </div>
+
+        <div class="me-total-count">
+
+            <strong>@expiringMemberships.Count</strong>
+
+            <span>Expiring Soon</span>
+
+        </div>
+
+    </div>
+
+    <!-- Membership Navigation -->
+
+    <div class="me-tabs">
+
+        <a asp-action="Index"
+           class="me-tab">
+
+            All Members
+
+        </a>
+
+        <a asp-action="ReservedSpots"
+           class="me-tab">
+
+            Reserved Spots
+
+        </a>
+
+        <a asp-action="Expiring"
+           class="me-tab me-tab-active"
+           aria-current="page">
+
+            Expiring
+
+        </a>
+
+    </div>
+
+    <!-- Priority Groups -->
+
+    <div class="me-groups">
+
+        @foreach (var group in groups)
+        {
+            <section class="me-group @group.CssClass">
+
+                <!-- Group Header -->
+
+                <div class="me-group-header">
+
+                    <div class="me-group-icon">
+
+                        @if (group.CssClass == "me-urgent")
+                        {
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7">
+
+                                <circle cx="12" cy="13" r="8" />
+
+                                <path d="M12 9v4l3 2" />
+
+                                <path d="m5 3-3 3m17-3 3 3" />
+
+                                <path d="m7 20-2 2m12-2 2 2" />
+
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7">
+
+                                <rect x="3" y="5"
+                                      width="18" height="16"
+                                      rx="3" />
+
+                                <path d="M7 3v4m10-4v4M3 10h18" />
+
+                                <path d="M12 13v3l2 1" />
+
+                            </svg>
+                        }
+
+                    </div>
+
+                    <div class="me-group-heading">
+
+                        <h2>@group.Title</h2>
+
+                        <p>@group.Description</p>
+
+                    </div>
+
+                    <span class="me-group-count">
+
+                        @group.Items.Count
+                        @(group.Items.Count == 1
+                            ? "membership"
+                            : "memberships")
+
+                    </span>
+
+                </div>
+
+                <!-- Membership List -->
+                @if (group.Items.Count > 0)
+                {
+                    <div class="me-membership-list">
+
+                        @foreach (var item in group.Items)
+                        {
+                            double remainingDays =
+                                (item.ExpiryDate - now).TotalDays;
+
+                            int daysLeft =
+                                (int)Math.Ceiling(remainingDays);
+
+                            string remainingText =
+                                remainingDays < 1
+                                    ? "Less than 1 day"
+                                    : daysLeft == 1
+                                        ? "1 day left"
+                                        : $"{daysLeft} days left";
+
+                            string membershipType =
+                                item.MembershipType switch
+                                {
+                                    1 => "Normal",
+                                    2 => "VIP",
+                                    3 => "Owned",
+                                    _ => "Unknown"
+                                };
+
+                            string typeClass =
+                                item.MembershipType switch
+                                {
+                                    1 => "me-normal",
+                                    2 => "me-vip",
+                                    3 => "me-owned",
+                                    _ => "me-normal"
+                                };
+
+                            <div class="me-membership-row">
+
+                                <!-- Membership Type Icon -->
+
+                                <div class="me-vehicle-icon @typeClass">
+
+                                    @if (item.MembershipType == 2)
+                                    {
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.6">
+
+                                            <path d="m3 6 5 5 4-7 4 7 5-5-2 12H5Z" />
+
+                                        </svg>
+                                    }
+                                    else if (item.MembershipType == 3)
+                                    {
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.6">
+
+                                            <circle cx="8" cy="8" r="5" />
+
+                                            <path d="m12 12 9 9m-5-5 3-3" />
+
+                                        </svg>
+                                    }
+                                    else
+                                    {
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.6">
+
+                                            <path d="m5 10 2-5h10l2 5" />
+
+                                            <rect x="3" y="10"
+                                                  width="18" height="8"
+                                                  rx="2" />
+
+                                            <path d="M5 18v2m14-2v2M7 14h2m6 0h2" />
+
+                                        </svg>
+                                    }
+
+                                </div>
+
+                                <!-- Vehicle Information -->
+
+                                <div class="me-vehicle-info">
+
+                                    <strong>
+
+                                        @item.PlateNumber
+
+                                    </strong>
+
+                                    <span class="me-plan-name">
+
+                                        @item.PlanName
+                                        · @membershipType
+
+                                    </span>
+
+                                    <span class="me-membership-id">
+
+                                        M-@item.ParkingMembershipId.ToString("D4")
+
+                                    </span>
+
+                                </div>
+
+                                <!-- Expiry Date -->
+
+                                <div class="me-expiry-info">
+
+                                    <span>Expiry Date (UTC)</span>
+
+                                    <strong>
+
+                                        @item.ExpiryDate.ToString("dd MMM yyyy")
+
+                                    </strong>
+
+                                </div>
+
+                                <!-- Remaining Time and Action -->
+
+                                <div class="me-row-action">
+
+                                    <span class="me-countdown">
+
+                                        @remainingText
+
+                                    </span>
+
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.ParkingMembershipId"
+                                       class="me-details-link">
+
+                                        View Details
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7">
+
+                                            <path d="m9 6 6 6-6 6" />
+
+                                        </svg>
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
+                }
+                else
+                {
+                    <!-- Group Empty State -->
+
+                    <div class="me-empty">
+
+                        <div class="me-empty-icon">
+
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.7">
+
+                                <circle cx="12" cy="12" r="9" />
+
+                                <path d="m8 12 3 3 5-6" />
+
+                            </svg>
+
+                        </div>
+
+                        <strong>No upcoming expirations</strong>
+
+                        <span>
+
+                            No memberships are expiring
+                            within this period.
+
+                        </span>
+
+                    </div>
+                }
+
+            </section>
+        }
+
+    </div>
+
+    <!-- Information Note -->
+
+    <div class="me-info-note">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7">
+
+            <circle cx="12" cy="12" r="9" />
+
+            <path d="M12 11v5m0-9v1" />
+
+        </svg>
+
+        <span>
+
+            Only active memberships expiring within the next
+            7 days are displayed. Memberships can be renewed
+            after expiration. Remaining days are rounded up
+            and calculated when this page is loaded.
+
+        </span>
+
+    </div>
+
+</div>

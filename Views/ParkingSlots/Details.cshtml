@@ -1,0 +1,71 @@
+﻿@model SmartPark.ViewModels.ParkingSpotViewModel
+
+@{
+    ViewData["Title"] = "Parking Spot Details";
+}
+
+<h2>Parking Spot Details</h2>
+
+<table class="table table-bordered">
+
+    <tr>
+        <th>Parking Floor</th>
+        <td>@Model.FloorName</td>
+    </tr>
+
+    <tr>
+        <th>Parking Zone</th>
+        <td>@Model.ZoneName</td>
+    </tr>
+
+    <tr>
+        <th>Spot Number</th>
+        <td>@Model.SpotNumber</td>
+    </tr>
+
+    <tr>
+        <th>Spot Type</th>
+
+        <td>
+            @switch (Model.SpotType)
+            {
+                case 1:
+                    <span>Standard</span>
+                    break;
+
+                case 2:
+                    <span>VIP</span>
+                    break;
+
+                case 3:
+                    <span>Owned</span>
+                    break;
+            }
+        </td>
+    </tr>
+
+    <tr>
+        <th>Spot Status</th>
+        <td>@Model.SpotStatus</td>
+    </tr>
+
+    <tr>
+        <th>Available For Use</th>
+
+        <td>
+            @(Model.IsAvailableForUse ? "Yes" : "No")
+        </td>
+    </tr>
+
+</table>
+
+<a asp-action="Edit"
+   asp-route-id="@Model.ParkingSpotId"
+   class="btn btn-warning">
+    Edit
+</a>
+
+<a asp-action="Index"
+   class="btn btn-secondary">
+    Back
+</a>

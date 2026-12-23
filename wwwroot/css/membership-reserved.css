@@ -1,0 +1,725 @@
+﻿/* ========================================
+   RESERVED PARKING SPOTS
+   SOFT MINIMAL DASHBOARD
+   ======================================== */
+
+.mr-page {
+    --mr-primary: #5478c9;
+    --mr-text: #334155;
+    --mr-muted: #64748b;
+    --mr-border: #e8ecf3;
+    --mr-background: #f7f8fc;
+    color: var(--mr-text);
+}
+
+    .mr-page * {
+        box-sizing: border-box;
+    }
+
+    .mr-page [hidden] {
+        display: none !important;
+    }
+
+    /* ========================================
+   PAGE HEADER
+   ======================================== */
+
+    .mr-page .mr-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--mr-muted);
+        margin-bottom: 12px;
+    }
+
+        .mr-page .mr-breadcrumb a {
+            color: var(--mr-primary);
+            text-decoration: none;
+        }
+
+            .mr-page .mr-breadcrumb a:hover {
+                text-decoration: underline;
+            }
+
+    .mr-page .mr-header {
+        margin-bottom: 24px;
+    }
+
+        .mr-page .mr-header h1 {
+            margin: 0;
+            font-size: 27px;
+            font-weight: 650;
+            color: var(--mr-text);
+        }
+
+        .mr-page .mr-header p {
+            margin: 7px 0 0;
+            font-size: 13px;
+            color: var(--mr-muted);
+        }
+
+    /* ========================================
+   SUMMARY CARDS
+   ======================================== */
+
+    .mr-page .mr-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .mr-page .mr-summary-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-width: 0;
+        padding: 18px;
+        background: white;
+        border: 1px solid var(--mr-border);
+        border-radius: 13px;
+        font-family: inherit;
+        color: var(--mr-text);
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+        .mr-page .mr-summary-card:hover {
+            background: #fafbfe;
+            border-color: #b8c9ec;
+        }
+
+        .mr-page .mr-summary-card.mr-selected {
+            border-color: #a8bce7;
+            box-shadow: 0 0 0 1px #eaf0ff;
+        }
+
+    .mr-page .mr-summary-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        .mr-page .mr-summary-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+    .mr-page .mr-blue {
+        background: #eaf0ff;
+        color: #5478c9;
+    }
+
+    .mr-page .mr-gold {
+        background: #fff4df;
+        color: #b58a45;
+    }
+
+    .mr-page .mr-green {
+        background: #e7f5ed;
+        color: #39896a;
+    }
+
+    .mr-page .mr-summary-content {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+    }
+
+        .mr-page .mr-summary-content strong {
+            font-size: 27px;
+            line-height: 1.1;
+            font-weight: 650;
+        }
+
+        .mr-page .mr-summary-content span {
+            color: var(--mr-muted);
+            font-size: 12px;
+        }
+
+    /* ========================================
+   MAIN WORKSPACE
+   ======================================== */
+
+    .mr-page .mr-workspace {
+        background: white;
+        border: 1px solid var(--mr-border);
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    /* Membership Navigation Tabs */
+
+    .mr-page .mr-tabs {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--mr-border);
+        overflow-x: auto;
+    }
+
+    .mr-page .mr-tab {
+        display: inline-flex;
+        align-items: center;
+        padding: 15px 0 13px;
+        border-bottom: 2px solid transparent;
+        color: var(--mr-muted);
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+        .mr-page .mr-tab:hover {
+            color: var(--mr-primary);
+        }
+
+    .mr-page .mr-tab-active {
+        color: var(--mr-primary);
+        border-bottom-color: var(--mr-primary);
+    }
+
+    /* Table Heading */
+
+    .mr-page .mr-table-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 20px 20px 14px;
+    }
+
+        .mr-page .mr-table-heading h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .mr-page .mr-table-heading span {
+            font-size: 12px;
+            color: var(--mr-muted);
+            white-space: nowrap;
+        }
+
+    /* ========================================
+   SEARCH AND FILTER
+   ======================================== */
+
+    .mr-page .mr-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 20px 18px;
+    }
+
+    .mr-page .mr-search {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        gap: 9px;
+        min-width: 0;
+        height: 39px;
+        padding: 0 12px;
+        border: 1px solid var(--mr-border);
+        border-radius: 8px;
+        background: white;
+    }
+
+        .mr-page .mr-search:focus-within {
+            border-color: #b8c9ec;
+        }
+
+        .mr-page .mr-search svg {
+            width: 17px;
+            height: 17px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .mr-page .mr-search input {
+            width: 100%;
+            min-width: 0;
+            padding: 0;
+            border: none;
+            background: transparent;
+            outline: none;
+            box-shadow: none;
+            color: var(--mr-text);
+            font-size: 12px;
+            font-family: inherit;
+        }
+
+            .mr-page .mr-search input::placeholder {
+                color: #94a3b8;
+            }
+
+    .mr-page .mr-select {
+        width: 155px;
+        height: 39px;
+        padding: 0 11px;
+        border: 1px solid var(--mr-border);
+        border-radius: 8px;
+        background: white;
+        color: var(--mr-text);
+        font-size: 12px;
+        font-family: inherit;
+        cursor: pointer;
+        outline: none;
+    }
+
+        .mr-page .mr-select:focus {
+            border-color: #b8c9ec;
+        }
+
+    .mr-page .mr-reset {
+        width: 39px;
+        height: 39px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        padding: 0;
+        border: 1px solid var(--mr-border);
+        border-radius: 8px;
+        background: white;
+        color: var(--mr-muted);
+        cursor: pointer;
+    }
+
+        .mr-page .mr-reset svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .mr-page .mr-reset:hover {
+            background: #eaf0ff;
+            color: var(--mr-primary);
+        }
+
+    /* ========================================
+   RESERVED SPOTS TABLE
+   ======================================== */
+
+    .mr-page .mr-table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .mr-page .mr-table {
+        width: 100%;
+        min-width: 650px;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .mr-page .mr-table thead {
+            background: #f8f9fc;
+        }
+
+        .mr-page .mr-table th {
+            padding: 13px 20px;
+            border-top: 1px solid var(--mr-border);
+            border-bottom: 1px solid var(--mr-border);
+            color: var(--mr-muted);
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .mr-page .mr-table td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--mr-border);
+            vertical-align: middle;
+            font-size: 12px;
+        }
+
+        .mr-page .mr-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .mr-page .mr-table tbody tr:hover {
+            background: #fafbfe;
+        }
+
+    /* Spot Cell */
+
+    .mr-page .mr-spot-cell {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .mr-page .mr-spot-icon {
+        width: 35px;
+        height: 35px;
+        border-radius: 9px;
+        background: #e7f5ed;
+        color: #39896a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        .mr-page .mr-spot-icon svg {
+            width: 19px;
+            height: 19px;
+        }
+
+    .mr-page .mr-spot-info {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+        .mr-page .mr-spot-info strong {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .mr-page .mr-spot-info span {
+            font-size: 11px;
+            color: var(--mr-muted);
+        }
+
+    /* Location */
+
+    .mr-page .mr-location {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+        .mr-page .mr-location strong {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .mr-page .mr-location span {
+            color: var(--mr-muted);
+            font-size: 11px;
+        }
+
+    /* Vehicle Details Link */
+
+    .mr-page .mr-vehicle-link {
+        display: inline-block;
+        color: var(--mr-primary);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+        .mr-page .mr-vehicle-link:hover {
+            text-decoration: underline;
+        }
+
+    .mr-page .mr-membership-id {
+        display: block;
+        margin-top: 5px;
+        font-size: 10px;
+        color: var(--mr-muted);
+    }
+
+    .mr-page .mr-empty-value {
+        color: #94a3b8;
+    }
+
+    /* ========================================
+   MEMBERSHIP STATUS BADGES
+   ======================================== */
+
+    .mr-page .mr-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .mr-page .mr-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .mr-page .mr-status-active {
+        background: #e7f5ed;
+        color: #39896a;
+    }
+
+    .mr-page .mr-status-pending {
+        background: #fff4df;
+        color: #a47a32;
+    }
+
+    .mr-page .mr-status-suspended {
+        background: #f0ebfa;
+        color: #8b72b4;
+    }
+
+    .mr-page .mr-status-unassigned {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .mr-page .mr-expiry {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    /* ========================================
+   EMPTY STATE
+   ======================================== */
+
+    .mr-page .mr-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 40px 15px;
+        text-align: center;
+    }
+
+    .mr-page .mr-empty-icon {
+        width: 52px;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        color: #94a3b8;
+        border-radius: 14px;
+        margin-bottom: 5px;
+    }
+
+        .mr-page .mr-empty-icon svg {
+            width: 26px;
+            height: 26px;
+        }
+
+    .mr-page .mr-empty-state strong {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .mr-page .mr-empty-state span {
+        font-size: 12px;
+        color: var(--mr-muted);
+    }
+
+    /* ========================================
+   TABLE FOOTER AND PAGINATION
+   ======================================== */
+
+    .mr-page .mr-table-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 15px 20px;
+        border-top: 1px solid var(--mr-border);
+    }
+
+        .mr-page .mr-table-footer > span {
+            font-size: 11px;
+            color: var(--mr-muted);
+        }
+
+    .mr-page .mr-pagination {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .mr-page .mr-page-size {
+        height: 30px;
+        padding: 0 7px;
+        border: 1px solid var(--mr-border);
+        border-radius: 6px;
+        background: white;
+        color: var(--mr-muted);
+        font-family: inherit;
+        font-size: 11px;
+        cursor: pointer;
+        margin-right: 5px;
+    }
+
+    .mr-page .mr-page-numbers {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .mr-page .mr-page-button {
+        min-width: 29px;
+        height: 30px;
+        padding: 0 7px;
+        border: 1px solid var(--mr-border);
+        border-radius: 6px;
+        background: white;
+        color: var(--mr-muted);
+        font-family: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+        .mr-page .mr-page-button:hover {
+            background: #f7f8fc;
+            color: var(--mr-primary);
+        }
+
+        .mr-page .mr-page-button.mr-current-page {
+            background: #eaf0ff;
+            border-color: #dbe5fc;
+            color: var(--mr-primary);
+            font-weight: 600;
+        }
+
+        .mr-page .mr-page-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+    .mr-page .mr-page-dots {
+        padding: 0 4px;
+        font-size: 12px;
+        color: var(--mr-muted);
+    }
+
+    /* ========================================
+   INFORMATION NOTE
+   ======================================== */
+
+    .mr-page .mr-info-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 16px;
+        padding: 12px 14px;
+        border: 1px solid var(--mr-border);
+        border-radius: 9px;
+        background: #f7f8fc;
+        color: var(--mr-muted);
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+        .mr-page .mr-info-note svg {
+            width: 17px;
+            height: 17px;
+            color: var(--mr-primary);
+            flex-shrink: 0;
+        }
+
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 768px) {
+
+    .mr-page .mr-summary-grid {
+        gap: 9px;
+    }
+
+    .mr-page .mr-summary-card {
+        padding: 13px;
+        gap: 10px;
+    }
+
+    .mr-page .mr-summary-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+        .mr-page .mr-summary-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+    .mr-page .mr-summary-content strong {
+        font-size: 23px;
+    }
+
+    .mr-page .mr-summary-content span {
+        font-size: 11px;
+    }
+
+    .mr-page .mr-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .mr-page .mr-search {
+        flex-basis: 100%;
+    }
+
+    .mr-page .mr-select {
+        flex: 1;
+    }
+
+    .mr-page .mr-table th,
+    .mr-page .mr-table td {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .mr-page .mr-header h1 {
+        font-size: 22px;
+    }
+
+    .mr-page .mr-summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mr-page .mr-summary-card {
+        padding: 14px;
+    }
+
+    .mr-page .mr-tabs {
+        gap: 18px;
+        padding: 0 14px;
+    }
+
+    .mr-page .mr-tab {
+        font-size: 12px;
+    }
+
+    .mr-page .mr-table-heading {
+        padding: 16px 14px 12px;
+    }
+
+        .mr-page .mr-table-heading h2 {
+            font-size: 13px;
+        }
+
+    .mr-page .mr-toolbar {
+        padding: 0 14px 14px;
+    }
+
+    .mr-page .mr-table-footer {
+        padding: 13px 14px;
+    }
+
+    .mr-page .mr-pagination {
+        flex-wrap: wrap;
+    }
+}

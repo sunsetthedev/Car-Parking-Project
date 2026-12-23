@@ -1,0 +1,310 @@
+﻿/* =========================================
+   Parking Rate Management
+   ========================================= */
+
+/* Summary Cards */
+
+.m3-page .m3-rate-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+    .m3-page .m3-rate-summary .m3-stat-card {
+        min-height: 110px;
+        padding: 18px 20px;
+    }
+
+    .m3-page .m3-rate-summary .m3-stat-value {
+        font-size: 28px;
+        overflow-wrap: anywhere;
+    }
+
+    .m3-page .m3-rate-summary .m3-stat-description {
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--m3-muted);
+    }
+
+
+/* Summary Icons */
+
+.m3-page .m3-rate-icon-green {
+    background: #eaf6ee;
+    color: #16803c;
+}
+
+.m3-page .m3-rate-icon-blue {
+    background: #eaf2fc;
+    color: #206bc4;
+}
+
+.m3-page .m3-rate-icon-orange {
+    background: #fff4db;
+    color: #b7791f;
+}
+
+
+/* Table */
+
+.m3-page .m3-rate-table th,
+.m3-page .m3-rate-table td {
+    white-space: nowrap;
+}
+
+.m3-page .m3-rate-table tr[hidden] {
+    display: none;
+}
+
+.m3-page .m3-rate-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+}
+
+    .m3-page .m3-rate-toolbar .m3-search {
+        width: 280px;
+        max-width: 100%;
+    }
+
+    .m3-page .m3-rate-toolbar .m3-filter {
+        width: 160px;
+        max-width: 100%;
+        margin-left: auto;
+    }
+
+
+/* Used Rate Indicator */
+
+.m3-page .m3-rate-used {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    color: var(--m3-muted);
+    font-size: 11px;
+}
+
+    .m3-page .m3-rate-used svg {
+        width: 12px;
+        height: 12px;
+    }
+
+.m3-page .m3-rate-table .m3-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* Modal */
+
+.m3-page .m3-rate-form-dialog {
+    width: calc(100% - 32px);
+    max-width: 500px;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+}
+
+    .m3-page .m3-rate-form-dialog form {
+        width: 100%;
+        margin: 0;
+    }
+
+.m3-page .m3-rate-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--m3-border);
+}
+
+    .m3-page .m3-rate-modal-header .m3-dialog-title {
+        font-size: 18px;
+        font-weight: 650;
+        margin: 0;
+    }
+
+
+/* Modal Close Button */
+
+.m3-page .m3-rate-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--m3-muted);
+    cursor: pointer;
+}
+
+    .m3-page .m3-rate-modal-close svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .m3-page .m3-rate-modal-close:hover {
+        background: #f1f5f9;
+        color: var(--m3-text);
+    }
+
+
+/* Modal Body */
+
+.m3-page .m3-rate-modal-body {
+    padding: 20px;
+}
+
+    .m3-page .m3-rate-modal-body .m3-form-group {
+        margin-bottom: 18px;
+    }
+
+        .m3-page .m3-rate-modal-body .m3-form-group:last-child {
+            margin-bottom: 0;
+        }
+
+    .m3-page .m3-rate-modal-body .m3-input {
+        min-height: 42px;
+    }
+
+
+/* Information Note */
+
+.m3-page .m3-rate-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    color: var(--m3-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+    .m3-page .m3-rate-note svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+
+/* Modal Footer */
+
+.m3-page .m3-rate-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    background: #f8fafc;
+    border-top: 1px solid var(--m3-border);
+}
+
+    .m3-page .m3-rate-modal-footer .m3-btn {
+        min-height: 38px;
+        font-size: 13px;
+    }
+
+
+/* Error Message */
+
+.m3-page .m3-rate-error {
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    font-size: 13px;
+}
+
+    .m3-page .m3-rate-error[hidden] {
+        display: none !important;
+    }
+
+
+/* Confirmation Dialog */
+
+.m3-page .m3-rate-confirm-dialog {
+    max-width: 460px;
+}
+
+    .m3-page .m3-rate-confirm-dialog
+    .m3-dialog-body .m3-alert {
+        margin-top: 12px;
+        margin-bottom: 0;
+    }
+
+
+/* Responsive */
+
+@media (max-width: 992px) {
+
+    .m3-page .m3-rate-summary {
+        gap: 12px;
+    }
+
+        .m3-page .m3-rate-summary .m3-stat-card {
+            padding: 16px;
+        }
+
+        .m3-page .m3-rate-summary .m3-stat-value {
+            font-size: 24px;
+        }
+}
+
+@media (max-width: 768px) {
+
+    .m3-page .m3-rate-summary {
+        grid-template-columns: 1fr;
+    }
+
+        .m3-page .m3-rate-summary .m3-stat-card {
+            min-height: 100px;
+        }
+}
+
+@media (max-width: 576px) {
+
+    .m3-page .m3-rate-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+        .m3-page .m3-rate-toolbar .m3-search,
+        .m3-page .m3-rate-toolbar .m3-filter {
+            width: 100%;
+            margin-left: 0;
+        }
+
+    .m3-page .m3-rate-modal-header,
+    .m3-page .m3-rate-modal-body,
+    .m3-page .m3-rate-modal-footer {
+        padding: 16px;
+    }
+
+        .m3-page .m3-rate-modal-footer .m3-btn {
+            flex: 1;
+        }
+
+    /* Parking Rate Header Button Alignment */
+
+    .m3-page .m3-page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+        .m3-page .m3-page-header .m3-btn-add {
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+}
