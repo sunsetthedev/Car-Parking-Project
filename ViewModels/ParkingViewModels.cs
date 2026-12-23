@@ -16,7 +16,7 @@ public class ParkingFloorViewModel
 
     public bool IsActive { get; set; } = true;
 
-    // Total related zones
+    // Total Zones
     public int TotalZones { get; set; }
 
     // Parking Availability
@@ -52,6 +52,9 @@ public class ParkingZoneViewModel
 
     public int NotAvailableSpots => TotalSpots - AvailableSpots;
 }
+
+
+
 
 public class ParkingSpotViewModel
 {
@@ -115,6 +118,8 @@ public class ParkingSpotViewModel
         }
     }
 }
+
+
 public class ParkingRateViewModel
 {
     public int ParkingRateId { get; set; }

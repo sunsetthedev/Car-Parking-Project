@@ -1,7 +1,9 @@
-using Microsoft.AspNetCore.Mvc;
+// Note by Thiha: Descriptive lambda parameter names for readability.
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SmartPark.Services.Business;
 using SmartPark.ViewModels;
+
 
 namespace SmartPark.Controllers;
 
@@ -16,7 +18,6 @@ public class MembershipPlansController : Controller
         _service = service;
     }
 
-    // 1. Index
     public async Task<IActionResult> Index()
     {
         var plans = await _service.GetAllPlansAsync();
@@ -24,14 +25,12 @@ public class MembershipPlansController : Controller
         return View(plans);
     }
 
-    // 2. Create GET
     [HttpGet]
     public IActionResult Create()
     {
         return View("Form", new MembershipPlanViewModel());
     }
 
-    // 3. Create POST
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -43,7 +42,7 @@ public class MembershipPlansController : Controller
 
         if (!ModelState.IsValid)
         {
-            return View("Form", model);
+            return ValidationError(model);
         }
 
         var error = await _service.CreatePlanAsync(model);
@@ -52,16 +51,15 @@ public class MembershipPlansController : Controller
         {
             ModelState.AddModelError(string.Empty, error);
 
-            return View("Form", model);
+            return ValidationError(model);
         }
 
         TempData["Success"] =
             "Membership plan created successfully.";
 
-        return RedirectToAction(nameof(Index));
+        return SuccessResult();
     }
 
-    // 4. Edit GET
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
@@ -75,7 +73,6 @@ public class MembershipPlansController : Controller
         return View("Form", plan);
     }
 
-    // 5. Edit POST
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
@@ -86,9 +83,22 @@ public class MembershipPlansController : Controller
             return BadRequest();
         }
 
+        var existing = await _service.GetPlanByIdAsync(id);
+
+        if (existing == null)
+        {
+            return NotFound();
+        }
+
+        model.IsActive = existing.IsActive;
+        model.IsUsed = existing.IsUsed;
+
+        ModelState.Remove(nameof(model.IsActive));
+        ModelState.Remove(nameof(model.IsUsed));
+
         if (!ModelState.IsValid)
         {
-            return View("Form", model);
+            return ValidationError(model);
         }
 
         var error = await _service.UpdatePlanAsync(model);
@@ -97,16 +107,15 @@ public class MembershipPlansController : Controller
         {
             ModelState.AddModelError(string.Empty, error);
 
-            return View("Form", model);
+            return ValidationError(model);
         }
 
         TempData["Success"] =
             "Membership plan updated successfully.";
 
-        return RedirectToAction(nameof(Index));
+        return SuccessResult();
     }
 
-    // 6. Soft Delete
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
@@ -121,6 +130,64 @@ public class MembershipPlansController : Controller
         {
             TempData["Success"] =
                 "Membership plan deleted successfully.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeStatus(
+        int id, bool isActive)
+    {
+        var error = await _service.ChangePlanStatusAsync(
+            id, isActive);
+
+        if (error != null)
+        {
+            TempData["Error"] = error;
+        }
+        else
+        {
+            TempData["Success"] = isActive
+                ? "Membership plan activated successfully."
+                : "Membership plan deactivated successfully.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    private bool IsAjaxRequest()
+    {
+        return Request.Headers["X-Requested-With"]
+            .ToString() == "XMLHttpRequest";
+    }
+
+    private IActionResult ValidationError(
+        MembershipPlanViewModel model)
+    {
+        if (IsAjaxRequest())
+        {
+            var message = string.Join(" ",
+                ModelState.Values
+                    .SelectMany(modelStateItem => modelStateItem.Errors)
+                    .Select(validationErrorItem => validationErrorItem.ErrorMessage));
+
+            return Json(new
+            {
+                success = false,
+                message
+            });
+        }
+
+        return View("Form", model);
+    }
+
+    private IActionResult SuccessResult()
+    {
+        if (IsAjaxRequest())
+        {
+            return Json(new { success = true });
         }
 
         return RedirectToAction(nameof(Index));

@@ -1,3 +1,4 @@
+// Note by Thiha: Descriptive lambda parameter names for readability.
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using SmartPark.Services.Business;
@@ -217,10 +218,10 @@ public class ParkingRatesController : Controller
     private string GetValidationMessage()
     {
         var errors = ModelState.Values
-            .SelectMany(x => x.Errors)
-            .Select(x => string.IsNullOrWhiteSpace(x.ErrorMessage)
+            .SelectMany(modelStateItem => modelStateItem.Errors)
+            .Select(validationErrorItem => string.IsNullOrWhiteSpace(validationErrorItem.ErrorMessage)
                 ? "Please enter a valid value."
-                : x.ErrorMessage);
+                : validationErrorItem.ErrorMessage);
 
         return string.Join(" ", errors);
     }

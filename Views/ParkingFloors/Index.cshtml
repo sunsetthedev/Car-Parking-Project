@@ -1,11 +1,12 @@
-﻿@model List<SmartPark.ViewModels.ParkingFloorViewModel>
+﻿@* Note by Thiha: Descriptive lambda parameter names for readability. *@
+@model List<SmartPark.ViewModels.ParkingFloorViewModel>
 
 @{
     ViewData["Title"] = "Parking Floors";
 
-    int availableSpots = Model.Sum(x => x.AvailableSpots);
+    int availableSpots = Model.Sum(floorItem => floorItem.AvailableSpots);
 
-    int notAvailableSpots = Model.Sum(x => x.NotAvailableSpots);
+    int notAvailableSpots = Model.Sum(floorItem => floorItem.NotAvailableSpots);
 
     int no = 1;
 }

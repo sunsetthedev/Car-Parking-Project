@@ -1,4 +1,5 @@
-﻿@model SmartPark.ViewModels.ParkingZoneViewModel
+﻿@* Note by Thiha: Descriptive lambda parameter names for readability. *@
+@model SmartPark.ViewModels.ParkingZoneViewModel
 
 @using Microsoft.AspNetCore.Mvc.Rendering
 
@@ -8,8 +9,8 @@
 
     string currentFloorId = Model.ParkingFloorId.ToString();
 
-    bool currentFloorExists = floors.Any(x =>
-        x.Value == currentFloorId);
+    bool currentFloorExists = floors.Any(optionItem =>
+        optionItem.Value == currentFloorId);
 }
 
 <dialog class="m3-dialog m3-zone-form-dialog"

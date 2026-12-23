@@ -1,0 +1,614 @@
+﻿/* ========================================
+   EXPIRING MEMBERSHIPS
+   PRIORITY GROUPED LIST
+   ======================================== */
+
+.me-page {
+    --me-primary: #5478c9;
+    --me-text: #334155;
+    --me-muted: #64748b;
+    --me-border: #e8ecf3;
+    --me-background: #f7f8fc;
+    color: var(--me-text);
+}
+
+    .me-page * {
+        box-sizing: border-box;
+    }
+
+    /* ========================================
+   BREADCRUMB
+   ======================================== */
+
+    .me-page .me-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        color: var(--me-muted);
+        font-size: 12px;
+    }
+
+        .me-page .me-breadcrumb a {
+            color: var(--me-primary);
+            text-decoration: none;
+        }
+
+            .me-page .me-breadcrumb a:hover {
+                text-decoration: underline;
+            }
+
+    /* ========================================
+   PAGE HEADER
+   ======================================== */
+
+    .me-page .me-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .me-page .me-header-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 54px;
+        height: 54px;
+        border-radius: 13px;
+        background: #eaf0ff;
+        color: #5478c9;
+        flex-shrink: 0;
+    }
+
+        .me-page .me-header-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+
+    .me-page .me-header-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+        .me-page .me-header-info h1 {
+            margin: 0;
+            font-size: 27px;
+            font-weight: 650;
+            color: var(--me-text);
+        }
+
+        .me-page .me-header-info p {
+            margin: 7px 0 0;
+            font-size: 13px;
+            color: var(--me-muted);
+        }
+
+    /* Total Expiring Count */
+
+    .me-page .me-total-count {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        padding: 12px 20px;
+        background: white;
+        border: 1px solid var(--me-border);
+        border-radius: 12px;
+        flex-shrink: 0;
+    }
+
+        .me-page .me-total-count strong {
+            color: var(--me-primary);
+            font-size: 25px;
+            font-weight: 650;
+            line-height: 1.1;
+        }
+
+        .me-page .me-total-count span {
+            font-size: 11px;
+            color: var(--me-muted);
+        }
+
+    /* ========================================
+   MEMBERSHIP NAVIGATION
+   ======================================== */
+
+    .me-page .me-tabs {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 0 20px;
+        margin-bottom: 20px;
+        background: white;
+        border: 1px solid var(--me-border);
+        border-radius: 11px;
+        overflow-x: auto;
+    }
+
+    .me-page .me-tab {
+        display: inline-flex;
+        align-items: center;
+        padding: 15px 0 13px;
+        border-bottom: 2px solid transparent;
+        color: var(--me-muted);
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+        .me-page .me-tab:hover {
+            color: var(--me-primary);
+        }
+
+    .me-page .me-tab-active {
+        color: var(--me-primary);
+        border-bottom-color: var(--me-primary);
+    }
+
+    /* ========================================
+   PRIORITY GROUPS
+   ======================================== */
+
+    .me-page .me-groups {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .me-page .me-group {
+        background: white;
+        border: 1px solid var(--me-border);
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    /* Priority Colors */
+
+    .me-page .me-urgent {
+        --me-priority-bg: #fcebec;
+        --me-priority-text: #b94f60;
+    }
+
+    .me-page .me-upcoming {
+        --me-priority-bg: #fff4df;
+        --me-priority-text: #a47a32;
+    }
+
+    /* ========================================
+   GROUP HEADER
+   ======================================== */
+
+    .me-page .me-group-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--me-border);
+    }
+
+    .me-page .me-group-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        background: var(--me-priority-bg);
+        color: var(--me-priority-text);
+        flex-shrink: 0;
+    }
+
+        .me-page .me-group-icon svg {
+            width: 23px;
+            height: 23px;
+        }
+
+    .me-page .me-group-heading {
+        flex: 1;
+        min-width: 0;
+    }
+
+        .me-page .me-group-heading h2 {
+            margin: 0;
+            color: var(--me-priority-text);
+            font-size: 16px;
+            font-weight: 650;
+        }
+
+        .me-page .me-group-heading p {
+            margin: 5px 0 0;
+            color: var(--me-muted);
+            font-size: 11px;
+        }
+
+    .me-page .me-group-count {
+        color: var(--me-muted);
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    /* ========================================
+   MEMBERSHIP LIST
+   ======================================== */
+
+    .me-page .me-membership-list {
+        padding: 0 20px;
+    }
+
+    .me-page .me-membership-row {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 17px 0;
+        border-bottom: 1px solid var(--me-border);
+    }
+
+        .me-page .me-membership-row:last-child {
+            border-bottom: none;
+        }
+
+    /* Vehicle Icon */
+
+    .me-page .me-vehicle-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 43px;
+        height: 43px;
+        border-radius: 10px;
+        flex-shrink: 0;
+    }
+
+        .me-page .me-vehicle-icon svg {
+            width: 23px;
+            height: 23px;
+        }
+
+    /* Membership Type Colors */
+
+    .me-page .me-normal {
+        background: #eaf0ff;
+        color: #5478c9;
+    }
+
+    .me-page .me-vip {
+        background: #fff4df;
+        color: #b58a45;
+    }
+
+    .me-page .me-owned {
+        background: #e7f5ed;
+        color: #39896a;
+    }
+
+    /* ========================================
+   VEHICLE INFORMATION
+   ======================================== */
+
+    .me-page .me-vehicle-info {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        gap: 5px;
+    }
+
+        .me-page .me-vehicle-info > strong {
+            font-size: 14px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+        }
+
+    .me-page .me-plan-name {
+        color: var(--me-muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .me-page .me-membership-id {
+        color: #94a3b8;
+        font-size: 10px;
+    }
+
+    /* ========================================
+   EXPIRY DATE
+   ======================================== */
+
+    .me-page .me-expiry-info {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 130px;
+    }
+
+        .me-page .me-expiry-info span {
+            color: var(--me-muted);
+            font-size: 11px;
+        }
+
+        .me-page .me-expiry-info strong {
+            color: var(--me-text);
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+    /* ========================================
+   COUNTDOWN AND ACTION
+   ======================================== */
+
+    .me-page .me-row-action {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 9px;
+        min-width: 125px;
+    }
+
+    /* Remaining Days Badge */
+
+    .me-page .me-countdown {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 10px;
+        border-radius: 20px;
+        background: var(--me-priority-bg);
+        color: var(--me-priority-text);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    /* Details Link */
+
+    .me-page .me-details-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        color: var(--me-primary);
+        font-size: 11px;
+        font-weight: 500;
+        text-decoration: none;
+    }
+
+        .me-page .me-details-link svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .me-page .me-details-link:hover {
+            text-decoration: underline;
+        }
+
+    /* ========================================
+   EMPTY STATE
+   ======================================== */
+
+    .me-page .me-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 30px 15px;
+        text-align: center;
+    }
+
+    .me-page .me-empty-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 46px;
+        height: 46px;
+        margin-bottom: 3px;
+        border-radius: 12px;
+        background: #e7f5ed;
+        color: #39896a;
+    }
+
+        .me-page .me-empty-icon svg {
+            width: 25px;
+            height: 25px;
+        }
+
+    .me-page .me-empty strong {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .me-page .me-empty span {
+        color: var(--me-muted);
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    /* ========================================
+   INFORMATION NOTE
+   ======================================== */
+
+    .me-page .me-info-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin-top: 18px;
+        padding: 13px 15px;
+        border: 1px solid var(--me-border);
+        border-radius: 9px;
+        background: #f7f8fc;
+        color: var(--me-muted);
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+        .me-page .me-info-note svg {
+            width: 17px;
+            height: 17px;
+            color: var(--me-primary);
+            flex-shrink: 0;
+        }
+
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 768px) {
+
+    .me-page .me-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .me-page .me-header-info h1 {
+        font-size: 23px;
+    }
+
+    .me-page .me-header-icon {
+        width: 46px;
+        height: 46px;
+    }
+
+    .me-page .me-total-count {
+        padding: 10px 14px;
+    }
+
+    .me-page .me-membership-row {
+        gap: 10px;
+    }
+
+    .me-page .me-membership-list {
+        padding: 0 15px;
+    }
+
+    .me-page .me-expiry-info {
+        min-width: 105px;
+    }
+
+    .me-page .me-row-action {
+        min-width: 110px;
+    }
+
+    .me-page .me-vehicle-icon {
+        width: 37px;
+        height: 37px;
+    }
+
+        .me-page .me-vehicle-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+}
+
+@media (max-width: 600px) {
+
+    .me-page .me-membership-row {
+        display: grid;
+        grid-template-columns: 37px minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+
+    .me-page .me-vehicle-icon {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .me-page .me-vehicle-info {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .me-page .me-row-action {
+        grid-column: 3;
+        grid-row: 1 / 3;
+        min-width: 0;
+        align-self: center;
+    }
+
+    .me-page .me-expiry-info {
+        grid-column: 2;
+        grid-row: 2;
+        min-width: 0;
+        gap: 4px;
+    }
+
+    .me-page .me-vehicle-info > strong {
+        font-size: 13px;
+    }
+
+    .me-page .me-plan-name {
+        font-size: 11px;
+    }
+
+    .me-page .me-countdown {
+        padding: 5px 8px;
+        font-size: 10px;
+    }
+
+    .me-page .me-details-link {
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .me-page .me-header-info h1 {
+        font-size: 20px;
+    }
+
+    .me-page .me-header-info p {
+        font-size: 11px;
+    }
+
+    .me-page .me-total-count {
+        width: 100%;
+        flex-direction: row;
+        justify-content: center;
+        gap: 9px;
+    }
+
+        .me-page .me-total-count strong {
+            font-size: 20px;
+        }
+
+    .me-page .me-tabs {
+        padding: 0 14px;
+        gap: 18px;
+    }
+
+    .me-page .me-tab {
+        font-size: 12px;
+    }
+
+    .me-page .me-group-header {
+        padding: 14px;
+        gap: 9px;
+    }
+
+    .me-page .me-group-icon {
+        width: 35px;
+        height: 35px;
+    }
+
+        .me-page .me-group-icon svg {
+            width: 19px;
+            height: 19px;
+        }
+
+    .me-page .me-group-heading h2 {
+        font-size: 14px;
+    }
+
+    .me-page .me-group-count {
+        font-size: 10px;
+    }
+
+    .me-page .me-membership-list {
+        padding: 0 12px;
+    }
+
+    .me-page .me-expiry-info strong {
+        font-size: 11px;
+    }
+}

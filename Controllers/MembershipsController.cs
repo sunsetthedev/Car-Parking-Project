@@ -1,3 +1,4 @@
+// Note by Thiha: Descriptive lambda parameter names for readability.
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -16,33 +17,29 @@ public class MembershipsController : Controller
         _service = service;
     }
 
-    // 1. Membership Index
     [HttpGet]
     public async Task<IActionResult> Index()
     {
         var memberships =
             await _service.GetAllMembershipsAsync();
 
+        await LoadPurchaseDataAsync();
+
+        ViewBag.PurchaseModel =
+            new MembershipPurchaseViewModel();
+
         return View(memberships);
     }
 
-    // 2. Purchase Membership - GET
     [HttpGet]
     public async Task<IActionResult> Purchase()
     {
-        ViewBag.Vehicles =
-            await _service.GetPurchaseVehiclesAsync();
+        await LoadPurchaseDataAsync();
 
-        ViewBag.MembershipPlans =
-            await _service.GetPurchasePlansAsync();
-
-        ViewBag.OwnedSpots =
-            await _service.GetAvailableOwnedSpotsAsync();
-
-        return View("Form", new MembershipPurchaseViewModel());
+        return View("Form",
+            new MembershipPurchaseViewModel());
     }
 
-    // 3. Purchase Membership - POST
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Purchase(
@@ -72,6 +69,17 @@ public class MembershipsController : Controller
             ModelState.AddModelError(string.Empty, error);
         }
 
+        await LoadPurchaseDataAsync();
+
+        ViewBag.PurchaseModel = model;
+        ViewBag.OpenPurchaseModal = true;
+
+        return View("Index",
+            await _service.GetAllMembershipsAsync());
+    }
+
+    private async Task LoadPurchaseDataAsync()
+    {
         ViewBag.Vehicles =
             await _service.GetPurchaseVehiclesAsync();
 
@@ -81,27 +89,35 @@ public class MembershipsController : Controller
         ViewBag.OwnedSpots =
             await _service.GetAvailableOwnedSpotsAsync();
 
-        return View("Form", model);
+        var plans = await _service.GetAllPlansAsync();
+
+        ViewBag.PlanInformation = plans
+            .Where(planItem =>
+                planItem.IsActive &&
+                planItem.MembershipFee > 0 &&
+                planItem.MembershipType >= 1 &&
+                planItem.MembershipType <= 3)
+            .ToList();
     }
 
-    // 4. Reserved Parking Spot List
     [HttpGet]
     public async Task<IActionResult> ReservedSpots()
     {
-        var spots = await _service.GetReservedSpotsAsync();
+        var spots =
+            await _service.GetReservedSpotsAsync();
 
-        ViewBag.TotalSpots = spots.Count;
+        // Note by Thiha: Count distinct physical parking spots, not assignment rows.
+        ViewBag.TotalSpots = spots.Select(spotItem => spotItem.ParkingSpotId).Distinct().Count();
 
         ViewBag.AssignedSpots =
-            spots.Count(x => x.IsAssigned);
+            spots.Where(spotItem => spotItem.IsAssigned).Select(spotItem => spotItem.ParkingSpotId).Distinct().Count();
 
         ViewBag.UnassignedSpots =
-            spots.Count(x => !x.IsAssigned);
+            (int)ViewBag.TotalSpots - (int)ViewBag.AssignedSpots;
 
         return View(spots);
     }
 
-    // 5. Membership Details
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
@@ -113,10 +129,17 @@ public class MembershipsController : Controller
             return NotFound();
         }
 
+        if (membership.MembershipStatus == "Expired" &&
+            membership.ExpiryDate <= DateTime.UtcNow)
+        {
+            ViewBag.RenewalPlan =
+                await _service.GetPlanByIdAsync(
+                    membership.MembershipPlanId);
+        }
+
         return View(membership);
     }
 
-    // 6. Membership Renewal - POST
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Renew(int id)
@@ -129,14 +152,15 @@ public class MembershipsController : Controller
             return Challenge();
         }
 
-        var error = await _service.RenewMembershipAsync(
-            id, userId);
+        var error =
+            await _service.RenewMembershipAsync(id, userId);
 
         if (error != null)
         {
             TempData["Error"] = error;
 
-            return RedirectToAction(nameof(Details), new { id });
+            return RedirectToAction(
+                nameof(Details), new { id });
         }
 
         TempData["Success"] =
@@ -145,7 +169,6 @@ public class MembershipsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // 7. Membership Cancellation - POST
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(
@@ -159,14 +182,16 @@ public class MembershipsController : Controller
             return Challenge();
         }
 
-        var error = await _service.CancelMembershipAsync(
-            id, reason, userId);
+        var error =
+            await _service.CancelMembershipAsync(
+                id, reason, userId);
 
         if (error != null)
         {
             TempData["Error"] = error;
 
-            return RedirectToAction(nameof(Details), new { id });
+            return RedirectToAction(
+                nameof(Details), new { id });
         }
 
         TempData["Success"] =
@@ -175,7 +200,6 @@ public class MembershipsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // 8. Membership History
     [HttpGet]
     public async Task<IActionResult> History(int vehicleId)
     {
@@ -190,7 +214,6 @@ public class MembershipsController : Controller
         return View(memberships);
     }
 
-    // 9. Expiring Membership List
     [HttpGet]
     public async Task<IActionResult> Expiring()
     {

@@ -1,4 +1,5 @@
-﻿@model SmartPark.ViewModels.ParkingSpotViewModel
+﻿@* Note by Thiha: Descriptive lambda parameter names for readability. *@
+@model SmartPark.ViewModels.ParkingSpotViewModel
 
 @using Microsoft.AspNetCore.Mvc.Rendering
 
@@ -9,7 +10,7 @@
     string currentZoneId = Model.ParkingZoneId.ToString();
 
     bool currentZoneExists = zones.Any(
-        x => x.Value == currentZoneId);
+        optionItem => optionItem.Value == currentZoneId);
 
     string statusClass = Model.DisplayStatus switch
     {

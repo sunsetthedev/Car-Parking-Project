@@ -5,21 +5,26 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
+
 // ========================================
-// Member 3 - Membership Service Registration
+// Member 3 - Service Registration
 // ========================================
 
-/*
+// Member 3 - Service Registration
+
+builder.Services.AddScoped<IParkingFloorService, ParkingFloorService>();
+
+builder.Services.AddScoped<IParkingZoneService, ParkingZoneService>();
+
+builder.Services.AddScoped<IParkingSpotService, ParkingSlotService>();
+
+builder.Services.AddScoped<IParkingRateService, ParkingRateService>();
+
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 
 builder.Services.AddScoped<MembershipExpiryService>();
 
 builder.Services.AddHostedService<MembershipExpiryHostedService>();
-
-builder.Services.AddScoped<
-    IParkingFloorService,
-    ParkingFloorService>();
-*/
 
 var app = builder.Build();
 

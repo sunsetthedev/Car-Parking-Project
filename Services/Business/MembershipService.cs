@@ -1,6 +1,6 @@
-/*
-using Microsoft.EntityFrameworkCore;
+// Note by Thiha: Descriptive lambda parameter names for readability.
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
 using SmartPark.ViewModels;
@@ -25,17 +25,24 @@ public class MembershipService : IMembershipService
     public async Task<List<MembershipPlanViewModel>> GetAllPlansAsync()
     {
         return await _context.MembershipPlans
-            .Where(x => x.DeletedAt == null)
-            .Select(x => new MembershipPlanViewModel
+            .Where(planItem => planItem.DeletedAt == null)
+            .OrderBy(planItem => planItem.MembershipType)
+            .ThenBy(planItem => planItem.DurationMonths)
+            .Select(planItem => new MembershipPlanViewModel
             {
-                MembershipPlanId = x.MembershipPlanId,
-                PlanName = x.PlanName,
-                MembershipType = x.MembershipType,
-                DurationMonths = x.DurationMonths,
-                MembershipFee = x.MembershipFee,
-                FreeMinutes = x.FreeMinutes,
-                DiscountPercent = x.DiscountPercent,
-                IsActive = x.IsActive
+                MembershipPlanId = planItem.MembershipPlanId,
+                PlanName = planItem.PlanName,
+                MembershipType = planItem.MembershipType,
+                DurationMonths = planItem.DurationMonths,
+                MembershipFee = planItem.MembershipFee,
+                FreeMinutes = planItem.FreeMinutes,
+                DiscountPercent = planItem.DiscountPercent,
+                IsActive = planItem.IsActive,
+
+                IsUsed = _context.Set<Membership>()
+                    .IgnoreQueryFilters()
+                    .Any(membershipItem =>
+                        membershipItem.MembershipPlanId == planItem.MembershipPlanId)
             })
             .ToListAsync();
     }
@@ -44,19 +51,24 @@ public class MembershipService : IMembershipService
     public async Task<MembershipPlanViewModel?> GetPlanByIdAsync(int id)
     {
         return await _context.MembershipPlans
-            .Where(x =>
-                x.MembershipPlanId == id &&
-                x.DeletedAt == null)
-            .Select(x => new MembershipPlanViewModel
+            .Where(planItem =>
+                planItem.MembershipPlanId == id &&
+                planItem.DeletedAt == null)
+            .Select(planItem => new MembershipPlanViewModel
             {
-                MembershipPlanId = x.MembershipPlanId,
-                PlanName = x.PlanName,
-                MembershipType = x.MembershipType,
-                DurationMonths = x.DurationMonths,
-                MembershipFee = x.MembershipFee,
-                FreeMinutes = x.FreeMinutes,
-                DiscountPercent = x.DiscountPercent,
-                IsActive = x.IsActive
+                MembershipPlanId = planItem.MembershipPlanId,
+                PlanName = planItem.PlanName,
+                MembershipType = planItem.MembershipType,
+                DurationMonths = planItem.DurationMonths,
+                MembershipFee = planItem.MembershipFee,
+                FreeMinutes = planItem.FreeMinutes,
+                DiscountPercent = planItem.DiscountPercent,
+                IsActive = planItem.IsActive,
+
+                IsUsed = _context.Set<Membership>()
+                    .IgnoreQueryFilters()
+                    .Any(membershipItem =>
+                        membershipItem.MembershipPlanId == planItem.MembershipPlanId)
             })
             .FirstOrDefaultAsync();
     }
@@ -76,7 +88,7 @@ public class MembershipService : IMembershipService
 
         bool isDuplicate = await _context.MembershipPlans
             .IgnoreQueryFilters()
-            .AnyAsync(x => x.PlanName == planName);
+            .AnyAsync(planItem => planItem.PlanName == planName);
 
         if (isDuplicate)
         {
@@ -115,9 +127,9 @@ public class MembershipService : IMembershipService
         MembershipPlanViewModel model)
     {
         var plan = await _context.MembershipPlans
-            .FirstOrDefaultAsync(x =>
-                x.MembershipPlanId == model.MembershipPlanId &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(planItem =>
+                planItem.MembershipPlanId == model.MembershipPlanId &&
+                planItem.DeletedAt == null);
 
         if (plan == null)
         {
@@ -135,9 +147,9 @@ public class MembershipService : IMembershipService
 
         bool isDuplicate = await _context.MembershipPlans
             .IgnoreQueryFilters()
-            .AnyAsync(x =>
-                x.PlanName == planName &&
-                x.MembershipPlanId != model.MembershipPlanId);
+            .AnyAsync(planItem =>
+                planItem.PlanName == planName &&
+                planItem.MembershipPlanId != model.MembershipPlanId);
 
         if (isDuplicate)
         {
@@ -185,9 +197,9 @@ public class MembershipService : IMembershipService
     public async Task<string?> DeletePlanAsync(int id)
     {
         var plan = await _context.MembershipPlans
-            .FirstOrDefaultAsync(x =>
-                x.MembershipPlanId == id &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(planItem =>
+                planItem.MembershipPlanId == id &&
+                planItem.DeletedAt == null);
 
         if (plan == null)
         {
@@ -203,6 +215,50 @@ public class MembershipService : IMembershipService
 
         plan.IsActive = false;
         plan.DeletedAt = DateTime.UtcNow;
+        plan.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        return null;
+    }
+
+    // Change Membership Plan Status
+    public async Task<string?> ChangePlanStatusAsync(
+        int id, bool isActive)
+    {
+        var plan = await _context.MembershipPlans
+            .FirstOrDefaultAsync(planItem =>
+                planItem.MembershipPlanId == id &&
+                planItem.DeletedAt == null);
+
+        if (plan == null)
+        {
+            return "Membership plan not found.";
+        }
+
+        if (plan.IsActive == isActive)
+        {
+            return null;
+        }
+
+        if (isActive && plan.MembershipType == 1)
+        {
+            bool hasDifferentDiscount =
+                await _context.MembershipPlans
+                    .AnyAsync(planItem =>
+                        planItem.MembershipPlanId != id &&
+                        planItem.MembershipType == 1 &&
+                        planItem.IsActive &&
+                        planItem.DeletedAt == null &&
+                        planItem.DiscountPercent != plan.DiscountPercent);
+
+            if (hasDifferentDiscount)
+            {
+                return "Active normal membership plans must have the same discount percentage.";
+            }
+        }
+
+        plan.IsActive = isActive;
         plan.UpdatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
@@ -242,12 +298,11 @@ public class MembershipService : IMembershipService
             return "Duration must be 1, 3, 6 or 12 months.";
         }
 
-        if (model.MembershipFee < 0 ||
+        if (model.MembershipFee <= 0 ||
             model.MembershipFee > 9999999999999999.99m)
         {
-            return "Invalid membership fee.";
+            return "Membership fee must be greater than zero and within the valid range.";
         }
-
         if (model.FreeMinutes < 0)
         {
             return "Free minutes cannot be negative.";
@@ -273,8 +328,8 @@ public class MembershipService : IMembershipService
     {
         return await _context.Set<Membership>()
             .IgnoreQueryFilters()
-            .AnyAsync(x =>
-                x.MembershipPlanId == planId);
+            .AnyAsync(membershipItem =>
+                membershipItem.MembershipPlanId == planId);
     }
 
     // 8. Check Normal Membership Discount
@@ -288,12 +343,12 @@ public class MembershipService : IMembershipService
         }
 
         return await _context.MembershipPlans
-            .AnyAsync(x =>
-                x.MembershipType == 1 &&
-                x.IsActive &&
-                x.DeletedAt == null &&
-                x.MembershipPlanId != model.MembershipPlanId &&
-                x.DiscountPercent != model.DiscountPercent);
+            .AnyAsync(planItem =>
+                planItem.MembershipType == 1 &&
+                planItem.IsActive &&
+                planItem.DeletedAt == null &&
+                planItem.MembershipPlanId != model.MembershipPlanId &&
+                planItem.DiscountPercent != model.DiscountPercent);
     }
 
     // ========================================
@@ -304,7 +359,7 @@ public class MembershipService : IMembershipService
     public async Task<List<MembershipViewModel>> GetAllMembershipsAsync()
     {
         var memberships = await _context.Set<Membership>()
-            .OrderByDescending(x => x.CreatedAt)
+            .OrderByDescending(membershipItem => membershipItem.CreatedAt)
             .ToListAsync();
 
         var vehicles = await _context.Vehicles
@@ -319,11 +374,11 @@ public class MembershipService : IMembershipService
 
         foreach (var membership in memberships)
         {
-            var vehicle = vehicles.FirstOrDefault(x =>
-                x.VehicleId == membership.VehicleId);
+            var vehicle = vehicles.FirstOrDefault(vehicleItem =>
+                vehicleItem.VehicleId == membership.VehicleId);
 
-            var plan = plans.FirstOrDefault(x =>
-                x.MembershipPlanId == membership.MembershipPlanId);
+            var plan = plans.FirstOrDefault(planItem =>
+                planItem.MembershipPlanId == membership.MembershipPlanId);
 
             if (vehicle == null || plan == null)
             {
@@ -364,20 +419,20 @@ public class MembershipService : IMembershipService
     public async Task<IEnumerable<SelectListItem>> GetPurchaseVehiclesAsync()
     {
         var customerIds = await _context.Set<Customer>()
-            .Where(x => x.DeletedAt == null)
-            .Select(x => x.CustomerId)
+            .Where(customerItem => customerItem.DeletedAt == null)
+            .Select(customerItem => customerItem.CustomerId)
             .ToListAsync();
 
         return await _context.Vehicles
-            .Where(x =>
-                x.DeletedAt == null &&
-                x.CustomerId != null &&
-                customerIds.Contains(x.CustomerId.Value))
-            .OrderBy(x => x.PlateNumber)
-            .Select(x => new SelectListItem
+            .Where(vehicleItem =>
+                vehicleItem.DeletedAt == null &&
+                vehicleItem.CustomerId != null &&
+                customerIds.Contains(vehicleItem.CustomerId.Value))
+            .OrderBy(vehicleItem => vehicleItem.PlateNumber)
+            .Select(vehicleItem => new SelectListItem
             {
-                Value = x.VehicleId.ToString(),
-                Text = x.PlateNumber
+                Value = vehicleItem.VehicleId.ToString(),
+                Text = vehicleItem.PlateNumber
             })
             .ToListAsync();
     }
@@ -386,19 +441,19 @@ public class MembershipService : IMembershipService
     public async Task<IEnumerable<SelectListItem>> GetPurchasePlansAsync()
     {
         return await _context.MembershipPlans
-            .Where(x =>
-                x.IsActive &&
-                x.DeletedAt == null &&
-                x.MembershipFee > 0 &&
-                (x.MembershipType == 1 ||
-                 x.MembershipType == 2 ||
-                 x.MembershipType == 3))
-            .OrderBy(x => x.PlanName)
-            .Select(x => new SelectListItem
+            .Where(planItem =>
+                planItem.IsActive &&
+                planItem.DeletedAt == null &&
+                planItem.MembershipFee > 0 &&
+                (planItem.MembershipType == 1 ||
+                 planItem.MembershipType == 2 ||
+                 planItem.MembershipType == 3))
+            .OrderBy(planItem => planItem.PlanName)
+            .Select(planItem => new SelectListItem
             {
-                Value = x.MembershipPlanId.ToString(),
-                Text = x.PlanName + " - " +
-                       x.MembershipFee.ToString() + " MMK"
+                Value = planItem.MembershipPlanId.ToString(),
+                Text = planItem.PlanName + " - " +
+                       planItem.MembershipFee.ToString() + " MMK"
             })
             .ToListAsync();
     }
@@ -416,9 +471,9 @@ public class MembershipService : IMembershipService
 
         // 2. Find vehicle
         var vehicle = await _context.Vehicles
-            .FirstOrDefaultAsync(x =>
-                x.VehicleId == model.VehicleId &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(vehicleItem =>
+                vehicleItem.VehicleId == model.VehicleId &&
+                vehicleItem.DeletedAt == null);
 
         if (vehicle == null)
         {
@@ -432,9 +487,9 @@ public class MembershipService : IMembershipService
         }
 
         bool customerExists = await _context.Set<Customer>()
-            .AnyAsync(x =>
-                x.CustomerId == vehicle.CustomerId &&
-                x.DeletedAt == null);
+            .AnyAsync(customerItem =>
+                customerItem.CustomerId == vehicle.CustomerId &&
+                customerItem.DeletedAt == null);
 
         if (!customerExists)
         {
@@ -443,10 +498,10 @@ public class MembershipService : IMembershipService
 
         // 4. Find membership plan
         var plan = await _context.MembershipPlans
-            .FirstOrDefaultAsync(x =>
-                x.MembershipPlanId == model.MembershipPlanId &&
-                x.IsActive &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(planItem =>
+                planItem.MembershipPlanId == model.MembershipPlanId &&
+                planItem.IsActive &&
+                planItem.DeletedAt == null);
 
         if (plan == null)
         {
@@ -468,11 +523,11 @@ public class MembershipService : IMembershipService
 
         // 7. Check existing membership
         bool hasMembership = await _context.Set<Membership>()
-            .AnyAsync(x =>
-                x.VehicleId == model.VehicleId &&
-                (x.MembershipStatus == "Active" ||
-                 x.MembershipStatus == "Pending" ||
-                 x.MembershipStatus == "Suspended"));
+            .AnyAsync(membershipItem =>
+                membershipItem.VehicleId == model.VehicleId &&
+                (membershipItem.MembershipStatus == "Active" ||
+                 membershipItem.MembershipStatus == "Pending" ||
+                 membershipItem.MembershipStatus == "Suspended"));
 
         if (hasMembership)
         {
@@ -494,9 +549,9 @@ public class MembershipService : IMembershipService
 
             // Find parking spot
             var spot = await _context.Set<ParkingSpot>()
-                .FirstOrDefaultAsync(x =>
-                    x.ParkingSpotId == spotId &&
-                    x.DeletedAt == null);
+                .FirstOrDefaultAsync(spotItem =>
+                    spotItem.ParkingSpotId == spotId &&
+                    spotItem.DeletedAt == null);
 
             if (spot == null)
             {
@@ -518,12 +573,12 @@ public class MembershipService : IMembershipService
 
             // Check active zone and floor
             bool validLocation = await _context.Set<ParkingSpot>()
-                .AnyAsync(x =>
-                    x.ParkingSpotId == spotId &&
-                    x.ParkingZone.IsActive &&
-                    x.ParkingZone.DeletedAt == null &&
-                    x.ParkingZone.ParkingFloor.IsActive &&
-                    x.ParkingZone.ParkingFloor.DeletedAt == null);
+                .AnyAsync(spotItem =>
+                    spotItem.ParkingSpotId == spotId &&
+                    spotItem.ParkingZone.IsActive &&
+                    spotItem.ParkingZone.DeletedAt == null &&
+                    spotItem.ParkingZone.ParkingFloor.IsActive &&
+                    spotItem.ParkingZone.ParkingFloor.DeletedAt == null);
 
             if (!validLocation)
             {
@@ -532,9 +587,9 @@ public class MembershipService : IMembershipService
 
             // Check parked car
             bool hasParkedCar = await _context.ParkingSessions
-                .AnyAsync(x =>
-                    x.ParkingSpotId == spotId &&
-                    x.SessionStatus == "Active");
+                .AnyAsync(sessionItem =>
+                    sessionItem.ParkingSpotId == spotId &&
+                    sessionItem.SessionStatus == "Active");
 
             if (hasParkedCar)
             {
@@ -543,11 +598,11 @@ public class MembershipService : IMembershipService
 
             // Check membership assignment
             bool isAssigned = await _context.Set<Membership>()
-                .AnyAsync(x =>
-                    x.ReservedParkingSpotId == spotId &&
-                    (x.MembershipStatus == "Active" ||
-                     x.MembershipStatus == "Pending" ||
-                     x.MembershipStatus == "Suspended"));
+                .AnyAsync(membershipItem =>
+                    membershipItem.ReservedParkingSpotId == spotId &&
+                    (membershipItem.MembershipStatus == "Active" ||
+                     membershipItem.MembershipStatus == "Pending" ||
+                     membershipItem.MembershipStatus == "Suspended"));
 
             if (isAssigned)
             {
@@ -603,11 +658,11 @@ public class MembershipService : IMembershipService
         DateTime now = DateTime.UtcNow;
 
         return await _context.Set<Membership>()
-            .AnyAsync(x =>
-                x.VehicleId == vehicleId &&
-                x.MembershipStatus == "Active" &&
-                x.StartDate <= now &&
-                x.ExpiryDate > now);
+            .AnyAsync(membershipItem =>
+                membershipItem.VehicleId == vehicleId &&
+                membershipItem.MembershipStatus == "Active" &&
+                membershipItem.StartDate <= now &&
+                membershipItem.ExpiryDate > now);
     }
 
     // ========================================
@@ -619,46 +674,46 @@ public class MembershipService : IMembershipService
     {
         // 1. Get assigned spot IDs
         var assignedSpotIds = await _context.Set<Membership>()
-            .Where(x =>
-                x.ReservedParkingSpotId != null &&
-                (x.MembershipStatus == "Active" ||
-                 x.MembershipStatus == "Pending" ||
-                 x.MembershipStatus == "Suspended"))
-            .Select(x => x.ReservedParkingSpotId.Value)
+            .Where(membershipItem =>
+                membershipItem.ReservedParkingSpotId != null &&
+                (membershipItem.MembershipStatus == "Active" ||
+                 membershipItem.MembershipStatus == "Pending" ||
+                 membershipItem.MembershipStatus == "Suspended"))
+            .Select(membershipItem => membershipItem.ReservedParkingSpotId.Value)
             .ToListAsync();
 
         // 2. Get occupied spot IDs
         var occupiedSpotIds = await _context.ParkingSessions
-            .Where(x => x.SessionStatus == "Active")
-            .Select(x => x.ParkingSpotId)
+            .Where(sessionItem => sessionItem.SessionStatus == "Active")
+            .Select(sessionItem => sessionItem.ParkingSpotId)
             .ToListAsync();
 
         // 3. Get available owned spots
         return await _context.Set<ParkingSpot>()
-            .Where(x =>
-                x.SpotType == 3 &&
-                x.DeletedAt == null &&
-                x.SpotStatus == "Available" &&
-                x.IsAvailableForUse)
+            .Where(spotItem =>
+                spotItem.SpotType == 3 &&
+                spotItem.DeletedAt == null &&
+                spotItem.SpotStatus == "Available" &&
+                spotItem.IsAvailableForUse)
 
-            .Where(x =>
-                x.ParkingZone.IsActive &&
-                x.ParkingZone.DeletedAt == null &&
-                x.ParkingZone.ParkingFloor.IsActive &&
-                x.ParkingZone.ParkingFloor.DeletedAt == null)
+            .Where(spotItem =>
+                spotItem.ParkingZone.IsActive &&
+                spotItem.ParkingZone.DeletedAt == null &&
+                spotItem.ParkingZone.ParkingFloor.IsActive &&
+                spotItem.ParkingZone.ParkingFloor.DeletedAt == null)
 
-            .Where(x =>
-                !assignedSpotIds.Contains(x.ParkingSpotId) &&
-                !occupiedSpotIds.Contains(x.ParkingSpotId))
+            .Where(spotItem =>
+                !assignedSpotIds.Contains(spotItem.ParkingSpotId) &&
+                !occupiedSpotIds.Contains(spotItem.ParkingSpotId))
 
-            .OrderBy(x => x.SpotNumber)
-            .Select(x => new SelectListItem
+            .OrderBy(spotItem => spotItem.SpotNumber)
+            .Select(spotItem => new SelectListItem
             {
-                Value = x.ParkingSpotId.ToString(),
+                Value = spotItem.ParkingSpotId.ToString(),
 
-                Text = x.SpotNumber + " - " +
-                       x.ParkingZone.ParkingFloor.FloorName + " - " +
-                       x.ParkingZone.ZoneName
+                Text = spotItem.SpotNumber + " - " +
+                       spotItem.ParkingZone.ParkingFloor.FloorName + " - " +
+                       spotItem.ParkingZone.ZoneName
             })
             .ToListAsync();
     }
@@ -668,28 +723,28 @@ public class MembershipService : IMembershipService
     {
         // 1. Get all owned spots
         var spots = await _context.Set<ParkingSpot>()
-            .Where(x =>
-                x.SpotType == 3 &&
-                x.DeletedAt == null)
-            .OrderBy(x => x.SpotNumber)
-            .Select(x => new ReservedSpotViewModel
+            .Where(spotItem =>
+                spotItem.SpotType == 3 &&
+                spotItem.DeletedAt == null)
+            .OrderBy(spotItem => spotItem.SpotNumber)
+            .Select(spotItem => new ReservedSpotViewModel
             {
-                ParkingSpotId = x.ParkingSpotId,
-                SpotNumber = x.SpotNumber,
-                FloorName = x.ParkingZone.ParkingFloor.FloorName,
-                ZoneName = x.ParkingZone.ZoneName,
-                SpotStatus = x.SpotStatus,
-                IsAvailableForUse = x.IsAvailableForUse
+                ParkingSpotId = spotItem.ParkingSpotId,
+                SpotNumber = spotItem.SpotNumber,
+                FloorName = spotItem.ParkingZone.ParkingFloor.FloorName,
+                ZoneName = spotItem.ParkingZone.ZoneName,
+                SpotStatus = spotItem.SpotStatus,
+                IsAvailableForUse = spotItem.IsAvailableForUse
             })
             .ToListAsync();
 
         // 2. Get assigned memberships
         var memberships = await _context.Set<Membership>()
-            .Where(x =>
-                x.ReservedParkingSpotId != null &&
-                (x.MembershipStatus == "Active" ||
-                 x.MembershipStatus == "Pending" ||
-                 x.MembershipStatus == "Suspended"))
+            .Where(membershipItem =>
+                membershipItem.ReservedParkingSpotId != null &&
+                (membershipItem.MembershipStatus == "Active" ||
+                 membershipItem.MembershipStatus == "Pending" ||
+                 membershipItem.MembershipStatus == "Suspended"))
             .ToListAsync();
 
         // 3. Get vehicles
@@ -704,8 +759,8 @@ public class MembershipService : IMembershipService
         foreach (var spot in spots)
         {
             var assignedMemberships = memberships
-                .Where(x =>
-                    x.ReservedParkingSpotId == spot.ParkingSpotId)
+                .Where(membershipItem =>
+                    membershipItem.ReservedParkingSpotId == spot.ParkingSpotId)
                 .ToList();
 
             if (assignedMemberships.Count == 0)
@@ -717,8 +772,8 @@ public class MembershipService : IMembershipService
 
             foreach (var membership in assignedMemberships)
             {
-                var vehicle = vehicles.FirstOrDefault(x =>
-                    x.VehicleId == membership.VehicleId);
+                var vehicle = vehicles.FirstOrDefault(vehicleItem =>
+                    vehicleItem.VehicleId == membership.VehicleId);
 
                 var model = new ReservedSpotViewModel
                 {
@@ -759,8 +814,8 @@ public class MembershipService : IMembershipService
     {
         // 1. Find membership
         var membership = await _context.Set<Membership>()
-            .FirstOrDefaultAsync(x =>
-                x.ParkingMembershipId == id);
+            .FirstOrDefaultAsync(membershipItem =>
+                membershipItem.ParkingMembershipId == id);
 
         if (membership == null)
         {
@@ -770,14 +825,14 @@ public class MembershipService : IMembershipService
         // 2. Find vehicle
         var vehicle = await _context.Vehicles
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(x =>
-                x.VehicleId == membership.VehicleId);
+            .FirstOrDefaultAsync(vehicleItem =>
+                vehicleItem.VehicleId == membership.VehicleId);
 
         // 3. Find membership plan
         var plan = await _context.MembershipPlans
             .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(x =>
-                x.MembershipPlanId == membership.MembershipPlanId);
+            .FirstOrDefaultAsync(planItem =>
+                planItem.MembershipPlanId == membership.MembershipPlanId);
 
         if (vehicle == null || plan == null)
         {
@@ -816,8 +871,8 @@ public class MembershipService : IMembershipService
         string userId)
     {
         var membership = await _context.Set<Membership>()
-            .FirstOrDefaultAsync(x =>
-                x.ParkingMembershipId == id);
+            .FirstOrDefaultAsync(membershipItem =>
+                membershipItem.ParkingMembershipId == id);
 
         if (membership == null)
         {
@@ -871,8 +926,8 @@ public class MembershipService : IMembershipService
 
         // 3. Find membership
         var membership = await _context.Set<Membership>()
-            .FirstOrDefaultAsync(x =>
-                x.ParkingMembershipId == id);
+            .FirstOrDefaultAsync(membershipItem =>
+                membershipItem.ParkingMembershipId == id);
 
         if (membership == null)
         {
@@ -912,7 +967,7 @@ public class MembershipService : IMembershipService
 
         // 2. Get selected vehicle history
         return memberships
-            .Where(x => x.VehicleId == vehicleId)
+            .Where(membershipItem => membershipItem.VehicleId == vehicleId)
             .ToList();
     }
 
@@ -933,13 +988,12 @@ public class MembershipService : IMembershipService
 
         // 2. Get memberships expiring within 7 days
         return memberships
-            .Where(x =>
-                x.MembershipStatus == "Active" &&
-                x.StartDate <= now &&
-                x.ExpiryDate > now &&
-                x.ExpiryDate <= reminderDate)
-            .OrderBy(x => x.ExpiryDate)
+            .Where(membershipItem =>
+                membershipItem.MembershipStatus == "Active" &&
+                membershipItem.StartDate <= now &&
+                membershipItem.ExpiryDate > now &&
+                membershipItem.ExpiryDate <= reminderDate)
+            .OrderBy(membershipItem => membershipItem.ExpiryDate)
             .ToList();
     }
 }
-*/
