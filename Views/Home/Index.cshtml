@@ -1,7 +1,140 @@
+@model SmartPark.ViewModels.DashboardViewModel
+
 @{
-    ViewData["Title"] = "SmartPark";
+    ViewData["Title"] = "Dashboard";
 }
-<div class="container py-5">
-    <h1>SmartPark</h1>
-    <p>Project structure is ready. Feature modules are reserved for the four team members.</p>
+
+<div class="dashboard">
+
+    <div class="dashboard-heading">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Welcome to SmartPark Management System.</p>
+        </div>
+
+        <div class="dashboard-date">
+            <span>Today</span>
+            <strong>@DateTime.Now.ToString("dd MMM yyyy")</strong>
+        </div>
+    </div>
+
+    <div class="welcome-card">
+        <div>
+            <h2>Welcome back, @User.Identity?.Name!</h2>
+            <p>Manage your parking system from one place.</p>
+        </div>
+        <div class="welcome-icon">P</div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-grid">
+
+        <div class="summary-card">
+            <div class="summary-icon">👥</div>
+            <div>
+                <p>Total Users</p>
+                <h2>@Model.TotalUsers</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">✅</div>
+            <div>
+                <p>Active Users</p>
+                <h2>@Model.ActiveUsers</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">🔔</div>
+            <div>
+                <p>Notifications</p>
+                <h2>@Model.TotalNotifications</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">🛡️</div>
+            <div>
+                <p>Security Logs</p>
+                <h2>@Model.TotalSecurityLogs</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Quick Access -->
+    <h3 class="section-heading">Quick Access</h3>
+
+    <div class="dashboard-grid">
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Users" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">👥</div>
+                <h3>User Management</h3>
+                <p>Manage staff accounts and user information.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="Roles" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">🔐</div>
+                <h3>Role Management</h3>
+                <p>Manage system roles and permissions.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="SecurityLogs" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">🛡️</div>
+                <h3>Security Logs</h3>
+                <p>Review login and security activities.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="Notifications" asp-action="History"
+               class="dashboard-card">
+                <div class="dashboard-icon">🔔</div>
+                <h3>Notifications</h3>
+                <p>Manage notification history.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="EmailLogs" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">📧</div>
+                <h3>Email Logs</h3>
+                <p>Review email activity records.</p>
+                <span>Open Page →</span>
+            </a>
+        }
+
+        <a asp-controller="Account" asp-action="Profile"
+           class="dashboard-card">
+            <div class="dashboard-icon">👤</div>
+            <h3>My Profile</h3>
+            <p>View and update your account information.</p>
+            <span>Open Page →</span>
+        </a>
+
+        <a asp-controller="Account" asp-action="ChangePassword"
+           class="dashboard-card">
+            <div class="dashboard-icon">🔑</div>
+            <h3>Change Password</h3>
+            <p>Update your account password.</p>
+            <span>Open Page →</span>
+        </a>
+
+    </div>
+
+    <div class="dashboard-footer-card">
+        <h3>SmartPark Management System</h3>
+        <p>
+            Your centralized workspace for account management,
+            notifications and system security.
+        </p>
+    </div>
+
 </div>

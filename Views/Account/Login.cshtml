@@ -1,0 +1,80 @@
+@model SmartPark.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+}
+
+<div class="login-page">
+
+    <div class="login-card">
+
+        <div class="login-header">
+            <div class="login-logo">P</div>
+            <h2>SmartPark</h2>
+            <p>Management System</p>
+        </div>
+
+        <div class="login-body">
+
+            <h3>Welcome Back</h3>
+            <p class="login-subtitle">Please sign in to your account.</p>
+
+            <form asp-controller="Account"
+                  asp-action="Login"
+                  asp-route-returnUrl="@ViewData["ReturnUrl"]"
+                  method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="login-form-group">
+                    <label asp-for="UserName">Username</label>
+
+                    <input asp-for="UserName"
+                           class="login-input"
+                           placeholder="Enter username" />
+
+                    <span asp-validation-for="UserName"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="login-form-group">
+                    <label asp-for="Password">Password</label>
+
+                    <input asp-for="Password"
+                           type="password"
+                           autocomplete="current-password"
+                           class="login-input"
+                           placeholder="Enter password" />
+
+                    <span asp-validation-for="Password"
+                          class="text-danger">
+                    </span>
+                </div>
+
+                <div class="remember-me">
+                    <input asp-for="RememberMe" type="checkbox" />
+                    <label asp-for="RememberMe">Remember Me</label>
+                </div>
+
+                <button type="submit" class="login-button">
+                    Login
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="login-footer">
+            © @DateTime.Now.Year SmartPark. All rights reserved.
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

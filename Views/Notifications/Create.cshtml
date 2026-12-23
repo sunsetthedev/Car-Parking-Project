@@ -1,0 +1,9 @@
+@model SmartPark.Models.Notification
+@{ ViewData["Title"] = "Create Notification"; }
+<div class="form-page"><div class="page-heading"><div><span class="eyebrow">COMMUNICATION</span><h1>Create Notification</h1><p>Send an update to an active staff member.</p></div><a asp-action="Index" class="text-link">← Back to Notifications</a></div>
+<section class="form-panel"><div class="form-panel-heading"><span class="panel-icon">✉</span><div><h2>Notification Details</h2><p>Complete the information below before sending.</p></div></div><form asp-action="Create" method="post" class="modern-form">@Html.AntiForgeryToken()<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+<div class="field"><label asp-for="UserId">Choose Staff</label><select asp-for="UserId" asp-items="ViewBag.StaffUsers"><option value="">-- Select Staff --</option></select><span asp-validation-for="UserId" class="field-error"></span></div>
+<div class="field"><label asp-for="Title">Title</label><input asp-for="Title" placeholder="Enter notification title" /><span asp-validation-for="Title" class="field-error"></span></div>
+<div class="field"><label asp-for="Message">Message</label><textarea asp-for="Message" rows="5" placeholder="Write your message..."></textarea><span asp-validation-for="Message" class="field-error"></span></div>
+<div class="form-actions"><a asp-action="Index" class="btn-secondary-soft">Cancel</a><button type="submit" class="btn-primary-soft">Send Notification</button></div></form></section></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

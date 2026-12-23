@@ -1,0 +1,26 @@
+﻿@model IEnumerable<SmartPark.Models.Notification>
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Notifications";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Notifications</title>
+</head>
+<body>
+    <h1>NOTIFICATIONS VIEW WORKING!</h1>
+
+    <p>Total Notifications: @Model.Count()</p>
+
+    @foreach (var item in Model)
+    {
+        <div>
+            <h3>@item.Title</h3>
+            <p>@item.Message</p>
+        </div>
+    }
+</body>
+</html>
