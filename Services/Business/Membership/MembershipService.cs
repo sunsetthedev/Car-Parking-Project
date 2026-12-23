@@ -9,6 +9,14 @@ namespace SmartPark.Services.Business;
 
 public class MembershipService : IMembershipService
 {
+    // Note by Thiha: Keep existing database status values in one place.
+    private const string ActiveStatus = "Active";
+    private const string AvailableStatus = "Available";
+    private const string CancelledStatus = "Cancelled";
+    private const string ExpiredStatus = "Expired";
+    private const string PendingStatus = "Pending";
+    private const string SuspendedStatus = "Suspended";
+
     private readonly SmartParkBusinessDbContext _context;
 
     public MembershipService(
@@ -86,9 +94,7 @@ public class MembershipService : IMembershipService
 
         string planName = model.PlanName.Trim();
 
-        bool isDuplicate = await _context.MembershipPlans
-            .IgnoreQueryFilters()
-            .AnyAsync(planItem => planItem.PlanName == planName);
+        bool isDuplicate = await IsDuplicateNameAsync(planName);
 
         if (isDuplicate)
         {
@@ -117,9 +123,7 @@ public class MembershipService : IMembershipService
 
         _context.MembershipPlans.Add(plan);
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 4. Update Membership Plan
@@ -145,11 +149,7 @@ public class MembershipService : IMembershipService
 
         string planName = model.PlanName.Trim();
 
-        bool isDuplicate = await _context.MembershipPlans
-            .IgnoreQueryFilters()
-            .AnyAsync(planItem =>
-                planItem.PlanName == planName &&
-                planItem.MembershipPlanId != model.MembershipPlanId);
+        bool isDuplicate = await IsDuplicateNameAsync(planName, model.MembershipPlanId);
 
         if (isDuplicate)
         {
@@ -188,9 +188,7 @@ public class MembershipService : IMembershipService
         plan.IsActive = model.IsActive;
         plan.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 5. Soft Delete Membership Plan
@@ -217,9 +215,7 @@ public class MembershipService : IMembershipService
         plan.DeletedAt = DateTime.UtcNow;
         plan.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // Change Membership Plan Status
@@ -261,9 +257,7 @@ public class MembershipService : IMembershipService
         plan.IsActive = isActive;
         plan.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // ========================================
@@ -525,9 +519,9 @@ public class MembershipService : IMembershipService
         bool hasMembership = await _context.Set<Membership>()
             .AnyAsync(membershipItem =>
                 membershipItem.VehicleId == model.VehicleId &&
-                (membershipItem.MembershipStatus == "Active" ||
-                 membershipItem.MembershipStatus == "Pending" ||
-                 membershipItem.MembershipStatus == "Suspended"));
+                (membershipItem.MembershipStatus == ActiveStatus ||
+                 membershipItem.MembershipStatus == PendingStatus ||
+                 membershipItem.MembershipStatus == SuspendedStatus));
 
         if (hasMembership)
         {
@@ -565,7 +559,7 @@ public class MembershipService : IMembershipService
             }
 
             // Check spot availability
-            if (spot.SpotStatus != "Available" ||
+            if (spot.SpotStatus != AvailableStatus ||
                 !spot.IsAvailableForUse)
             {
                 return "Selected parking spot is not available.";
@@ -589,7 +583,7 @@ public class MembershipService : IMembershipService
             bool hasParkedCar = await _context.ParkingSessions
                 .AnyAsync(sessionItem =>
                     sessionItem.ParkingSpotId == spotId &&
-                    sessionItem.SessionStatus == "Active");
+                    sessionItem.SessionStatus == ActiveStatus);
 
             if (hasParkedCar)
             {
@@ -600,9 +594,9 @@ public class MembershipService : IMembershipService
             bool isAssigned = await _context.Set<Membership>()
                 .AnyAsync(membershipItem =>
                     membershipItem.ReservedParkingSpotId == spotId &&
-                    (membershipItem.MembershipStatus == "Active" ||
-                     membershipItem.MembershipStatus == "Pending" ||
-                     membershipItem.MembershipStatus == "Suspended"));
+                    (membershipItem.MembershipStatus == ActiveStatus ||
+                     membershipItem.MembershipStatus == PendingStatus ||
+                     membershipItem.MembershipStatus == SuspendedStatus));
 
             if (isAssigned)
             {
@@ -636,16 +630,14 @@ public class MembershipService : IMembershipService
             StartDate = now,
             ExpiryDate = now.AddMonths(plan.DurationMonths),
 
-            MembershipStatus = "Pending",
+            MembershipStatus = PendingStatus,
             SoldByUserId = userId,
             CreatedAt = now
         };
 
         _context.Set<Membership>().Add(membership);
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // ========================================
@@ -660,7 +652,7 @@ public class MembershipService : IMembershipService
         return await _context.Set<Membership>()
             .AnyAsync(membershipItem =>
                 membershipItem.VehicleId == vehicleId &&
-                membershipItem.MembershipStatus == "Active" &&
+                membershipItem.MembershipStatus == ActiveStatus &&
                 membershipItem.StartDate <= now &&
                 membershipItem.ExpiryDate > now);
     }
@@ -676,15 +668,15 @@ public class MembershipService : IMembershipService
         var assignedSpotIds = await _context.Set<Membership>()
             .Where(membershipItem =>
                 membershipItem.ReservedParkingSpotId != null &&
-                (membershipItem.MembershipStatus == "Active" ||
-                 membershipItem.MembershipStatus == "Pending" ||
-                 membershipItem.MembershipStatus == "Suspended"))
-            .Select(membershipItem => membershipItem.ReservedParkingSpotId.Value)
+                (membershipItem.MembershipStatus == ActiveStatus ||
+                 membershipItem.MembershipStatus == PendingStatus ||
+                 membershipItem.MembershipStatus == SuspendedStatus))
+            .Select(membershipItem => membershipItem.ReservedParkingSpotId.GetValueOrDefault())
             .ToListAsync();
 
         // 2. Get occupied spot IDs
         var occupiedSpotIds = await _context.ParkingSessions
-            .Where(sessionItem => sessionItem.SessionStatus == "Active")
+            .Where(sessionItem => sessionItem.SessionStatus == ActiveStatus)
             .Select(sessionItem => sessionItem.ParkingSpotId)
             .ToListAsync();
 
@@ -693,7 +685,7 @@ public class MembershipService : IMembershipService
             .Where(spotItem =>
                 spotItem.SpotType == 3 &&
                 spotItem.DeletedAt == null &&
-                spotItem.SpotStatus == "Available" &&
+                spotItem.SpotStatus == AvailableStatus &&
                 spotItem.IsAvailableForUse)
 
             .Where(spotItem =>
@@ -742,9 +734,9 @@ public class MembershipService : IMembershipService
         var memberships = await _context.Set<Membership>()
             .Where(membershipItem =>
                 membershipItem.ReservedParkingSpotId != null &&
-                (membershipItem.MembershipStatus == "Active" ||
-                 membershipItem.MembershipStatus == "Pending" ||
-                 membershipItem.MembershipStatus == "Suspended"))
+                (membershipItem.MembershipStatus == ActiveStatus ||
+                 membershipItem.MembershipStatus == PendingStatus ||
+                 membershipItem.MembershipStatus == SuspendedStatus))
             .ToListAsync();
 
         // 3. Get vehicles
@@ -879,7 +871,7 @@ public class MembershipService : IMembershipService
             return "Membership not found.";
         }
 
-        if (membership.MembershipStatus != "Expired" ||
+        if (membership.MembershipStatus != ExpiredStatus ||
             membership.ExpiryDate > DateTime.UtcNow)
         {
             return "Only expired memberships can be renewed.";
@@ -935,7 +927,7 @@ public class MembershipService : IMembershipService
         }
 
         // 4. Check membership status
-        if (membership.MembershipStatus != "Pending")
+        if (membership.MembershipStatus != PendingStatus)
         {
             return "Only pending memberships can be cancelled.";
         }
@@ -943,15 +935,13 @@ public class MembershipService : IMembershipService
         // 5. Cancel membership
         DateTime now = DateTime.UtcNow;
 
-        membership.MembershipStatus = "Cancelled";
+        membership.MembershipStatus = CancelledStatus;
         membership.CancellationReason = reason;
         membership.CancelledByUserId = userId;
         membership.CancelledAt = now;
         membership.UpdatedAt = now;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // ========================================
@@ -989,11 +979,37 @@ public class MembershipService : IMembershipService
         // 2. Get memberships expiring within 7 days
         return memberships
             .Where(membershipItem =>
-                membershipItem.MembershipStatus == "Active" &&
+                membershipItem.MembershipStatus == ActiveStatus &&
                 membershipItem.StartDate <= now &&
                 membershipItem.ExpiryDate > now &&
                 membershipItem.ExpiryDate <= reminderDate)
             .OrderBy(membershipItem => membershipItem.ExpiryDate)
             .ToList();
+    }
+
+    // Note by Thiha: Share duplicate validation between Create and Edit.
+    // Deleted names remain reserved because the SQL unique index includes them.
+    private async Task<bool> IsDuplicateNameAsync(string planName, int? excludeId = null)
+    {
+        return await _context.MembershipPlans.IgnoreQueryFilters().AnyAsync(planItem =>
+            planItem.PlanName == planName &&
+            (!excludeId.HasValue || planItem.MembershipPlanId != excludeId.Value));
+    }
+
+    // Note by Thiha: Return a friendly error when a database write fails.
+    // null means success; the controller already handles an error string.
+    private async Task<string?> SaveChangesSafelyAsync()
+    {
+        try
+        {
+            await _context.SaveChangesAsync();
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            // Discard failed tracked changes before the controller reloads data.
+            _context.ChangeTracker.Clear();
+            return "Unable to save the membership or membership plan. Refresh the page before trying again.";
+        }
     }
 }

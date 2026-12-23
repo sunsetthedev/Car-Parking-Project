@@ -31,6 +31,8 @@ function initializeSpotForms() {
             "[data-m3-close]"
         );
 
+        if (!dialog || !errorBox || !submitButton) return;
+
         const originalText = submitButton.textContent.trim();
 
         let isSubmitting = false;
@@ -55,6 +57,8 @@ function initializeSpotForms() {
         function setBusy(busy) {
 
             isSubmitting = busy;
+            if (busy) dialog.setAttribute("aria-busy", "true");
+            else dialog.removeAttribute("aria-busy");
 
             submitButton.disabled = busy;
 
@@ -106,7 +110,7 @@ function initializeSpotForms() {
 
                 });
 
-                if (!response.ok) {
+                if (!response.ok || response.redirected) {
 
                     throw new Error("Request failed.");
 
@@ -114,7 +118,7 @@ function initializeSpotForms() {
 
                 const result = await response.json();
 
-                if (result.success) {
+                if (result.success === true) {
 
                     saved = true;
 
