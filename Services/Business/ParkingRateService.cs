@@ -1,4 +1,4 @@
-/*
+// Note by Thiha: Descriptive lambda parameter names for readability.
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
@@ -20,20 +20,20 @@ public class ParkingRateService : IParkingRateService
     public async Task<List<ParkingRateViewModel>> GetAllAsync()
     {
         return await _context.ParkingRates
-            .Where(x => x.DeletedAt == null)
-            .OrderByDescending(x => x.IsActive)
-            .ThenByDescending(x => x.CreatedAt)
-            .Select(x => new ParkingRateViewModel
+            .Where(rateItem => rateItem.DeletedAt == null)
+            .OrderByDescending(rateItem => rateItem.IsActive)
+            .ThenByDescending(rateItem => rateItem.CreatedAt)
+            .Select(rateItem => new ParkingRateViewModel
             {
-                ParkingRateId = x.ParkingRateId,
-                HourlyRate = x.HourlyRate,
-                BillingUnitMinutes = x.BillingUnitMinutes,
-                LostTicketFee = x.LostTicketFee,
-                IsActive = x.IsActive,
+                ParkingRateId = rateItem.ParkingRateId,
+                HourlyRate = rateItem.HourlyRate,
+                BillingUnitMinutes = rateItem.BillingUnitMinutes,
+                LostTicketFee = rateItem.LostTicketFee,
+                IsActive = rateItem.IsActive,
 
                 IsUsed = _context.ParkingSessions
                     .IgnoreQueryFilters()
-                    .Any(s => s.ParkingRateId == x.ParkingRateId)
+                    .Any(sessionItem => sessionItem.ParkingRateId == rateItem.ParkingRateId)
             })
             .ToListAsync();
     }
@@ -42,20 +42,20 @@ public class ParkingRateService : IParkingRateService
     public async Task<ParkingRateViewModel?> GetByIdAsync(int id)
     {
         return await _context.ParkingRates
-            .Where(x =>
-                x.ParkingRateId == id &&
-                x.DeletedAt == null)
-            .Select(x => new ParkingRateViewModel
+            .Where(rateItem =>
+                rateItem.ParkingRateId == id &&
+                rateItem.DeletedAt == null)
+            .Select(rateItem => new ParkingRateViewModel
             {
-                ParkingRateId = x.ParkingRateId,
-                HourlyRate = x.HourlyRate,
-                BillingUnitMinutes = x.BillingUnitMinutes,
-                LostTicketFee = x.LostTicketFee,
-                IsActive = x.IsActive,
+                ParkingRateId = rateItem.ParkingRateId,
+                HourlyRate = rateItem.HourlyRate,
+                BillingUnitMinutes = rateItem.BillingUnitMinutes,
+                LostTicketFee = rateItem.LostTicketFee,
+                IsActive = rateItem.IsActive,
 
                 IsUsed = _context.ParkingSessions
                     .IgnoreQueryFilters()
-                    .Any(s => s.ParkingRateId == x.ParkingRateId)
+                    .Any(sessionItem => sessionItem.ParkingRateId == rateItem.ParkingRateId)
             })
             .FirstOrDefaultAsync();
     }
@@ -74,11 +74,11 @@ public class ParkingRateService : IParkingRateService
 
         // Check duplicate parking rate
         bool isDuplicate = await _context.ParkingRates
-            .AnyAsync(x =>
-                x.HourlyRate == model.HourlyRate &&
-                x.BillingUnitMinutes == model.BillingUnitMinutes &&
-                x.LostTicketFee == model.LostTicketFee &&
-                x.DeletedAt == null);
+            .AnyAsync(rateItem =>
+                rateItem.HourlyRate == model.HourlyRate &&
+                rateItem.BillingUnitMinutes == model.BillingUnitMinutes &&
+                rateItem.LostTicketFee == model.LostTicketFee &&
+                rateItem.DeletedAt == null);
 
         if (isDuplicate)
         {
@@ -121,9 +121,9 @@ public class ParkingRateService : IParkingRateService
     {
         // Find existing rate
         var rate = await _context.ParkingRates
-            .FirstOrDefaultAsync(x =>
-                x.ParkingRateId == model.ParkingRateId &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(rateItem =>
+                rateItem.ParkingRateId == model.ParkingRateId &&
+                rateItem.DeletedAt == null);
 
         if (rate == null)
         {
@@ -150,12 +150,12 @@ public class ParkingRateService : IParkingRateService
         // Check duplicate parking rate
         // Exclude the current rate
         bool isDuplicate = await _context.ParkingRates
-            .AnyAsync(x =>
-                x.HourlyRate == model.HourlyRate &&
-                x.BillingUnitMinutes == model.BillingUnitMinutes &&
-                x.LostTicketFee == model.LostTicketFee &&
-                x.ParkingRateId != model.ParkingRateId &&
-                x.DeletedAt == null);
+            .AnyAsync(rateItem =>
+                rateItem.HourlyRate == model.HourlyRate &&
+                rateItem.BillingUnitMinutes == model.BillingUnitMinutes &&
+                rateItem.LostTicketFee == model.LostTicketFee &&
+                rateItem.ParkingRateId != model.ParkingRateId &&
+                rateItem.DeletedAt == null);
 
         if (isDuplicate)
         {
@@ -179,9 +179,9 @@ public class ParkingRateService : IParkingRateService
     public async Task<string?> DeleteAsync(int id)
     {
         var rate = await _context.ParkingRates
-            .FirstOrDefaultAsync(x =>
-                x.ParkingRateId == id &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(rateItem =>
+                rateItem.ParkingRateId == id &&
+                rateItem.DeletedAt == null);
 
         if (rate == null)
         {
@@ -217,9 +217,9 @@ public class ParkingRateService : IParkingRateService
         int id, bool isActive)
     {
         var rate = await _context.ParkingRates
-            .FirstOrDefaultAsync(x =>
-                x.ParkingRateId == id &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(rateItem =>
+                rateItem.ParkingRateId == id &&
+                rateItem.DeletedAt == null);
 
         if (rate == null)
         {
@@ -237,9 +237,9 @@ public class ParkingRateService : IParkingRateService
         {
             bool hasActiveRate = await _context.ParkingRates
                 .IgnoreQueryFilters()
-                .AnyAsync(x =>
-                    x.IsActive &&
-                    x.ParkingRateId != id);
+                .AnyAsync(rateItem =>
+                    rateItem.IsActive &&
+                    rateItem.ParkingRateId != id);
 
             if (hasActiveRate)
             {
@@ -299,8 +299,6 @@ public class ParkingRateService : IParkingRateService
     {
         return await _context.ParkingSessions
             .IgnoreQueryFilters()
-            .AnyAsync(x => x.ParkingRateId == rateId);
+            .AnyAsync(sessionItem => sessionItem.ParkingRateId == rateId);
     }
 }
-
-*/

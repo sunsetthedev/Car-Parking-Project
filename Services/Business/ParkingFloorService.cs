@@ -1,5 +1,5 @@
-﻿/*
-
+// Note by Thiha: Descriptive lambda parameter names for readability.
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
@@ -21,36 +21,36 @@ public class ParkingFloorService : IParkingFloorService
     public async Task<List<ParkingFloorViewModel>> GetAllAsync()
     {
         return await _context.ParkingFloors
-            .Where(x => x.DeletedAt == null)
-            .Select(x => new ParkingFloorViewModel
+            .Where(floorItem => floorItem.DeletedAt == null)
+            .Select(floorItem => new ParkingFloorViewModel
             {
-                ParkingFloorId = x.ParkingFloorId,
-                FloorName = x.FloorName,
-                IsActive = x.IsActive,
+                ParkingFloorId = floorItem.ParkingFloorId,
+                FloorName = floorItem.FloorName,
+                IsActive = floorItem.IsActive,
 
                 // Total related zones
                 TotalZones = _context.ParkingZones
-                    .Count(z =>
-                        z.ParkingFloorId == x.ParkingFloorId &&
-                        z.DeletedAt == null),
+                    .Count(zoneItem =>
+                        zoneItem.ParkingFloorId == floorItem.ParkingFloorId &&
+                        zoneItem.DeletedAt == null),
 
                 // Total parking spots
                 TotalSpots = _context.ParkingSpots
-                    .Count(s =>
-                        s.ParkingZone.ParkingFloorId == x.ParkingFloorId &&
-                        s.ParkingZone.DeletedAt == null &&
-                        s.DeletedAt == null),
+                    .Count(spotItem =>
+                        spotItem.ParkingZone.ParkingFloorId == floorItem.ParkingFloorId &&
+                        spotItem.ParkingZone.DeletedAt == null &&
+                        spotItem.DeletedAt == null),
 
                 // Available parking spots
                 AvailableSpots = _context.ParkingSpots
-                    .Count(s =>
-                        s.ParkingZone.ParkingFloorId == x.ParkingFloorId &&
-                        x.IsActive &&
-                        s.ParkingZone.IsActive &&
-                        s.ParkingZone.DeletedAt == null &&
-                        s.DeletedAt == null &&
-                        s.SpotStatus == "Available" &&
-                        s.IsAvailableForUse)
+                    .Count(spotItem =>
+                        spotItem.ParkingZone.ParkingFloorId == floorItem.ParkingFloorId &&
+                        floorItem.IsActive &&
+                        spotItem.ParkingZone.IsActive &&
+                        spotItem.ParkingZone.DeletedAt == null &&
+                        spotItem.DeletedAt == null &&
+                        spotItem.SpotStatus == "Available" &&
+                        spotItem.IsAvailableForUse)
             })
             .ToListAsync();
     }
@@ -59,14 +59,14 @@ public class ParkingFloorService : IParkingFloorService
     public async Task<ParkingFloorViewModel?> GetByIdAsync(int id)
     {
         return await _context.ParkingFloors
-            .Where(x =>
-                x.ParkingFloorId == id &&
-                x.DeletedAt == null)
-            .Select(x => new ParkingFloorViewModel
+            .Where(floorItem =>
+                floorItem.ParkingFloorId == id &&
+                floorItem.DeletedAt == null)
+            .Select(floorItem => new ParkingFloorViewModel
             {
-                ParkingFloorId = x.ParkingFloorId,
-                FloorName = x.FloorName,
-                IsActive = x.IsActive
+                ParkingFloorId = floorItem.ParkingFloorId,
+                FloorName = floorItem.FloorName,
+                IsActive = floorItem.IsActive
             })
             .FirstOrDefaultAsync();
     }
@@ -75,16 +75,19 @@ public class ParkingFloorService : IParkingFloorService
     public async Task<string?> CreateAsync(
         ParkingFloorViewModel model)
     {
-        string floorName = model.FloorName.Trim();
 
-        if (string.IsNullOrWhiteSpace(floorName))
+       
+        // Note by Thiha: Validate the required name before trimming.
+        if (string.IsNullOrWhiteSpace(model.FloorName))
         {
             return "Floor name is required.";
         }
 
+        string floorName = model.FloorName.Trim();
+
         bool isDuplicate = await _context.ParkingFloors
             .IgnoreQueryFilters()
-            .AnyAsync(x => x.FloorName == floorName);
+            .AnyAsync(floorItem => floorItem.FloorName == floorName);
 
         if (isDuplicate)
         {
@@ -110,27 +113,28 @@ public class ParkingFloorService : IParkingFloorService
         ParkingFloorViewModel model)
     {
         var floor = await _context.ParkingFloors
-            .FirstOrDefaultAsync(x =>
-                x.ParkingFloorId == model.ParkingFloorId &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(floorItem =>
+                floorItem.ParkingFloorId == model.ParkingFloorId &&
+                floorItem.DeletedAt == null);
 
         if (floor == null)
         {
             return "Parking floor not found.";
         }
 
-        string floorName = model.FloorName.Trim();
-
-        if (string.IsNullOrWhiteSpace(floorName))
+        // Note by Thiha: Validate the required name before trimming.
+        if (string.IsNullOrWhiteSpace(model.FloorName))
         {
             return "Floor name is required.";
         }
 
+        string floorName = model.FloorName.Trim();
+
         bool isDuplicate = await _context.ParkingFloors
             .IgnoreQueryFilters()
-            .AnyAsync(x =>
-                x.FloorName == floorName &&
-                x.ParkingFloorId != model.ParkingFloorId);
+            .AnyAsync(floorItem =>
+                floorItem.FloorName == floorName &&
+                floorItem.ParkingFloorId != model.ParkingFloorId);
 
         if (isDuplicate)
         {
@@ -146,13 +150,13 @@ public class ParkingFloorService : IParkingFloorService
         return null;
     }
 
-    // 5. Change Status
+    // 5. Change Status ( index  )
     public async Task<string?> ChangeStatusAsync(int id)
     {
         var floor = await _context.ParkingFloors
-            .FirstOrDefaultAsync(x =>
-                x.ParkingFloorId == id &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(floorItem =>
+                floorItem.ParkingFloorId == id &&
+                floorItem.DeletedAt == null);
 
         if (floor == null)
         {
@@ -171,10 +175,10 @@ public class ParkingFloorService : IParkingFloorService
             }
 
             bool hasActiveZones = await _context.ParkingZones
-                .AnyAsync(x =>
-                    x.ParkingFloorId == id &&
-                    x.IsActive &&
-                    x.DeletedAt == null);
+                .AnyAsync(zoneItem =>
+                    zoneItem.ParkingFloorId == id &&
+                    zoneItem.IsActive &&
+                    zoneItem.DeletedAt == null);
 
             if (hasActiveZones)
             {
@@ -182,11 +186,11 @@ public class ParkingFloorService : IParkingFloorService
             }
 
             bool hasAvailableSpots = await _context.ParkingSpots
-                .AnyAsync(x =>
-                    x.ParkingZone.ParkingFloorId == id &&
-                    x.ParkingZone.DeletedAt == null &&
-                    x.DeletedAt == null &&
-                    x.IsAvailableForUse);
+                .AnyAsync(spotItem =>
+                    spotItem.ParkingZone.ParkingFloorId == id &&
+                    spotItem.ParkingZone.DeletedAt == null &&
+                    spotItem.DeletedAt == null &&
+                    spotItem.IsAvailableForUse);
 
             if (hasAvailableSpots)
             {
@@ -207,9 +211,9 @@ public class ParkingFloorService : IParkingFloorService
     public async Task<string?> DeleteAsync(int id)
     {
         var floor = await _context.ParkingFloors
-            .FirstOrDefaultAsync(x =>
-                x.ParkingFloorId == id &&
-                x.DeletedAt == null);
+            .FirstOrDefaultAsync(floorItem =>
+                floorItem.ParkingFloorId == id &&
+                floorItem.DeletedAt == null);
 
         if (floor == null)
         {
@@ -225,9 +229,9 @@ public class ParkingFloorService : IParkingFloorService
         }
 
         bool hasZones = await _context.ParkingZones
-            .AnyAsync(x =>
-                x.ParkingFloorId == id &&
-                x.DeletedAt == null);
+            .AnyAsync(zoneItem =>
+                zoneItem.ParkingFloorId == id &&
+                zoneItem.DeletedAt == null);
 
         if (hasZones)
         {
@@ -248,15 +252,13 @@ public class ParkingFloorService : IParkingFloorService
     {
         var spotIds = _context.ParkingSpots
             .IgnoreQueryFilters()
-            .Where(x =>
-                x.ParkingZone.ParkingFloorId == floorId)
-            .Select(x => x.ParkingSpotId);
+            .Where(spotItem =>
+                spotItem.ParkingZone.ParkingFloorId == floorId)
+            .Select(spotItem => spotItem.ParkingSpotId);
 
         return await _context.ParkingSessions
-            .AnyAsync(x =>
-                spotIds.Contains(x.ParkingSpotId) &&
-                x.SessionStatus == "Active");
+            .AnyAsync(sessionItem =>
+                spotIds.Contains(sessionItem.ParkingSpotId) &&
+                sessionItem.SessionStatus == "Active");
     }
 }
-
-*/

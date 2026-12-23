@@ -1,3 +1,4 @@
+@* Note by Thiha: Descriptive lambda parameter names for readability. *@
 @model List<SmartPark.ViewModels.ParkingSpotViewModel>
 
 @{
@@ -6,21 +7,21 @@
     int total = Model.Count;
 
     int available = Model.Count(
-        x => x.IsActuallyAvailable);
+        spotItem => spotItem.IsActuallyAvailable);
 
     int unavailable = total - available;
 
     int occupied = Model.Count(
-        x => x.DisplayStatus == "Occupied");
+        spotItem => spotItem.DisplayStatus == "Occupied");
 
     int reserved = Model.Count(
-        x => x.DisplayStatus == "Reserved");
+        spotItem => spotItem.DisplayStatus == "Reserved");
 
     int maintenance = Model.Count(
-        x => x.DisplayStatus == "Maintenance");
+        spotItem => spotItem.DisplayStatus == "Maintenance");
 
     int disabled = Model.Count(
-        x => x.DisplayStatus == "Disabled");
+        spotItem => spotItem.DisplayStatus == "Disabled");
 
     double availablePercent = total == 0
         ? 0
@@ -429,11 +430,11 @@
                 @foreach (var type in typeData)
                 {
                     int typeTotal = Model.Count(
-                        x => x.SpotType == type.Id);
+                        spotItem => spotItem.SpotType == type.Id);
 
                     int typeAvailable = Model.Count(
-                        x => x.SpotType == type.Id &&
-                             x.IsActuallyAvailable);
+                        spotItem => spotItem.SpotType == type.Id &&
+                             spotItem.IsActuallyAvailable);
 
                     double percent = typeTotal == 0
                         ? 0

@@ -1,89 +1,390 @@
-﻿@model List<SmartPark.ViewModels.MembershipViewModel>
+﻿@using SmartPark.ViewModels
+@model List<MembershipViewModel>
 
 @{
     ViewData["Title"] = "Membership History";
+
+    string plateNumber = Model.Count > 0
+        ? Model[0].PlateNumber
+        : "Membership History";
+
+    int totalRecords = Model.Count;
 }
 
-<h2>Membership History</h2>
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
 
-@if (Model.Count > 0)
-{
-    <h5>Vehicle: @Model.First().PlateNumber</h5>
-}
+<link rel="stylesheet"
+      href="~/css/membership-history.css"
+      asp-append-version="true" />
 
-<p>Total Membership Records: @Model.Count</p>
+<div class="m3-page mh-page">
 
-<a asp-action="Index" class="btn btn-secondary mb-3">
-    Back to Memberships
-</a>
+    <!-- Back Navigation -->
 
-<table class="table table-bordered table-hover">
+    <a asp-action="Index" class="mh-back">
 
-    <thead>
-        <tr>
-            <th>No.</th>
-            <th>Membership ID</th>
-            <th>Plan</th>
-            <th>Fee (MMK)</th>
-            <th>Start Date (UTC)</th>
-            <th>Expiry Date (UTC)</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7">
 
-    <tbody>
+            <path d="M19 12H5m7-7-7 7 7 7" />
 
-        @if (Model.Count == 0)
+        </svg>
+
+        Back to Memberships
+
+    </a>
+
+    <!-- History Container -->
+
+    <div class="mh-container">
+
+        <!-- Vehicle Profile -->
+
+        <div class="mh-header">
+
+            <div class="mh-vehicle-icon">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.6">
+
+                    <path d="m5 10 2-5h10l2 5" />
+
+                    <rect x="3" y="10"
+                          width="18" height="8"
+                          rx="2" />
+
+                    <path d="M5 18v2m14-2v2M7 14h2m6 0h2" />
+
+                </svg>
+
+            </div>
+
+            <div class="mh-header-info">
+
+                <h1>@plateNumber</h1>
+
+                <p>Vehicle Membership History</p>
+
+            </div>
+
+            <span class="mh-record-count">
+
+                @totalRecords
+                @(totalRecords == 1 ? "Record" : "Records")
+
+            </span>
+
+        </div>
+
+        <!-- History Heading -->
+
+        <div class="mh-section-heading">
+
+            <h2>Membership Timeline</h2>
+
+            <span>Newest first</span>
+
+        </div>
+
+        @if (Model.Count > 0)
         {
-            <tr>
-                <td colspan="8" class="text-center">
-                    No membership history found.
-                </td>
-            </tr>
+            <div class="mh-timeline">
+
+                @foreach (var item in Model)
+                {
+                    string statusClass =
+                        item.MembershipStatus switch
+                        {
+                            "Active" => "mh-active",
+
+                            "Pending" => "mh-pending",
+
+                            "Expired" => "mh-expired",
+
+                            "Suspended" => "mh-suspended",
+
+                            "Cancelled" => "mh-cancelled",
+
+                            _ => "mh-cancelled"
+                        };
+
+                    string membershipType =
+                        item.MembershipType switch
+                        {
+                            1 => "Normal",
+
+                            2 => "VIP",
+
+                            3 => "Owned",
+
+                            _ => "Unknown"
+                        };
+
+                    bool showDates =
+                        item.MembershipStatus != "Pending" &&
+                        item.MembershipStatus != "Cancelled";
+
+                    <div class="mh-timeline-item">
+
+                        <!-- Timeline Marker -->
+
+                        <div class="mh-marker @statusClass">
+
+                            @if (item.MembershipStatus == "Active")
+                            {
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2">
+
+                                    <path d="m5 12 4 4 10-10" />
+
+                                </svg>
+                            }
+                            else if (item.MembershipStatus == "Cancelled")
+                            {
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2">
+
+                                    <path d="m6 6 12 12M18 6 6 18" />
+
+                                </svg>
+                            }
+                            else if (item.MembershipStatus == "Suspended")
+                            {
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2">
+
+                                    <path d="M9 5v14M15 5v14" />
+
+                                </svg>
+                            }
+                            else
+                            {
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.7">
+
+                                    <circle cx="12" cy="12" r="9" />
+
+                                    <path d="M12 7v5l3 2" />
+
+                                </svg>
+                            }
+
+                        </div>
+
+                        <!-- Membership Record Card -->
+
+                        <div class="mh-card">
+
+                            <!-- Card Header -->
+
+                            <div class="mh-card-header">
+
+                                <div class="mh-plan-info">
+
+                                    <h3>@item.PlanName</h3>
+
+                                    <p>
+
+                                        M-@item.ParkingMembershipId.ToString("D4")
+                                        · @membershipType
+
+                                    </p>
+
+                                </div>
+
+                                <span class="mh-status @statusClass">
+
+                                    <span class="mh-status-dot"></span>
+
+                                    @item.MembershipStatus
+
+                                </span>
+
+                            </div>
+
+                            <!-- Membership Period -->
+
+                            <div class="mh-period">
+
+                                <svg viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.7">
+
+                                    <rect x="3" y="5"
+                                          width="18" height="16"
+                                          rx="3" />
+
+                                    <path d="M7 3v4m10-4v4M3 10h18" />
+
+                                </svg>
+
+                                @if (showDates)
+                                {
+                                    <span>
+
+                                        @item.StartDate.ToString("dd MMM yyyy")
+
+                                        –
+
+                                        @item.ExpiryDate.ToString("dd MMM yyyy")
+
+                                    </span>
+                                }
+                                else if (item.MembershipStatus == "Pending")
+                                {
+                                    <span>
+
+                                        Awaiting payment confirmation
+
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span>
+
+                                        Membership cancelled
+
+                                    </span>
+                                }
+
+                            </div>
+
+                            <!-- Card Footer -->
+
+                            <div class="mh-card-footer">
+
+                                <div class="mh-fee">
+
+                                    <span>Membership Fee</span>
+
+                                    <strong>
+
+                                        @item.AgreedFee.ToString("N2")
+
+                                        <small>MMK</small>
+
+                                    </strong>
+
+                                </div>
+
+                                <a asp-action="Details"
+                                   asp-route-id="@item.ParkingMembershipId"
+                                   class="mh-details-link">
+
+                                    View Details
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7">
+
+                                        <path d="m9 6 6 6-6 6" />
+
+                                    </svg>
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+
+            <div class="mh-end-note">
+
+                <span></span>
+
+                End of membership history
+
+                <span></span>
+
+            </div>
         }
         else
         {
-            int no = 1;
+            <!-- Empty State -->
 
-            foreach (var item in Model)
-            {
-                <tr>
-                    <td>@no</td>
+            <div class="mh-empty">
 
-                    <td>@item.ParkingMembershipId</td>
+                <div class="mh-empty-icon">
 
-                    <td>@item.PlanName</td>
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.5">
 
-                    <td>@item.AgreedFee.ToString("N2")</td>
+                        <path d="M3 12a9 9 0 1 0 3-7" />
 
-                    <td>
-                        @(item.MembershipStatus == "Pending"
-                            ? "-"
-                            : item.StartDate.ToString("dd MMM yyyy"))
-                    </td>
+                        <path d="M3 4v6h6M12 7v5l4 2" />
 
-                    <td>
-                        @(item.MembershipStatus == "Pending"
-                            ? "-"
-                            : item.ExpiryDate.ToString("dd MMM yyyy"))
-                    </td>
+                    </svg>
 
-                    <td>@item.MembershipStatus</td>
+                </div>
 
-                    <td>
-                        <a asp-action="Details"
-                           asp-route-id="@item.ParkingMembershipId"
-                           class="btn btn-info btn-sm">
-                            Details
-                        </a>
-                    </td>
-                </tr>
+                <h3>No membership history</h3>
 
-                no++;
-            }
+                <p>
+
+                    No membership records were found
+                    for this vehicle.
+
+                </p>
+
+                <a asp-action="Index"
+                   class="mh-empty-button">
+
+                    Back to Memberships
+
+                </a>
+
+            </div>
         }
 
-    </tbody>
+    </div>
 
-</table>
+    <!-- Information Note -->
+    @if (Model.Count > 0)
+    {
+        <div class="mh-info-note">
+
+            <svg viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.7">
+
+                <circle cx="12" cy="12" r="9" />
+
+                <path d="M12 11v5m0-9v1" />
+
+            </svg>
+
+            <span>
+
+                Membership fees represent agreed plan fees,
+                not confirmed payment amounts.
+                All membership dates are displayed in UTC.
+
+            </span>
+
+        </div>
+    }
+
+</div>

@@ -1,169 +1,440 @@
+@* Note by Thiha: Descriptive lambda parameter names for readability. *@
 @model List<SmartPark.ViewModels.MembershipPlanViewModel>
 
 @{
     ViewData["Title"] = "Membership Plans";
 
-    int no = 1;
-
-    int totalPlans = Model.Count;
-
-    int activePlans = Model.Count(x => x.IsActive);
-
-    int inactivePlans = Model.Count(x => !x.IsActive);
+    int total = Model.Count;
+    int active = Model.Count(planItem => planItem.IsActive);
+    int inactive = total - active;
 }
 
-<h2>Membership Plans</h2>
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">
-        @TempData["Success"]
+<link rel="stylesheet"
+      href="~/css/membership-plan-modal.css"
+      asp-append-version="true" />
+
+<div class="m3-page mp-page">
+
+    <div class="m3-breadcrumb">
+        Membership Management / Membership Plans
     </div>
-}
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">
-        @TempData["Error"]
-    </div>
-}
-
-<!-- Membership Plan Summary -->
-
-<div class="row mb-3">
-
-    <div class="col-md-4">
-        <div class="card p-3">
-            <h5>Total Plans</h5>
-            <h3>@totalPlans</h3>
+    <div class="mp-header">
+        <div>
+            <h1>Membership Plans</h1>
+            <p>Configure membership packages, pricing and parking benefits.</p>
         </div>
+
+        <button type="button"
+                class="m3-btn m3-btn-primary"
+                data-m3-open="createPlanDialog">
+            + Add Plan
+        </button>
     </div>
 
-    <div class="col-md-4">
-        <div class="card p-3">
-            <h5>Active Plans</h5>
-            <h3 class="text-success">
-                @activePlans
-            </h3>
+    @if (TempData["Success"] != null)
+    {
+        <div class="m3-alert m3-alert-success">
+            @TempData["Success"]
         </div>
-    </div>
+    }
 
-    <div class="col-md-4">
-        <div class="card p-3">
-            <h5>Inactive Plans</h5>
-            <h3 class="text-secondary">
-                @inactivePlans
-            </h3>
+    @if (TempData["Error"] != null)
+    {
+        <div class="m3-alert m3-alert-danger">
+            @TempData["Error"]
         </div>
+    }
+
+    <div class="mp-summary">
+
+        <div class="mp-stat">
+            <span>Total Plans</span>
+            <strong>@total</strong>
+        </div>
+
+        <div class="mp-stat">
+            <span>Active Plans</span>
+            <strong class="mp-green">@active</strong>
+        </div>
+
+        <div class="mp-stat">
+            <span>Inactive Plans</span>
+            <strong class="mp-muted">@inactive</strong>
+        </div>
+
     </div>
 
-</div>
+    <div class="mp-catalogue">
 
-<a asp-action="Create" class="btn btn-primary mb-3">
-    Add Membership Plan
-</a>
+        <div class="mp-catalogue-header">
+            <h3>Plan Catalogue</h3>
 
-<table class="table table-bordered">
+            <div class="mp-view-switch">
+                <button type="button"
+                        class="selected"
+                        data-mp-view="cards">
+                    Cards
+                </button>
 
-    <thead>
-        <tr>
-            <th>No.</th>
-            <th>Plan Name</th>
-            <th>Membership Type</th>
-            <th>Duration (Months)</th>
-            <th>Membership Fee (MMK)</th>
-            <th>Free Minutes</th>
-            <th>Discount (%)</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
+                <button type="button"
+                        data-mp-view="table">
+                    Table
+                </button>
+            </div>
+        </div>
 
-    <tbody>
+        <div class="mp-tabs">
+
+            <button type="button"
+                    class="selected"
+                    data-mp-type="all">
+                All Plans
+                <span>@total</span>
+            </button>
+
+            <button type="button"
+                    data-mp-type="1">
+                Normal
+                <span>@Model.Count(planItem => planItem.MembershipType == 1)</span>
+            </button>
+
+            <button type="button"
+                    data-mp-type="2">
+                VIP
+                <span>@Model.Count(planItem => planItem.MembershipType == 2)</span>
+            </button>
+
+            <button type="button"
+                    data-mp-type="3">
+                Owned
+                <span>@Model.Count(planItem => planItem.MembershipType == 3)</span>
+            </button>
+
+        </div>
+
+        <div class="mp-toolbar">
+
+            <input class="m3-input"
+                   data-mp-search
+                   placeholder="Search membership plans..." />
+
+            <select class="m3-select"
+                    data-mp-status-filter>
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+
+        </div>
+
+    </div>
+
+    <div class="mp-card-grid" data-mp-cards>
 
         @foreach (var item in Model)
         {
-            <tr>
+            <article class="mp-plan-card mp-type-@item.MembershipType"
+                     data-mp-item
+                     data-name="@item.PlanName"
+                     data-type="@item.MembershipType"
+                     data-status="@(item.IsActive ? "active" : "inactive")">
 
-                <td>@(no++)</td>
+                <div class="mp-plan-body">
 
-                <td>@item.PlanName</td>
+                    <div class="mp-plan-top">
 
-                <td>
-                    @switch (item.MembershipType)
-                    {
-                        case 1:
-                            <span>Normal</span>
-                            break;
-
-                        case 2:
-                            <span>VIP</span>
-                            break;
-
-                        case 3:
-                            <span>Owned</span>
-                            break;
-                    }
-                </td>
-
-                <td>@item.DurationMonths</td>
-
-                <td>
-                    @item.MembershipFee.ToString("N2")
-                </td>
-
-                <td>@item.FreeMinutes</td>
-
-                <td>
-                    @item.DiscountPercent.ToString("0.##")%
-                </td>
-
-                <td>
-                    @if (item.IsActive)
-                    {
-                        <span class="text-success">
-                            Active
+                        <span class="mp-type-label">
+                            @item.MembershipTypeName
                         </span>
-                    }
-                    else
+
+                        <button type="button"
+                                class="m3-status @(item.IsActive ? "m3-status-active" : "m3-status-inactive")"
+                                data-m3-open="statusPlan-@item.MembershipPlanId">
+                            ● @(item.IsActive ? "Active" : "Inactive")
+                        </button>
+
+                    </div>
+
+                    <h3>@item.PlanName</h3>
+
+                    <small class="mp-muted">
+                        MP-@item.MembershipPlanId.ToString("D3")
+                    </small>
+
+                    <div class="mp-price">
+                        @item.MembershipFee.ToString("N2")
+                        <small>MMK</small>
+                    </div>
+
+                    <p class="mp-muted">
+                        Per @item.DurationMonths month(s)
+                    </p>
+
+                    <div class="mp-benefits">
+
+                        <div>
+                            <span>Duration</span>
+                            <strong>@item.DurationMonths month(s)</strong>
+                        </div>
+
+                        <div>
+                            <span>Free minutes</span>
+                            <strong>@item.FreeMinutes min</strong>
+                        </div>
+
+                        <div>
+                            <span>Discount</span>
+                            <strong class="mp-green">
+                                @item.DiscountPercent.ToString("0.##")%
+                            </strong>
+                        </div>
+
+                    </div>
+
+                    @if (item.IsUsed)
                     {
-                        <span class="text-secondary">
-                            Inactive
-                        </span>
+                        <small class="mp-muted">
+                            Previously used plan
+                        </small>
                     }
-                </td>
 
-                <td>
+                </div>
 
-                    <a asp-action="Edit"
-                       asp-route-id="@item.MembershipPlanId"
-                       class="btn btn-warning btn-sm">
-                        Edit
-                    </a>
+                <div class="mp-plan-footer">
+
+                    <button type="button"
+                            class="m3-btn m3-btn-secondary"
+                            data-m3-open="editPlan-@item.MembershipPlanId">
+                        Edit Plan
+                    </button>
+
+                    <button type="button"
+                            class="m3-btn m3-btn-delete"
+                            disabled="@item.IsUsed"
+                            data-m3-open="deletePlan-@item.MembershipPlanId">
+                        Delete
+                    </button>
+
+                </div>
+
+            </article>
+        }
+
+    </div>
+
+    <div class="m3-card" data-mp-table hidden>
+
+        <div class="m3-table-wrapper">
+
+            <table class="m3-table">
+
+                <thead>
+                    <tr>
+                        <th>Plan Name</th>
+                        <th>Type</th>
+                        <th>Duration</th>
+                        <th>Fee (MMK)</th>
+                        <th>Free Minutes</th>
+                        <th>Discount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var item in Model)
+                    {
+                        <tr data-mp-item
+                            data-name="@item.PlanName"
+                            data-type="@item.MembershipType"
+                            data-status="@(item.IsActive ? "active" : "inactive")">
+
+                            <td>@item.PlanName</td>
+                            <td>@item.MembershipTypeName</td>
+                            <td>@item.DurationMonths mo.</td>
+                            <td>@item.MembershipFee.ToString("N2")</td>
+                            <td>@item.FreeMinutes</td>
+                            <td>@item.DiscountPercent.ToString("0.##")%</td>
+
+                            <td>
+                                <button type="button"
+                                        class="m3-status @(item.IsActive ? "m3-status-active" : "m3-status-inactive")"
+                                        data-m3-open="statusPlan-@item.MembershipPlanId">
+                                    ● @(item.IsActive ? "Active" : "Inactive")
+                                </button>
+                            </td>
+
+                            <td>
+                                <div class="m3-actions">
+
+                                    <button type="button"
+                                            class="m3-btn m3-btn-secondary m3-btn-sm"
+                                            data-m3-open="editPlan-@item.MembershipPlanId">
+                                        Edit
+                                    </button>
+
+                                    <button type="button"
+                                            class="m3-btn m3-btn-delete m3-btn-sm"
+                                            disabled="@item.IsUsed"
+                                            data-m3-open="deletePlan-@item.MembershipPlanId">
+                                        Delete
+                                    </button>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <div class="mp-empty" data-mp-empty hidden>
+        <h3>No membership plans found</h3>
+        <p>Try changing your filters.</p>
+    </div>
+
+    <p class="mp-muted" data-mp-count>
+        Showing @total membership plans
+    </p>
+
+    <partial name="_PlanModal"
+             model="@(new SmartPark.ViewModels.MembershipPlanViewModel())" />
+
+    @foreach (var item in Model)
+    {
+        <partial name="_PlanModal" model="item" />
+
+        <dialog class="m3-dialog mp-confirm"
+                id="statusPlan-@item.MembershipPlanId">
+
+            <div class="mp-confirm-header">
+                <h3>
+                    @(item.IsActive ? "Deactivate Plan?" : "Activate Plan?")
+                </h3>
+
+                <button type="button"
+                        class="mp-close"
+                        data-m3-close>×</button>
+            </div>
+
+            <div class="mp-confirm-body">
+
+                <div class="mp-record">
+                    <strong>@item.PlanName</strong>
+                    <small>@item.MembershipTypeName · @item.DurationMonths months</small>
+                </div>
+
+                <p>
+                    @(item.IsActive
+                        ? "This plan will no longer be available for new purchases or renewals."
+                        : "This plan will become available for new purchases, subject to purchase validations.")
+                </p>
+
+            </div>
+
+            <div class="mp-confirm-footer">
+
+                <button type="button"
+                        class="m3-btn m3-btn-secondary"
+                        data-m3-close>
+                    Cancel
+                </button>
+
+                <form asp-action="ChangeStatus"
+                      asp-route-id="@item.MembershipPlanId"
+                      method="post">
+
+                    <input type="hidden"
+                           name="isActive"
+                           value="@((!item.IsActive).ToString().ToLowerInvariant())" />
+
+                    <button type="submit"
+                            class="m3-btn m3-btn-primary">
+                        @(item.IsActive ? "Deactivate" : "Activate")
+                    </button>
+
+                </form>
+
+            </div>
+
+        </dialog>
+
+        @if (!item.IsUsed)
+        {
+            <dialog class="m3-dialog mp-confirm"
+                    id="deletePlan-@item.MembershipPlanId">
+
+                <div class="mp-confirm-header">
+                    <h3 class="mp-red">Confirm deletion</h3>
+
+                    <button type="button"
+                            class="mp-close"
+                            data-m3-close>×</button>
+                </div>
+
+                <div class="mp-confirm-body">
+
+                    <div class="mp-record">
+                        <strong>@item.PlanName</strong>
+
+                        <small>
+                            @item.MembershipTypeName ·
+                            @item.DurationMonths months ·
+                            @item.MembershipFee.ToString("N2") MMK
+                        </small>
+                    </div>
+
+                    <p>Delete this membership plan from the catalogue?</p>
+
+                    <small class="mp-muted">
+                        Only unused membership plans can be deleted.
+                    </small>
+
+                </div>
+
+                <div class="mp-confirm-footer">
+
+                    <button type="button"
+                            class="m3-btn m3-btn-secondary"
+                            data-m3-close>
+                        Cancel
+                    </button>
 
                     <form asp-action="Delete"
                           asp-route-id="@item.MembershipPlanId"
-                          method="post"
-                          class="d-inline">
+                          method="post">
 
                         <button type="submit"
-                                class="btn btn-danger btn-sm"
-                                onclick="return confirm('Are you sure?')">
-                            Delete
+                                class="m3-btn m3-btn-danger">
+                            Delete Plan
                         </button>
 
                     </form>
 
-                </td>
+                </div>
 
-            </tr>
+            </dialog>
         }
+    }
 
-    </tbody>
+</div>
 
-</table>
+@section Scripts {
+    <script src="~/js/member3.js"
+            asp-append-version="true"></script>
 
-@if (Model.Count == 0)
-{
-    <p>No membership plans found.</p>
+    <script src="~/js/membership-plan-modal.js"
+            asp-append-version="true"></script>
 }

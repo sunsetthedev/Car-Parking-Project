@@ -1,3 +1,4 @@
+@* Note by Thiha: Descriptive lambda parameter names for readability. *@
 @model List<SmartPark.ViewModels.ParkingZoneViewModel>
 
 @{
@@ -7,9 +8,9 @@
 
     int totalZones = Model.Count;
 
-    int activeZones = Model.Count(x => x.IsActive);
+    int activeZones = Model.Count(zoneItem => zoneItem.IsActive);
 
-    int inactiveZones = Model.Count(x => !x.IsActive);
+    int inactiveZones = Model.Count(zoneItem => !zoneItem.IsActive);
 }
 
 <link rel="stylesheet"

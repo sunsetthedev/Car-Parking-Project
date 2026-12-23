@@ -1,0 +1,564 @@
+﻿/* ========================================
+   MEMBERSHIP HISTORY
+   SOFT TIMELINE DESIGN
+   ======================================== */
+
+.mh-page {
+    --mh-primary: #5478c9;
+    --mh-text: #334155;
+    --mh-muted: #64748b;
+    --mh-border: #e8ecf3;
+    --mh-background: #f7f8fc;
+    color: var(--mh-text);
+}
+
+    .mh-page * {
+        box-sizing: border-box;
+    }
+
+    /* ========================================
+   BACK NAVIGATION
+   ======================================== */
+
+    .mh-page .mh-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 20px;
+        color: var(--mh-muted);
+        font-size: 13px;
+        text-decoration: none;
+    }
+
+        .mh-page .mh-back svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .mh-page .mh-back:hover {
+            color: var(--mh-primary);
+        }
+
+    /* ========================================
+   MAIN CONTAINER
+   ======================================== */
+
+    .mh-page .mh-container {
+        width: 100%;
+        max-width: 620px;
+        margin: 0 auto;
+        padding: 24px;
+        border: 1px solid var(--mh-border);
+        border-radius: 16px;
+        background: white;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.03);
+    }
+
+    /* ========================================
+   VEHICLE PROFILE
+   ======================================== */
+
+    .mh-page .mh-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding-bottom: 22px;
+        border-bottom: 1px solid var(--mh-border);
+    }
+
+    .mh-page .mh-vehicle-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 13px;
+        background: #eaf0ff;
+        color: #5478c9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+        .mh-page .mh-vehicle-icon svg {
+            width: 29px;
+            height: 29px;
+        }
+
+    .mh-page .mh-header-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+        .mh-page .mh-header-info h1 {
+            margin: 0;
+            font-size: 23px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+        }
+
+        .mh-page .mh-header-info p {
+            margin: 6px 0 0;
+            font-size: 12px;
+            color: var(--mh-muted);
+        }
+
+    .mh-page .mh-record-count {
+        padding: 7px 11px;
+        border-radius: 20px;
+        background: #eaf0ff;
+        color: #5478c9;
+        font-size: 11px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    /* ========================================
+   SECTION HEADING
+   ======================================== */
+
+    .mh-page .mh-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 23px 0 20px;
+    }
+
+        .mh-page .mh-section-heading h2 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .mh-page .mh-section-heading span {
+            color: var(--mh-muted);
+            font-size: 11px;
+        }
+
+    /* ========================================
+   TIMELINE
+   ======================================== */
+
+    .mh-page .mh-timeline {
+        position: relative;
+    }
+
+        /* Vertical Timeline Line */
+
+        .mh-page .mh-timeline::before {
+            content: "";
+            position: absolute;
+            top: 16px;
+            bottom: 16px;
+            left: 16px;
+            width: 2px;
+            background: #e8ecf3;
+        }
+
+    .mh-page .mh-timeline-item {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        padding-bottom: 20px;
+    }
+
+        .mh-page .mh-timeline-item:last-child {
+            padding-bottom: 0;
+        }
+
+    /* Timeline Marker */
+
+    .mh-page .mh-marker {
+        position: relative;
+        z-index: 1;
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 3px solid white;
+        flex-shrink: 0;
+    }
+
+        .mh-page .mh-marker svg {
+            width: 17px;
+            height: 17px;
+        }
+
+    /* ========================================
+   MEMBERSHIP RECORD CARD
+   ======================================== */
+
+    .mh-page .mh-card {
+        flex: 1;
+        min-width: 0;
+        padding: 17px;
+        background: white;
+        border: 1px solid var(--mh-border);
+        border-radius: 12px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+        .mh-page .mh-card:hover {
+            border-color: #cbd8f1;
+            box-shadow: 0 3px 12px rgba(84, 120, 201, 0.05);
+        }
+
+    /* Card Header */
+
+    .mh-page .mh-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .mh-page .mh-plan-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+        .mh-page .mh-plan-info h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .mh-page .mh-plan-info p {
+            margin: 6px 0 0;
+            color: var(--mh-muted);
+            font-size: 11px;
+        }
+
+    /* ========================================
+   MEMBERSHIP STATUS
+   ======================================== */
+
+    .mh-page .mh-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .mh-page .mh-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .mh-page .mh-active {
+        background: #e7f5ed;
+        color: #39896a;
+    }
+
+    .mh-page .mh-pending {
+        background: #fff4df;
+        color: #a47a32;
+    }
+
+    .mh-page .mh-expired {
+        background: #fcebec;
+        color: #b94f60;
+    }
+
+    .mh-page .mh-suspended {
+        background: #f0ebfa;
+        color: #8b72b4;
+    }
+
+    .mh-page .mh-cancelled {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    /* ========================================
+   MEMBERSHIP PERIOD
+   ======================================== */
+
+    .mh-page .mh-period {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 17px 0;
+        color: var(--mh-muted);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+        .mh-page .mh-period svg {
+            width: 16px;
+            height: 16px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+    /* ========================================
+   CARD FOOTER
+   ======================================== */
+
+    .mh-page .mh-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 14px;
+        border-top: 1px solid var(--mh-border);
+    }
+
+    .mh-page .mh-fee {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+        .mh-page .mh-fee > span {
+            color: var(--mh-muted);
+            font-size: 11px;
+        }
+
+        .mh-page .mh-fee strong {
+            font-size: 16px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+        }
+
+        .mh-page .mh-fee small {
+            font-size: 10px;
+            color: var(--mh-muted);
+            font-weight: 500;
+        }
+
+    /* View Details Link */
+
+    .mh-page .mh-details-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 8px 11px;
+        border: 1px solid #dbe5fc;
+        border-radius: 7px;
+        background: #f8faff;
+        color: var(--mh-primary);
+        font-size: 11px;
+        font-weight: 500;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background 0.2s;
+    }
+
+        .mh-page .mh-details-link svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .mh-page .mh-details-link:hover {
+            background: #eaf0ff;
+        }
+
+    /* ========================================
+   END OF TIMELINE
+   ======================================== */
+
+    .mh-page .mh-end-note {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 24px;
+        color: #94a3b8;
+        font-size: 10px;
+    }
+
+        .mh-page .mh-end-note span {
+            width: 28px;
+            height: 1px;
+            background: var(--mh-border);
+        }
+
+    /* ========================================
+   INFORMATION NOTE
+   ======================================== */
+
+    .mh-page .mh-info-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        width: 100%;
+        max-width: 620px;
+        margin: 16px auto 0;
+        padding: 12px 14px;
+        background: #f7f8fc;
+        border: 1px solid var(--mh-border);
+        border-radius: 9px;
+        color: var(--mh-muted);
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+        .mh-page .mh-info-note svg {
+            width: 17px;
+            height: 17px;
+            color: var(--mh-primary);
+            flex-shrink: 0;
+        }
+
+    /* ========================================
+   EMPTY STATE
+   ======================================== */
+
+    .mh-page .mh-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 35px 15px;
+        text-align: center;
+    }
+
+    .mh-page .mh-empty-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 64px;
+        height: 64px;
+        margin-bottom: 17px;
+        border-radius: 17px;
+        background: #eaf0ff;
+        color: #5478c9;
+    }
+
+        .mh-page .mh-empty-icon svg {
+            width: 32px;
+            height: 32px;
+        }
+
+    .mh-page .mh-empty h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .mh-page .mh-empty p {
+        margin: 0;
+        color: var(--mh-muted);
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .mh-page .mh-empty-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 20px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        background: var(--mh-primary);
+        color: white;
+        font-size: 12px;
+        text-decoration: none;
+    }
+
+        .mh-page .mh-empty-button:hover {
+            background: #4267b7;
+        }
+
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 480px) {
+
+    .mh-page .mh-container {
+        padding: 16px;
+    }
+
+    .mh-page .mh-header {
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .mh-page .mh-vehicle-icon {
+        width: 44px;
+        height: 44px;
+    }
+
+        .mh-page .mh-vehicle-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+    .mh-page .mh-header-info h1 {
+        font-size: 19px;
+    }
+
+    .mh-page .mh-header-info p {
+        font-size: 11px;
+    }
+
+    .mh-page .mh-record-count {
+        font-size: 10px;
+    }
+
+    .mh-page .mh-timeline::before {
+        left: 13px;
+    }
+
+    .mh-page .mh-timeline-item {
+        gap: 8px;
+        padding-bottom: 15px;
+    }
+
+    .mh-page .mh-marker {
+        width: 28px;
+        height: 28px;
+    }
+
+        .mh-page .mh-marker svg {
+            width: 14px;
+            height: 14px;
+        }
+
+    .mh-page .mh-card {
+        padding: 12px;
+    }
+
+    .mh-page .mh-plan-info h3 {
+        font-size: 13px;
+    }
+
+    .mh-page .mh-card-header {
+        flex-wrap: wrap;
+    }
+
+    .mh-page .mh-status {
+        padding: 5px 8px;
+        font-size: 10px;
+    }
+
+    .mh-page .mh-period {
+        font-size: 11px;
+        margin: 14px 0;
+    }
+
+    .mh-page .mh-card-footer {
+        flex-wrap: wrap;
+    }
+
+    .mh-page .mh-fee strong {
+        font-size: 14px;
+    }
+
+    .mh-page .mh-details-link {
+        font-size: 10px;
+        padding: 7px 9px;
+    }
+}

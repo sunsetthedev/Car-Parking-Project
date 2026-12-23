@@ -1,0 +1,257 @@
+﻿@model SmartPark.ViewModels.MembershipPlanViewModel
+@using System.Globalization
+
+@{
+    bool isEdit = Model.MembershipPlanId > 0;
+    bool isLocked = isEdit && Model.IsUsed;
+
+    string action = isEdit ? "Edit" : "Create";
+
+    string dialogId = isEdit
+        ? $"editPlan-{Model.MembershipPlanId}"
+        : "createPlanDialog";
+}
+
+<dialog id="@dialogId"
+        class="m3-dialog mp-form-dialog">
+
+    <div class="mp-modal-header">
+
+        <div>
+            <h2>@(isEdit ? "Edit your plan" : "Create a plan")</h2>
+            <p>Membership configuration</p>
+        </div>
+
+        <button type="button"
+                class="mp-close"
+                data-m3-close>
+            ×
+        </button>
+
+    </div>
+
+    <form asp-action="@action"
+          asp-route-id="@(isEdit ? Model.MembershipPlanId : (int?)null)"
+          method="post"
+          data-mp-form>
+
+        <input type="hidden"
+               name="MembershipPlanId"
+               value="@Model.MembershipPlanId" />
+
+        <input type="hidden"
+               name="MembershipType"
+               value="@Model.MembershipType"
+               data-mp-type-value />
+
+        <input type="hidden"
+               name="DurationMonths"
+               value="@Model.DurationMonths"
+               data-mp-duration-value />
+
+        <div class="mp-modal-body">
+
+            <div class="mp-form-error"
+                 data-mp-error
+                 role="alert"
+                 hidden></div>
+
+            @if (isLocked)
+            {
+                <div class="mp-protection">
+                    This plan has already been used.
+                    Membership type and duration cannot be changed.
+                </div>
+            }
+
+            <label class="m3-label">Membership Type</label>
+
+            <div class="mp-type-picker">
+
+                <button type="button"
+                        class="mp-type-option mp-normal @(Model.MembershipType == 1 ? "selected" : "")"
+                        data-mp-pick-type="1"
+                        disabled="@isLocked">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7">
+                        <path d="M5 17h14M3 17v-5l2-5h14l2 5v5M3 12h18M5 17v3M19 17v3" />
+                        <path d="M7 14h2M15 14h2" />
+                    </svg>
+
+                    Normal
+                </button>
+
+                <button type="button"
+                        class="mp-type-option mp-vip @(Model.MembershipType == 2 ? "selected" : "")"
+                        data-mp-pick-type="2"
+                        disabled="@isLocked">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7">
+                        <path d="M3 7l5 5 4-8 4 8 5-5-2 12H5z" />
+                    </svg>
+
+                    VIP
+                </button>
+
+                <button type="button"
+                        class="mp-type-option mp-owned @(Model.MembershipType == 3 ? "selected" : "")"
+                        data-mp-pick-type="3"
+                        disabled="@isLocked">
+
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.7">
+                        <circle cx="8" cy="8" r="5" />
+                        <path d="M12 12l9 9M16 16l3-3M19 19l3-3" />
+                    </svg>
+
+                    Owned
+                </button>
+
+            </div>
+
+            <div class="mp-field">
+
+                <label class="m3-label">Plan Name</label>
+
+                <input name="PlanName"
+                       class="m3-input"
+                       value="@Model.PlanName"
+                       placeholder="e.g. Normal Monthly"
+                       maxlength="100"
+                       required />
+
+            </div>
+
+            <div class="mp-field">
+
+                <label class="m3-label">Duration</label>
+
+                <div class="mp-duration-picker">
+
+                    @foreach (int month in new[] { 1, 3, 6, 12 })
+                    {
+                        <button type="button"
+                                class="@(Model.DurationMonths == month ? "selected" : "")"
+                                data-mp-pick-duration="@month"
+                                disabled="@isLocked">
+                            @month mo.
+                        </button>
+                    }
+
+                </div>
+
+            </div>
+
+            <div class="mp-field">
+
+                <label class="m3-label">
+                    Membership Fee (MMK)
+                </label>
+
+                <input type="number"
+                       name="MembershipFee"
+                       class="m3-input"
+                       value="@Model.MembershipFee.ToString(CultureInfo.InvariantCulture)"
+                       min="0"
+                       max="9999999999999999.99"
+                       step="0.01"
+                       required />
+
+            </div>
+
+            <div class="mp-form-grid">
+
+                <div class="mp-field">
+
+                    <label class="m3-label">
+                        Free Minutes
+                    </label>
+
+                    <input type="number"
+                           name="FreeMinutes"
+                           class="m3-input"
+                           value="@Model.FreeMinutes"
+                           min="0"
+                           max="2147483647"
+                           step="1"
+                           required />
+
+                </div>
+
+                <div class="mp-field">
+
+                    <label class="m3-label">
+                        Discount (%)
+                    </label>
+
+                    <input type="number"
+                           name="DiscountPercent"
+                           class="m3-input"
+                           value="@Model.DiscountPercent.ToString(CultureInfo.InvariantCulture)"
+                           min="0"
+                           max="100"
+                           step="0.01"
+                           required />
+
+                </div>
+
+            </div>
+
+            <div class="mp-status-panel">
+
+                <span>Plan Status</span>
+
+                @if (isEdit)
+                {
+                    <span class="@(Model.IsActive ? "mp-green" : "mp-muted")">
+                        ● @(Model.IsActive ? "Active" : "Inactive")
+                    </span>
+                }
+                else
+                {
+                    <label class="mp-toggle">
+                        <input type="checkbox"
+                               name="IsActive"
+                               value="true"
+                               checked="@Model.IsActive" />
+
+                        <span>Active</span>
+                    </label>
+
+                    <input type="hidden"
+                           name="IsActive"
+                           value="false" />
+                }
+
+            </div>
+
+        </div>
+
+        <div class="mp-modal-footer">
+
+            <button type="button"
+                    class="mp-cancel"
+                    data-m3-close>
+                Cancel
+            </button>
+
+            <button type="submit"
+                    class="mp-save">
+
+                @(isEdit ? "Save Changes" : "Create Plan")
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>

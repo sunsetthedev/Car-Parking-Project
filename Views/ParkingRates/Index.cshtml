@@ -1,9 +1,10 @@
+@* Note by Thiha: Descriptive lambda parameter names for readability. *@
 @model List<SmartPark.ViewModels.ParkingRateViewModel>
 
 @{
     ViewData["Title"] = "Parking Rates";
 
-    var activeRate = Model.FirstOrDefault(x => x.IsActive);
+    var activeRate = Model.FirstOrDefault(rateItem => rateItem.IsActive);
 
     int no = 1;
 }

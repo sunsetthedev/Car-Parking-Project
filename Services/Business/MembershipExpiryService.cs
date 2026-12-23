@@ -1,4 +1,4 @@
-﻿/*
+// Note by Thiha: Descriptive lambda parameter names for readability.
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
@@ -21,10 +21,10 @@ public class MembershipExpiryService
 
         // Find expired memberships
         var memberships = await _context.Set<Membership>()
-            .Where(x =>
-                (x.MembershipStatus == "Active" ||
-                 x.MembershipStatus == "Suspended") &&
-                x.ExpiryDate <= now)
+            .Where(membershipItem =>
+                (membershipItem.MembershipStatus == "Active" ||
+                 membershipItem.MembershipStatus == "Suspended") &&
+                membershipItem.ExpiryDate <= now)
             .ToListAsync();
 
         // Update membership status
@@ -43,4 +43,3 @@ public class MembershipExpiryService
         return memberships.Count;
     }
 }
-*/

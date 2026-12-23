@@ -1,3 +1,4 @@
+// Note by Thiha: Descriptive lambda parameter names for readability.
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -288,10 +289,10 @@ public class ParkingSlotsController : Controller
     private string GetValidationMessage()
     {
         var errors = ModelState.Values
-            .SelectMany(x => x.Errors)
-            .Select(x => string.IsNullOrWhiteSpace(x.ErrorMessage)
+            .SelectMany(modelStateItem => modelStateItem.Errors)
+            .Select(validationErrorItem => string.IsNullOrWhiteSpace(validationErrorItem.ErrorMessage)
                 ? "Invalid submitted value."
-                : x.ErrorMessage)
+                : validationErrorItem.ErrorMessage)
             .ToList();
 
         return errors.Count > 0

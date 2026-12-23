@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿// Note by Thiha: Descriptive lambda parameter names for readability.
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartPark.Services.Business;
 using SmartPark.ViewModels;
@@ -23,10 +24,10 @@ public class ParkingFloorsController : Controller
         var floors = await _service.GetAllAsync();
 
         ViewBag.AvailableSpots =
-            floors.Sum(x => x.AvailableSpots);
+            floors.Sum(floorItem => floorItem.AvailableSpots);
 
         ViewBag.NotAvailableSpots =
-            floors.Sum(x => x.NotAvailableSpots);
+            floors.Sum(floorItem => floorItem.NotAvailableSpots);
 
         return View(floors);
     }
@@ -197,7 +198,7 @@ public class ParkingFloorsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // 8. Check AJAX Request  ( modal popup for UI|Ux)
+    // 8. Check AJAX Request
     private bool IsAjaxRequest()
     {
         return Request.Headers["X-Requested-With"]
@@ -208,11 +209,11 @@ public class ParkingFloorsController : Controller
     private string GetValidationMessage()
     {
         var errors = ModelState.Values
-            .SelectMany(x => x.Errors)
-            .Select(x =>
-                string.IsNullOrWhiteSpace(x.ErrorMessage)
+            .SelectMany(modelStateItem => modelStateItem.Errors)
+            .Select(validationErrorItem =>
+                string.IsNullOrWhiteSpace(validationErrorItem.ErrorMessage)
                     ? "Invalid input."
-                    : x.ErrorMessage);
+                    : validationErrorItem.ErrorMessage);
 
         return string.Join(" ", errors);
     }

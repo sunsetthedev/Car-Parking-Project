@@ -1,12 +1,10 @@
+
+
+// Lesson 6 - Membership Plan Management
 using System.ComponentModel.DataAnnotations;
 
 namespace SmartPark.ViewModels;
 
-public class MembershipViewModels
-{
-}
-
-// Lesson 6 - Membership Plan Management
 public class MembershipPlanViewModel
 {
     public int MembershipPlanId { get; set; }
@@ -15,29 +13,33 @@ public class MembershipPlanViewModel
     [StringLength(100)]
     public string PlanName { get; set; } = string.Empty;
 
-    [Range(1, 3,
-        ErrorMessage = "Please select a valid membership type.")]
+    [Range(1, 3)]
     public int MembershipType { get; set; } = 1;
 
-    [Range(1, 12,
-        ErrorMessage = "Please select a valid duration.")]
+    [Range(1, 12)]
     public int DurationMonths { get; set; } = 1;
 
-    [Range(typeof(decimal), "0", "9999999999999999.99",
-        ErrorMessage = "Please enter a valid membership fee.")]
+    [Range(typeof(decimal), "0.01", "9999999999999999.99",
+        ErrorMessage = "Please enter a valid membership fee greater than zero.")]
     public decimal MembershipFee { get; set; }
-
-    [Range(0, int.MaxValue,
-        ErrorMessage = "Free minutes cannot be negative.")]
+    [Range(0, int.MaxValue)]
     public int FreeMinutes { get; set; }
 
-    [Range(typeof(decimal), "0", "100",
-        ErrorMessage = "Discount must be between 0 and 100.")]
+    [Range(typeof(decimal), "0", "100")]
     public decimal DiscountPercent { get; set; }
 
     public bool IsActive { get; set; } = true;
-}
 
+    public bool IsUsed { get; set; }
+
+    public string MembershipTypeName => MembershipType switch
+    {
+        1 => "Normal",
+        2 => "VIP",
+        3 => "Owned",
+        _ => "Unknown"
+    };
+}
 // Lesson 7 - Membership Index
 public class MembershipViewModel
 {

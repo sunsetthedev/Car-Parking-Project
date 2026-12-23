@@ -1,137 +1,586 @@
-﻿@model List<SmartPark.ViewModels.ReservedSpotViewModel>
+﻿@* Note by Thiha: Descriptive lambda parameter names for readability. *@
+@using SmartPark.ViewModels
+@model List<ReservedSpotViewModel>
 
 @{
     ViewData["Title"] = "Reserved Parking Spots";
+
+    int totalSpots = Model
+        .Select(spotItem => spotItem.ParkingSpotId)
+        .Distinct()
+        .Count();
+
+    int assignedSpots = Model
+        .Where(spotItem => spotItem.IsAssigned)
+        .Select(spotItem => spotItem.ParkingSpotId)
+        .Distinct()
+        .Count();
+
+    int unassignedSpots = totalSpots - assignedSpots;
 }
 
-<h2>Reserved Parking Spot Management</h2>
+<link rel="stylesheet"
+      href="~/css/member3.css"
+      asp-append-version="true" />
 
-<!-- Summary -->
-<div class="row mb-3">
+<link rel="stylesheet"
+      href="~/css/membership-reserved.css"
+      asp-append-version="true" />
 
-    <div class="col-md-4">
-        <div class="card p-3">
-            <h5>Total Owned Spots</h5>
-            <h3>@ViewBag.TotalSpots</h3>
-        </div>
+<div class="m3-page mr-page">
+
+    <!-- Page Header -->
+
+    <div class="mr-breadcrumb">
+
+        <a asp-action="Index">Memberships</a>
+
+        <span>/</span>
+
+        <span>Reserved Spots</span>
+
     </div>
 
-    <div class="col-md-4">
-        <div class="card p-3">
-            <h5>Assigned Spots</h5>
-            <h3>@ViewBag.AssignedSpots</h3>
-        </div>
+    <div class="mr-header">
+
+        <h1>Reserved Parking Spots</h1>
+
+        <p>Monitor owned parking spot assignments.</p>
+
     </div>
 
-    <div class="col-md-4">
-        <div class="card p-3">
-            <h5>Unassigned Spots</h5>
-            <h3>@ViewBag.UnassignedSpots</h3>
-        </div>
+    <!-- Summary Cards -->
+
+    <div class="mr-summary-grid">
+
+        <!-- Total Owned Spots -->
+
+        <button type="button"
+                class="mr-summary-card mr-selected"
+                data-mr-quick="all"
+                aria-pressed="true">
+
+            <div class="mr-summary-icon mr-blue">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+
+                    <rect x="3" y="3"
+                          width="18" height="18"
+                          rx="4" />
+
+                    <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+
+                </svg>
+
+            </div>
+
+            <div class="mr-summary-content">
+
+                <strong>@totalSpots</strong>
+
+                <span>Total Owned</span>
+
+            </div>
+
+        </button>
+
+        <!-- Assigned Spots -->
+
+        <button type="button"
+                class="mr-summary-card"
+                data-mr-quick="assigned"
+                aria-pressed="false">
+
+            <div class="mr-summary-icon mr-gold">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+
+                    <circle cx="8" cy="8" r="5" />
+
+                    <path d="m12 12 9 9m-5-5 3-3" />
+
+                </svg>
+
+            </div>
+
+            <div class="mr-summary-content">
+
+                <strong>@assignedSpots</strong>
+
+                <span>Assigned</span>
+
+            </div>
+
+        </button>
+
+        <!-- Unassigned Spots -->
+
+        <button type="button"
+                class="mr-summary-card"
+                data-mr-quick="unassigned"
+                aria-pressed="false">
+
+            <div class="mr-summary-icon mr-green">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="m8 12 3 3 5-6" />
+
+                </svg>
+
+            </div>
+
+            <div class="mr-summary-content">
+
+                <strong>@unassignedSpots</strong>
+
+                <span>Unassigned</span>
+
+            </div>
+
+        </button>
+
     </div>
 
-</div>
+    <!-- Main Workspace -->
 
-<a asp-action="Index" class="btn btn-secondary mb-3">
-    Back to Memberships
-</a>
+    <div class="mr-workspace">
 
-<!-- Reserved Parking Spot List -->
-<div class="table-responsive">
+        <!-- Membership Navigation -->
 
-    <table class="table table-bordered table-hover">
+        <div class="mr-tabs">
 
-        <thead>
-            <tr>
-                <th>No.</th>
-                <th>Spot Number</th>
-                <th>Floor</th>
-                <th>Zone</th>
-                <th>Vehicle</th>
-                <th>Assignment</th>
-                <th>Membership Status</th>
-                <th>Expiry Date (UTC)</th>
-                <th>Spot Status</th>
-                <th>Enabled</th>
-            </tr>
-        </thead>
+            <a asp-action="Index"
+               class="mr-tab">
 
-        <tbody>
+                All Members
 
-            @if (Model.Count == 0)
-            {
-                <tr>
-                    <td colspan="10" class="text-center">
-                        No owned parking spots found.
-                    </td>
-                </tr>
-            }
-            else
-            {
-                int no = 1;
+            </a>
 
-                foreach (var item in Model)
-                {
+            <a asp-action="ReservedSpots"
+               class="mr-tab mr-tab-active"
+               aria-current="page">
+
+                Reserved Spots
+
+            </a>
+
+            <a asp-action="Expiring"
+               class="mr-tab">
+
+                Expiring
+
+            </a>
+
+        </div>
+
+        <!-- Table Header -->
+
+        <div class="mr-table-heading">
+
+            <h2>Owned Spot Assignments</h2>
+
+            <span data-mr-result-count>
+                @totalSpots spots
+            </span>
+
+        </div>
+
+        <!-- Search and Filter -->
+
+        <div class="mr-toolbar">
+
+            <div class="mr-search">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+
+                    <circle cx="10" cy="10" r="6" />
+
+                    <path d="m15 15 5 5" />
+
+                </svg>
+
+                <input type="search"
+                       data-mr-search
+                       placeholder="Search spot or vehicle..."
+                       aria-label="Search reserved parking spots" />
+
+            </div>
+
+            <select data-mr-filter
+                    class="mr-select"
+                    aria-label="Filter spot assignments">
+
+                <option value="all">
+                    All Spots
+                </option>
+
+                <option value="assigned">
+                    Assigned
+                </option>
+
+                <option value="unassigned">
+                    Unassigned
+                </option>
+
+            </select>
+
+            <button type="button"
+                    class="mr-reset"
+                    data-mr-reset
+                    title="Reset filters"
+                    aria-label="Reset filters">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7">
+
+                    <path d="M20 7v5h-5M4 17v-5h5" />
+
+                    <path d="M5 9a8 8 0 0 1 13-4l2 2M4 17l2 2a8 8 0 0 0 13-4" />
+
+                </svg>
+
+            </button>
+
+        </div>
+
+        <!-- Reserved Spots Table -->
+
+        <div class="mr-table-wrapper">
+
+            <table class="mr-table">
+
+                <thead>
+
                     <tr>
-                        <td>@no</td>
 
-                        <td>@item.SpotNumber</td>
+                        <th>Spot</th>
 
-                        <td>@item.FloorName</td>
+                        <th>Location</th>
 
-                        <td>@item.ZoneName</td>
+                        <th>Vehicle</th>
 
-                        <td>@(item.PlateNumber ?? "-")</td>
+                        <th>Membership</th>
 
-                        <td>
-                            @if (item.IsAssigned)
-                            {
-                                <span class="badge bg-primary">
-                                    Assigned
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">
-                                    Unassigned
-                                </span>
-                            }
-                        </td>
+                        <th>Expiry Date (UTC)</th>
 
-                        <td>@(item.MembershipStatus ?? "-")</td>
-
-                        <td>
-                            @if (item.ExpiryDate.HasValue &&
-                                 item.MembershipStatus != "Pending")
-                            {
-                                @item.ExpiryDate.Value.ToString("dd MMM yyyy")
-                            }
-                            else
-                            {
-                                <span>-</span>
-                            }
-                        </td>
-
-                        <td>@item.SpotStatus</td>
-
-                        <td>
-                            @if (item.IsAvailableForUse)
-                            {
-                                <span>Yes</span>
-                            }
-                            else
-                            {
-                                <span>No</span>
-                            }
-                        </td>
                     </tr>
 
-                    no++;
-                }
-            }
+                </thead>
 
-        </tbody>
+                <tbody>
 
-    </table>
+                    @foreach (var item in Model)
+                    {
+                        string assignment =
+                            item.IsAssigned
+                                ? "assigned"
+                                : "unassigned";
+
+                        string membershipStatus =
+                            item.IsAssigned
+                                ? item.MembershipStatus ?? "Unknown"
+                                : "Unassigned";
+
+                        string statusClass =
+                            membershipStatus switch
+                            {
+                                "Active" => "mr-status-active",
+
+                                "Pending" => "mr-status-pending",
+
+                                "Suspended" => "mr-status-suspended",
+
+                                _ => "mr-status-unassigned"
+                            };
+
+                        string expiryDate =
+                            item.IsAssigned &&
+                            item.MembershipStatus != "Pending" &&
+                            item.ExpiryDate.HasValue
+
+                            ? item.ExpiryDate.Value
+                                .ToString("dd MMM yyyy")
+
+                            : "—";
+
+                        string searchText =
+                            $"{item.SpotNumber} " +
+                            $"{item.FloorName} " +
+                            $"{item.ZoneName} " +
+                            $"{item.PlateNumber} " +
+                            $"{membershipStatus}";
+
+                        <tr data-mr-row
+                            data-mr-spot-id="@item.ParkingSpotId"
+                            data-mr-name="@searchText"
+                            data-mr-assignment="@assignment">
+
+                            <!-- Parking Spot -->
+
+                            <td>
+
+                                <div class="mr-spot-cell">
+
+                                    <div class="mr-spot-icon">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.7">
+
+                                            <rect x="3" y="3"
+                                                  width="18"
+                                                  height="18"
+                                                  rx="4" />
+
+                                            <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+
+                                        </svg>
+
+                                    </div>
+
+                                    <div class="mr-spot-info">
+
+                                        <strong>
+                                            @item.SpotNumber
+                                        </strong>
+
+                                        <span>Owned</span>
+
+                                    </div>
+
+                                </div>
+
+                            </td>
+
+                            <!-- Location -->
+
+                            <td>
+
+                                <div class="mr-location">
+
+                                    <strong>
+                                        @item.FloorName
+                                    </strong>
+
+                                    <span>
+                                        @item.ZoneName
+                                    </span>
+
+                                </div>
+
+                            </td>
+
+                            <!-- Vehicle -->
+
+                            <td>
+
+                                @if (item.IsAssigned &&
+                                     item.ParkingMembershipId.HasValue)
+                                {
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.ParkingMembershipId"
+                                       class="mr-vehicle-link"
+                                       title="View membership details">
+
+                                        @(string.IsNullOrWhiteSpace(
+                                            item.PlateNumber)
+
+                                            ? "Unknown vehicle"
+
+                                            : item.PlateNumber)
+
+                                    </a>
+
+                                    <span class="mr-membership-id">
+
+                                        M-@item.ParkingMembershipId.Value.ToString("D4")
+
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="mr-empty-value">
+                                        —
+                                    </span>
+                                }
+
+                            </td>
+
+                            <!-- Membership Status -->
+
+                            <td>
+
+                                <span class="mr-status @statusClass">
+
+                                    <span class="mr-status-dot"></span>
+
+                                    @membershipStatus
+
+                                </span>
+
+                            </td>
+
+                            <!-- Expiry Date -->
+
+                            <td>
+
+                                <span class="mr-expiry">
+
+                                    @expiryDate
+
+                                </span>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                    <!-- Empty State -->
+
+                    <tr data-mr-empty
+                        hidden="@(Model.Count > 0)">
+
+                        <td colspan="5">
+
+                            <div class="mr-empty-state">
+
+                                <div class="mr-empty-icon">
+
+                                    <svg viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.5">
+
+                                        <rect x="3" y="3"
+                                              width="18"
+                                              height="18"
+                                              rx="4" />
+
+                                        <path d="M9 17V7h4a3 3 0 0 1 0 6H9" />
+
+                                    </svg>
+
+                                </div>
+
+                                <strong>
+                                    No parking spots found
+                                </strong>
+
+                                <span>
+                                    No owned spots match your search.
+                                </span>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Table Footer -->
+
+        <div class="mr-table-footer">
+
+            <span data-mr-count>
+
+                Showing @totalSpots of @totalSpots owned parking spots
+
+            </span>
+
+            <div class="mr-pagination">
+
+                <select data-mr-size
+                        class="mr-page-size"
+                        aria-label="Rows per page">
+
+                    <option value="10">10 / page</option>
+
+                    <option value="25">25 / page</option>
+
+                    <option value="50">50 / page</option>
+
+                </select>
+
+                <button type="button"
+                        class="mr-page-button"
+                        data-mr-prev
+                        aria-label="Previous page">
+
+                    ‹
+
+                </button>
+
+                <div class="mr-page-numbers"
+                     data-mr-pages>
+                </div>
+
+                <button type="button"
+                        class="mr-page-button"
+                        data-mr-next
+                        aria-label="Next page">
+
+                    ›
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Information Note -->
+
+    <div class="mr-info-note">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7">
+
+            <circle cx="12" cy="12" r="9" />
+
+            <path d="M12 11v5m0-9v1" />
+
+        </svg>
+
+        <span>
+            Unassigned means no current membership assignment.
+            It does not necessarily mean the parking spot
+            is available for use.
+        </span>
+
+    </div>
 
 </div>
+
+@section Scripts {
+
+    <script src="~/js/membership-reserved.js"
+            asp-append-version="true">
+    </script>
+
+}
