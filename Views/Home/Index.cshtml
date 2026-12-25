@@ -1,7 +1,51 @@
 @{
-    ViewData["Title"] = "SmartPark";
+    ViewData["Title"] = "Overview";
 }
-<div class="container py-5">
-    <h1>SmartPark</h1>
-    <p>Project structure is ready. Feature modules are reserved for the four team members.</p>
+
+<section class="welcome-panel">
+    <div class="welcome-copy">
+        <p class="eyebrow">SMARTPARK OPERATIONS</p>
+        <h1>Parking operations,<br /><span>made clearer.</span></h1>
+        <p>Manage payment records for your supermarket parking operation from one focused workspace.</p>
+        <a class="button button-primary" asp-controller="Payments" asp-action="Index">Open payments <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="welcome-art" aria-hidden="true">
+        <div class="art-ring art-ring-one"></div>
+        <div class="art-ring art-ring-two"></div>
+        <div class="art-card">
+            <span class="art-card-label">SMARTPARK</span>
+            <span class="art-car">▰</span>
+            <span class="art-card-line"></span>
+            <span class="art-card-line short"></span>
+        </div>
+        <span class="art-sparkle">✳</span>
+    </div>
+</section>
+
+<section class="section-heading">
+    <div>
+        <p class="eyebrow">QUICK ACCESS</p>
+        <h2>Operations workspace</h2>
+    </div>
+</section>
+
+<div class="feature-grid">
+    <a class="feature-card" asp-controller="Payments" asp-action="Index">
+        <span class="feature-icon feature-icon-green" aria-hidden="true">$</span>
+        <span class="feature-title">Payment records</span>
+        <span class="feature-description">Review parking and membership transactions.</span>
+        <span class="feature-arrow" aria-hidden="true">↗</span>
+    </a>
+    <div class="feature-card feature-card-muted">
+        <span class="feature-icon feature-icon-blue" aria-hidden="true">P</span>
+        <span class="feature-title">Parking activity</span>
+        <span class="feature-description">Session and fee workflows are integrated by the parking team.</span>
+        <span class="feature-status">Team integration</span>
+    </div>
+    <div class="feature-card feature-card-muted">
+        <span class="feature-icon feature-icon-amber" aria-hidden="true">M</span>
+        <span class="feature-title">Memberships</span>
+        <span class="feature-description">Plans and member records are managed by the membership team.</span>
+        <span class="feature-status">Team integration</span>
+    </div>
 </div>

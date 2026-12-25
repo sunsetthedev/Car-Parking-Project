@@ -1,6 +1,11 @@
+using Microsoft.AspNetCore.Identity;
+
 namespace SmartPark.Models;
 
-// Member 1: map this model to the final Roles table.
-public class Role
+public class Role : IdentityRole
 {
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }

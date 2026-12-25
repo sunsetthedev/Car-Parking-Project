@@ -1,29 +1,33 @@
 using SmartPark.Data;
+using SmartPark.Data.Business;
+using SmartPark.Models;
+using SmartPark.Services;
 using SmartPark.Services.Business;
-
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-
-
-// ========================================
-// Member 3 - Service Registration
-// ========================================
-
-// Member 3 - Service Registration
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("SmartPark")
+        ?? throw new InvalidOperationException("ConnectionStrings:SmartPark is missing.")));
+builder.Services.AddDbContext<SmartParkBusinessDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("SmartPark")
+        ?? throw new InvalidOperationException("ConnectionStrings:SmartPark is missing.")));
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddScoped<InitialCashierSeeder>();
+builder.Services.AddIdentity<User, Role>()
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
 
 builder.Services.AddScoped<IParkingFloorService, ParkingFloorService>();
-
 builder.Services.AddScoped<IParkingZoneService, ParkingZoneService>();
-
 builder.Services.AddScoped<IParkingSpotService, ParkingSlotService>();
-
 builder.Services.AddScoped<IParkingRateService, ParkingRateService>();
-
 builder.Services.AddScoped<IMembershipService, MembershipService>();
-
 builder.Services.AddScoped<MembershipExpiryService>();
-
 builder.Services.AddHostedService<MembershipExpiryHostedService>();
 
 var app = builder.Build();
@@ -39,6 +43,13 @@ if (app.Configuration.GetValue<bool>("Database:AutoCreate"))
         app.Environment.ContentRootPath);
 }
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider
+        .GetRequiredService<InitialCashierSeeder>()
+        .SeedAsync();
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -48,6 +59,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

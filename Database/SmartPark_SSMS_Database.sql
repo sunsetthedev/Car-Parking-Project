@@ -592,7 +592,8 @@ BEGIN TRY
       (CONVERT(nvarchar(450), NEWID()), N'Admin',  N'ADMIN',  CONVERT(nvarchar(36), NEWID()), 1),
       (CONVERT(nvarchar(450), NEWID()), N'Staff',  N'STAFF',  CONVERT(nvarchar(36), NEWID()), 1),
       (CONVERT(nvarchar(450), NEWID()), N'Member', N'MEMBER', CONVERT(nvarchar(36), NEWID()), 1),
-      (CONVERT(nvarchar(450), NEWID()), N'Owner',  N'OWNER',  CONVERT(nvarchar(36), NEWID()), 1);
+      (CONVERT(nvarchar(450), NEWID()), N'Owner',  N'OWNER',  CONVERT(nvarchar(36), NEWID()), 1),
+      (CONVERT(nvarchar(450), NEWID()), N'Cashier', N'CASHIER', CONVERT(nvarchar(36), NEWID()), 1);
 
     INSERT INTO dbo.PaymentMethods (MethodName, IsActive)
     VALUES
