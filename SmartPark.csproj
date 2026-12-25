@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <UserSecretsId>SmartPark-Car-Parking-Project-Local</UserSecretsId>
@@ -6,7 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableSourceLink>false</EnableSourceLink>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
-    <UserSecretsId>8aac6abf-2e0b-4209-95f2-cf62a8b1fa27</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />

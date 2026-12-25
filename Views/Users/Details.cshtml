@@ -1,0 +1,9 @@
+@model SmartPark.ViewModels.EditUserViewModel
+@{ ViewData["Title"] = "User Details"; }
+<div class="form-page">
+    <div class="page-heading"><div><span class="eyebrow">STAFF DIRECTORY</span><h1>User Details</h1><p>Account information and current access status.</p></div><a asp-action="Index" class="text-link">← Back to Users</a></div>
+    <section class="form-panel"><div class="profile-banner"><div class="avatar-circle">@(string.IsNullOrWhiteSpace(Model.FullName) ? "U" : Model.FullName.Substring(0,1).ToUpper())</div><div><h2>@Model.FullName</h2><p>@Model.Email</p></div>@if(Model.IsActive){<span class="status-pill status-active">Active</span>}else{<span class="status-pill status-inactive">Inactive</span>}</div>
+        <div class="details-grid"><div><small>Full Name</small><strong>@Model.FullName</strong></div><div><small>Username</small><strong>@Model.UserName</strong></div><div><small>Email Address</small><strong>@(Model.Email ?? "Not provided")</strong></div><div><small>Assigned Role</small><strong>@Model.Role</strong></div><div><small>Account Status</small><strong>@(Model.IsActive ? "Active" : "Inactive")</strong></div></div>
+        <div class="form-actions"><a asp-action="Index" class="btn-secondary-soft">Back to List</a><a asp-action="Edit" asp-route-id="@Model.Id" class="btn-primary-soft">Edit User</a></div>
+    </section>
+</div>

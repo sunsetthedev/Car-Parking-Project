@@ -20,7 +20,10 @@ public static class DatabaseInitializer
         // Do not assume that dbo.Users exists means that the current schema is correct.
         var state = await GetDatabaseStateAsync(connection);
         if (state == 1)
+        {
+            await EnsureSecurityLogsTableAsync(connection);
             return;
+        }
 
         if (state == -1)
         {
@@ -55,6 +58,30 @@ public static class DatabaseInitializer
                 "The SQL script finished without installing the expected SmartPark ERD schema marker. " +
                 "Check the SQL Server output and database permissions.");
         }
+
+        await EnsureSecurityLogsTableAsync(connection);
+    }
+
+    private static async Task EnsureSecurityLogsTableAsync(SqlConnection connection)
+    {
+        const string sql = """
+            IF OBJECT_ID(N'SmartParkDB.dbo.SecurityLogs', N'U') IS NULL
+            BEGIN
+                CREATE TABLE SmartParkDB.dbo.SecurityLogs
+                (
+                    SecurityLogId int IDENTITY(1,1) NOT NULL,
+                    UserId nvarchar(max) NULL,
+                    UserName nvarchar(100) NULL,
+                    Action nvarchar(50) NOT NULL,
+                    Description nvarchar(500) NULL,
+                    CreatedAt datetime2 NOT NULL,
+                    CONSTRAINT PK_SecurityLogs PRIMARY KEY (SecurityLogId)
+                );
+            END;
+            """;
+
+        await using var command = new SqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     // 1 = expected schema installed; 0 = database absent/empty and ready;

@@ -1,0 +1,16 @@
+@model IEnumerable<SmartPark.ViewModels.RoleViewModel>
+@{ ViewData["Title"] = "Role Management"; }
+<div class="page-shell">
+    <div class="page-heading">
+        <div><span class="eyebrow">ACCESS CONTROL</span><h1>Role Management</h1><p>Manage system roles and account access.</p></div>
+        <a asp-action="Create" class="btn-primary-soft">＋ Create Role</a>
+    </div>
+    @if (TempData["Success"] != null) { <div class="notice notice-success">@TempData["Success"]</div> }
+    @if (TempData["Error"] != null) { <div class="notice notice-danger">@TempData["Error"]</div> }
+    <section class="panel">
+        <div class="panel-heading"><div><h2>System Roles</h2><p>Built-in roles are protected from deactivation.</p></div><span class="count-pill">@Model.Count() roles</span></div>
+        <div class="table-scroll"><table class="modern-table"><thead><tr><th>Role Name</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        @foreach (var role in Model) { <tr><td><strong>@role.Name</strong>@if (role.Name == "Admin" || role.Name == "Staff") { <span class="subtle-tag">System</span> }</td><td>@if(role.IsActive){<span class="status-pill status-active">Active</span>}else{<span class="status-pill status-inactive">Inactive</span>}</td><td class="table-actions"><a asp-action="Edit" asp-route-id="@role.Id" class="table-btn table-btn-edit">Edit</a>@if(role.Name != "Admin" && role.Name != "Staff"){<form asp-action="ToggleStatus" asp-route-id="@role.Id" method="post" class="inline-form">@Html.AntiForgeryToken()<button type="submit" class="table-btn @(role.IsActive ? "table-btn-danger" : "table-btn-success")">@(role.IsActive ? "Deactivate" : "Activate")</button></form>}</td></tr> }
+        </tbody></table></div>
+    </section>
+</div>

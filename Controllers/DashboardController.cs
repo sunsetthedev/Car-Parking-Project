@@ -1,9 +1,14 @@
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace SmartPark.Controllers;
 
-// Empty controller scaffold. Implement actions in the assigned member branch.
+[Authorize]
 public class DashboardController : Controller
 {
-    public IActionResult Index() => View();
+    public IActionResult Index()
+    {
+        return View();
+    }
 }

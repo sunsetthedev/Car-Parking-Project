@@ -5,16 +5,34 @@ using SmartPark.Models;
 
 namespace SmartPark.Data;
 
-public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-    : IdentityDbContext<User, Role, string>(options)
+public class ApplicationDbContext : IdentityDbContext<
+    User,
+    Role,
+    string,
+    IdentityUserClaim<string>,
+    UserRole,
+    IdentityUserLogin<string>,
+    RoleClaim,
+    IdentityUserToken<string>>
 {
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<SecurityLog> SecurityLogs => Set<SecurityLog>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.HasDefaultSchema("dbo");
 
         builder.Entity<User>(entity =>
         {
-            entity.ToTable("Users", "dbo");
+            entity.ToTable("Users");
+            entity.Property(user => user.Id).HasMaxLength(450);
             entity.Property(user => user.FullName).HasMaxLength(100).IsRequired();
             entity.Property(user => user.UserName).HasMaxLength(256).IsRequired();
             entity.Property(user => user.NormalizedUserName).HasMaxLength(256);
@@ -42,7 +60,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         builder.Entity<Role>(entity =>
         {
-            entity.ToTable("Roles", "dbo");
+            entity.ToTable("Roles");
+            entity.Property(role => role.Id).HasMaxLength(450);
             entity.Property(role => role.Name).HasMaxLength(256).IsRequired();
             entity.Property(role => role.NormalizedName).HasMaxLength(256).IsRequired();
             entity.Property(role => role.IsActive).HasDefaultValue(true);
@@ -57,10 +76,56 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .HasDatabaseName("UX_Roles_NormalizedName");
         });
 
-        builder.Entity<IdentityUserRole<string>>().ToTable("UserRoles", "dbo");
-        builder.Entity<IdentityUserClaim<string>>().ToTable("UserClaims", "dbo");
-        builder.Entity<IdentityUserLogin<string>>().ToTable("UserLogins", "dbo");
-        builder.Entity<IdentityRoleClaim<string>>().ToTable("RoleClaims", "dbo");
-        builder.Entity<IdentityUserToken<string>>().ToTable("UserTokens", "dbo");
+        builder.Entity<UserRole>(entity =>
+        {
+            entity.ToTable("UserRoles");
+            entity.HasKey(userRole => new { userRole.UserId, userRole.RoleId });
+            entity.Property(userRole => userRole.CreatedAt)
+                .HasColumnType("datetime2(0)")
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+        });
+
+        builder.Entity<IdentityUserClaim<string>>().ToTable("UserClaims");
+        builder.Entity<IdentityUserLogin<string>>().ToTable("UserLogins");
+        builder.Entity<RoleClaim>().ToTable("RoleClaims");
+        builder.Entity<IdentityUserToken<string>>().ToTable("UserTokens");
+
+        builder.Entity<EmailLog>(entity =>
+        {
+            entity.ToTable("EmailLogs");
+            entity.HasKey(emailLog => emailLog.EmailLogId);
+            entity.Property(emailLog => emailLog.EmailType).HasMaxLength(50).IsRequired();
+            entity.Property(emailLog => emailLog.RecipientEmail).HasMaxLength(256).IsRequired();
+            entity.Property(emailLog => emailLog.Subject).HasMaxLength(200).IsRequired();
+            entity.Property(emailLog => emailLog.EmailStatus).HasMaxLength(20).IsRequired();
+            entity.Property(emailLog => emailLog.ErrorMessage).HasMaxLength(1000);
+            entity.Property(emailLog => emailLog.CreatedAt)
+                .HasColumnType("datetime2(0)")
+                .HasDefaultValueSql("SYSUTCDATETIME()");
+            entity.Property(emailLog => emailLog.SentAt).HasColumnType("datetime2(0)");
+        });
+
+        builder.Entity<Notification>(entity =>
+        {
+            entity.ToTable("Notifications");
+            entity.HasKey(notification => notification.NotificationId);
+            entity.Property(notification => notification.UserId).HasMaxLength(450).IsRequired();
+            entity.Property(notification => notification.Title).HasMaxLength(100).IsRequired();
+            entity.Property(notification => notification.Message).HasMaxLength(500).IsRequired();
+            entity.Property(notification => notification.IsRead).HasDefaultValue(false);
+            entity.Property(notification => notification.CreatedAt).HasColumnType("datetime2(0)");
+            entity.Property(notification => notification.UpdatedAt).HasColumnType("datetime2(0)");
+            entity.Property(notification => notification.ReadAt).HasColumnType("datetime2(0)");
+            entity.Property(notification => notification.DeletedAt).HasColumnType("datetime2(0)");
+        });
+
+        builder.Entity<SecurityLog>(entity =>
+        {
+            entity.ToTable("SecurityLogs");
+            entity.HasKey(securityLog => securityLog.SecurityLogId);
+            entity.Property(securityLog => securityLog.UserName).HasMaxLength(100);
+            entity.Property(securityLog => securityLog.Action).HasMaxLength(50).IsRequired();
+            entity.Property(securityLog => securityLog.Description).HasMaxLength(500);
+        });
     }
 }

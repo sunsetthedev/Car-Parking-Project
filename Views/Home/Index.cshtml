@@ -1,51 +1,170 @@
+@model SmartPark.ViewModels.DashboardViewModel
+
 @{
-    ViewData["Title"] = "Overview";
+    ViewData["Title"] = "Dashboard";
 }
 
-<section class="welcome-panel">
-    <div class="welcome-copy">
-        <p class="eyebrow">SMARTPARK OPERATIONS</p>
-        <h1>Parking operations,<br /><span>made clearer.</span></h1>
-        <p>Manage payment records for your supermarket parking operation from one focused workspace.</p>
-        <a class="button button-primary" asp-controller="Payments" asp-action="Index">Open payments <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="welcome-art" aria-hidden="true">
-        <div class="art-ring art-ring-one"></div>
-        <div class="art-ring art-ring-two"></div>
-        <div class="art-card">
-            <span class="art-card-label">SMARTPARK</span>
-            <span class="art-car">▰</span>
-            <span class="art-card-line"></span>
-            <span class="art-card-line short"></span>
+<div class="dashboard">
+
+    <div class="dashboard-heading">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Welcome to SmartPark Management System.</p>
         </div>
-        <span class="art-sparkle">✳</span>
-    </div>
-</section>
 
-<section class="section-heading">
-    <div>
-        <p class="eyebrow">QUICK ACCESS</p>
-        <h2>Operations workspace</h2>
+        <div class="dashboard-date">
+            <span>Today</span>
+            <strong>@DateTime.Now.ToString("dd MMM yyyy")</strong>
+        </div>
     </div>
-</section>
 
-<div class="feature-grid">
-    <a class="feature-card" asp-controller="Payments" asp-action="Index">
-        <span class="feature-icon feature-icon-green" aria-hidden="true">$</span>
-        <span class="feature-title">Payment records</span>
-        <span class="feature-description">Review parking and membership transactions.</span>
-        <span class="feature-arrow" aria-hidden="true">↗</span>
-    </a>
-    <div class="feature-card feature-card-muted">
-        <span class="feature-icon feature-icon-blue" aria-hidden="true">P</span>
-        <span class="feature-title">Parking activity</span>
-        <span class="feature-description">Session and fee workflows are integrated by the parking team.</span>
-        <span class="feature-status">Team integration</span>
+    <div class="welcome-card">
+        <div>
+            <h2>Welcome back, @User.Identity?.Name!</h2>
+            <p>Manage your parking system from one place.</p>
+        </div>
+        <div class="welcome-icon">P</div>
     </div>
-    <div class="feature-card feature-card-muted">
-        <span class="feature-icon feature-icon-amber" aria-hidden="true">M</span>
-        <span class="feature-title">Memberships</span>
-        <span class="feature-description">Plans and member records are managed by the membership team.</span>
-        <span class="feature-status">Team integration</span>
+
+    <!-- Summary Cards -->
+    <div class="summary-grid">
+
+        <div class="summary-card">
+            <div class="summary-icon">👥</div>
+            <div>
+                <p>Total Users</p>
+                <h2>@Model.TotalUsers</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">✅</div>
+            <div>
+                <p>Active Users</p>
+                <h2>@Model.ActiveUsers</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">🔔</div>
+            <div>
+                <p>Notifications</p>
+                <h2>@Model.TotalNotifications</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">🛡️</div>
+            <div>
+                <p>Security Logs</p>
+                <h2>@Model.TotalSecurityLogs</h2>
+            </div>
+        </div>
+
     </div>
+
+    <!-- Quick Access -->
+    <h3 class="section-heading">Quick Access</h3>
+
+    <div class="dashboard-grid">
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="Users" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">👥</div>
+                <h3>User Management</h3>
+                <p>Manage staff accounts and user information.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="Roles" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">🔐</div>
+                <h3>Role Management</h3>
+                <p>Manage system roles and permissions.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="SecurityLogs" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">🛡️</div>
+                <h3>Security Logs</h3>
+                <p>Review login and security activities.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="Notifications" asp-action="History"
+               class="dashboard-card">
+                <div class="dashboard-icon">🔔</div>
+                <h3>Notifications</h3>
+                <p>Manage notification history.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="EmailLogs" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">📧</div>
+                <h3>Email Logs</h3>
+                <p>Review email activity records.</p>
+                <span>Open Page →</span>
+            </a>
+        }
+
+        <a asp-controller="Account" asp-action="Profile"
+           class="dashboard-card">
+            <div class="dashboard-icon">👤</div>
+            <h3>My Profile</h3>
+            <p>View and update your account information.</p>
+            <span>Open Page →</span>
+        </a>
+
+        <a asp-controller="Account" asp-action="ChangePassword"
+           class="dashboard-card">
+            <div class="dashboard-icon">🔑</div>
+            <h3>Change Password</h3>
+            <p>Update your account password.</p>
+            <span>Open Page →</span>
+        </a>
+
+        @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
+        {
+            <a asp-controller="Payments" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">$</div>
+                <h3>Payments</h3>
+                <p>Review and record parking and membership payments.</p>
+                <span>Open Page →</span>
+            </a>
+        }
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="MembershipPlans" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">M</div>
+                <h3>Membership plans</h3>
+                <p>Manage plans and member accounts.</p>
+                <span>Open Page →</span>
+            </a>
+
+            <a asp-controller="ParkingSlots" asp-action="Index"
+               class="dashboard-card">
+                <div class="dashboard-icon">P</div>
+                <h3>Parking inventory</h3>
+                <p>Manage floors, zones, spots and rates.</p>
+                <span>Open Page →</span>
+            </a>
+        }
+
+    </div>
+
+    <div class="dashboard-footer-card">
+        <h3>SmartPark Management System</h3>
+        <p>
+            Your centralized workspace for account management,
+            notifications and system security.
+        </p>
+    </div>
+
 </div>

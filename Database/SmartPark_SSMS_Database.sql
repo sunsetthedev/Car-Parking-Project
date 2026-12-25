@@ -562,6 +562,17 @@ BEGIN TRY
     );
     CREATE INDEX IX_Notifications_User_IsRead_CreatedAt ON dbo.Notifications(UserId, IsRead, CreatedAt DESC);
 
+    CREATE TABLE dbo.SecurityLogs
+    (
+        SecurityLogId int IDENTITY(1,1) NOT NULL,
+        UserId nvarchar(max) NULL,
+        UserName nvarchar(100) NULL,
+        Action nvarchar(50) NOT NULL,
+        Description nvarchar(500) NULL,
+        CreatedAt datetime2 NOT NULL,
+        CONSTRAINT PK_SecurityLogs PRIMARY KEY (SecurityLogId)
+    );
+
     CREATE TABLE dbo.AuditLogs
     (
         AuditLogId  bigint IDENTITY(1,1) NOT NULL,

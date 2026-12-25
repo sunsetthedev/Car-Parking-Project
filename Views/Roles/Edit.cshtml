@@ -1,0 +1,13 @@
+@model SmartPark.ViewModels.RoleViewModel
+@{ ViewData["Title"] = "Edit Role"; }
+<div class="form-page">
+    <div class="page-heading"><div><span class="eyebrow">ACCESS CONTROL</span><h1>Edit Role</h1><p>Update role details and availability.</p></div><a asp-action="Index" class="text-link">← Back to Roles</a></div>
+    <section class="form-panel"><div class="form-panel-heading"><span class="panel-icon">✎</span><div><h2>Role Information</h2><p>System roles Admin and Staff are protected.</p></div></div>
+        <form asp-action="Edit" method="post" class="modern-form">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id" /><div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <div class="field"><label asp-for="Name">Role Name</label><input asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></div>
+            <label class="check-row"><input asp-for="IsActive" type="checkbox" /><span><strong>Active Role</strong><small>Allow this role to be assigned to users.</small></span></label>
+            <div class="form-actions"><a asp-action="Index" class="btn-secondary-soft">Cancel</a><button type="submit" class="btn-primary-soft">Save Changes</button></div>
+        </form>
+    </section>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

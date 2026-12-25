@@ -1,0 +1,9 @@
+@model SmartPark.ViewModels.EditProfileViewModel
+@{ ViewData["Title"] = "Edit My Profile"; }
+<div class="form-page"><div class="page-heading"><div><span class="eyebrow">MY ACCOUNT</span><h1>Edit My Profile</h1><p>Keep your contact information up to date.</p></div><a asp-action="Profile" class="text-link">← Back to Profile</a></div>
+<section class="form-panel"><div class="form-panel-heading"><span class="panel-icon">✎</span><div><h2>Personal Information</h2><p>Update the fields below and save your changes.</p></div></div><form asp-controller="Account" asp-action="EditProfile" method="post" class="modern-form">@Html.AntiForgeryToken()<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+<div class="field"><label asp-for="FullName"></label><input asp-for="FullName" autocomplete="name" /><span asp-validation-for="FullName" class="field-error"></span></div>
+<div class="field"><label asp-for="Email"></label><input asp-for="Email" type="email" autocomplete="email" /><span asp-validation-for="Email" class="field-error"></span></div>
+<div class="field"><label asp-for="PhoneNumber"></label><input asp-for="PhoneNumber" autocomplete="tel" /><span asp-validation-for="PhoneNumber" class="field-error"></span></div>
+<div class="form-actions"><a asp-action="Profile" class="btn-secondary-soft">Cancel</a><button type="submit" class="btn-primary-soft">Save Changes</button></div></form></section></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
