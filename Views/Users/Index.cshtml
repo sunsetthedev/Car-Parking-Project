@@ -1,2 +1,185 @@
-@{ ViewData["Title"] = "Users"; }
-<!-- Empty view scaffold: implement the Users list page. -->
+@model IEnumerable<SmartPark.ViewModels.EditUserViewModel>
+
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="users-page">
+
+    <div class="users-heading">
+        <div>
+            <h1>User Management</h1>
+            <p>Manage staff accounts and user information.</p>
+        </div>
+
+        <a asp-action="Create" class="create-user-btn">
+            + Create User
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="user-alert success-alert">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="user-alert error-alert">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="users-card">
+
+        <div class="users-toolbar">
+            <div>
+                <h3>Staff Accounts</h3>
+                <p>View and manage registered users.</p>
+            </div>
+
+            <input type="text"
+                   id="userSearch"
+                   class="user-search"
+                   placeholder="Search users..." />
+        </div>
+
+        <div class="users-table-wrapper">
+
+            <table class="users-table" id="usersTable">
+
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        <tr>
+                            <td class="user-fullname">
+                                @user.FullName
+                            </td>
+
+                            <td>@user.UserName</td>
+
+                            <td>@user.Email</td>
+
+                            <td>
+                                <span class="user-role">
+                                    @user.Role
+                                </span>
+                            </td>
+
+                            <td>
+                                @if (user.IsActive)
+                                {
+                                    <span class="user-status active">
+                                        Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="user-status inactive">
+                                        Inactive
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                <div class="user-actions">
+
+                                    <a asp-action="Details"
+                                       asp-route-id="@user.Id"
+                                       class="action-btn details-btn">
+                                        Details
+                                    </a>
+
+                                    <a asp-action="Edit"
+                                       asp-route-id="@user.Id"
+                                       class="action-btn edit-btn">
+                                        Edit
+                                    </a>
+
+                                    <form asp-action="ToggleStatus"
+                                          asp-route-id="@user.Id"
+                                          method="post">
+
+                                        @Html.AntiForgeryToken()
+
+                                        @if (user.IsActive)
+                                        {
+                                            <button type="submit"
+                                                    class="action-btn deactivate-btn"
+                                                    onclick="return confirm('Deactivate this user?');">
+                                                Deactivate
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit"
+                                                    class="action-btn activate-btn">
+                                                Activate
+                                            </button>
+                                        }
+
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+
+            <div id="noUsersFound" class="no-users-found" hidden>
+                No matching users found.
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            const searchInput = document.getElementById("userSearch");
+            const table = document.getElementById("usersTable");
+            const rows = table.querySelectorAll("tbody tr");
+            const noResults = document.getElementById("noUsersFound");
+
+            searchInput.addEventListener("input", function() {
+
+                const searchText = this.value.toLowerCase().trim();
+                let visibleCount = 0;
+
+                rows.forEach(function(row) {
+
+                    const rowText = row.textContent.toLowerCase();
+                    const matched = rowText.includes(searchText);
+
+                    row.style.display = matched ? "" : "none";
+
+                    if (matched) {
+                        visibleCount++;
+                    }
+                });
+
+                noResults.hidden = visibleCount !== 0;
+
+            });
+
+        });
+    </script>
+}

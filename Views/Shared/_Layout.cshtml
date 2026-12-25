@@ -1,23 +1,319 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>@ViewData["Title"] - SmartPark</title>
 
-    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="stylesheet"
+          href="~/css/payment-dashboard.css"
+          asp-append-version="true" />
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
 </head>
 
 <body>
 
-    <main>@RenderBody()</main>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="app-layout">
 
-    <script src="~/js/site.js"></script>
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
 
-    @await RenderSectionAsync("Scripts", required: false)
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="sidebar-brand">
+
+                <span class="brand-icon">P</span>
+                <span>SmartPark</span>
+
+            </a>
+
+            <nav class="sidebar-nav">
+
+                <div class="sidebar-label">MAIN MENU</div>
+
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
+
+                    <span class="sidebar-icon">🏠</span>
+                    <span class="sidebar-text">Dashboard</span>
+
+                </a>
+
+                @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
+                {
+                    <a asp-controller="Payments"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Payments" ? "active" : "")">
+                        <span class="sidebar-icon">$</span>
+                        <span class="sidebar-text">Payments</span>
+                    </a>
+                }
+
+                @if (User.IsInRole("Staff"))
+                {
+                    <a asp-controller="ParkingSessions"
+                       asp-action="Entry"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Entry" ? "active" : "")">
+                        <span class="sidebar-icon">P</span>
+                        <span class="sidebar-text">Vehicle entry</span>
+                    </a>
+                }
+
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <a asp-controller="ParkingSessions"
+                       asp-action="Active"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Active" ? "active" : "")">
+                        <span class="sidebar-icon">P</span>
+                        <span class="sidebar-text">Active sessions</span>
+                    </a>
+                    <a asp-controller="ParkingSessions"
+                       asp-action="History"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
+                        <span class="sidebar-icon">H</span>
+                        <span class="sidebar-text">Session history</span>
+                    </a>
+                }
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="sidebar-label">MANAGEMENT</div>
+
+                    <a asp-controller="Customers"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")">
+                        <span class="sidebar-icon">C</span>
+                        <span class="sidebar-text">Customers</span>
+                    </a>
+
+                    <a asp-controller="Drivers"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Drivers" ? "active" : "")">
+                        <span class="sidebar-icon">D</span>
+                        <span class="sidebar-text">Drivers</span>
+                    </a>
+
+                    <a asp-controller="Vehicles"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")">
+                        <span class="sidebar-icon">V</span>
+                        <span class="sidebar-text">Vehicles</span>
+                    </a>
+
+                    <a asp-controller="MembershipPlans"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MembershipPlans" ? "active" : "")">
+                        <span class="sidebar-icon">M</span>
+                        <span class="sidebar-text">Membership plans</span>
+                    </a>
+
+                    <a asp-controller="Memberships"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Memberships" ? "active" : "")">
+                        <span class="sidebar-icon">M</span>
+                        <span class="sidebar-text">Memberships</span>
+                    </a>
+
+                    <a asp-controller="ParkingFloors"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingFloors" ? "active" : "")">
+                        <span class="sidebar-icon">P</span>
+                        <span class="sidebar-text">Floors</span>
+                    </a>
+
+                    <a asp-controller="ParkingZones"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingZones" ? "active" : "")">
+                        <span class="sidebar-icon">P</span>
+                        <span class="sidebar-text">Zones</span>
+                    </a>
+
+                    <a asp-controller="ParkingSlots"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSlots" ? "active" : "")">
+                        <span class="sidebar-icon">P</span>
+                        <span class="sidebar-text">Parking spots</span>
+                    </a>
+
+                    <a asp-controller="ParkingRates"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingRates" ? "active" : "")">
+                        <span class="sidebar-icon">R</span>
+                        <span class="sidebar-text">Parking rates</span>
+                    </a>
+
+                    <a asp-controller="Users"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Users" ? "active" : "")">
+
+                        <span class="sidebar-icon">👥</span>
+                        <span class="sidebar-text">User Management</span>
+
+                    </a>
+
+                    <a asp-controller="Roles"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Roles" ? "active" : "")">
+
+                        <span class="sidebar-icon">🔐</span>
+                        <span class="sidebar-text">Roles</span>
+
+                    </a>
+
+                    <div class="sidebar-label">SYSTEM</div>
+
+                    <a asp-controller="SecurityLogs"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SecurityLogs" ? "active" : "")">
+
+                        <span class="sidebar-icon">🛡️</span>
+                        <span class="sidebar-text">Security Logs</span>
+
+                    </a>
+
+                    <a asp-controller="Notifications"
+                       asp-action="History"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notifications" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
+
+                        <span class="sidebar-icon">🔔</span>
+                        <span class="sidebar-text">Notification History</span>
+
+                    </a>
+
+                    <a asp-controller="EmailLogs"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "EmailLogs" ? "active" : "")">
+
+                        <span class="sidebar-icon">📧</span>
+                        <span class="sidebar-text">Email Logs</span>
+
+                    </a>
+                }
+
+                <div class="sidebar-label">MY ACCOUNT</div>
+
+                <a asp-controller="Notifications" asp-action="Index"
+                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notifications" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                    <span class="sidebar-icon">🔔</span>
+                    <span class="sidebar-text">My Notifications</span>
+                </a>
+
+                <a asp-controller="Account"
+                   asp-action="Profile"
+                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() != "ChangePassword" ? "active" : "")">
+
+                    <span class="sidebar-icon">👤</span>
+                    <span class="sidebar-text">My Profile</span>
+
+                </a>
+
+                <a asp-controller="Account"
+                   asp-action="ChangePassword"
+                   class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "ChangePassword" ? "active" : "")">
+
+                    <span class="sidebar-icon">🔑</span>
+                    <span class="sidebar-text">Change Password</span>
+
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <div class="sidebar-user-icon">👤</div>
+
+                <div class="sidebar-user-info">
+                    <strong>@User.Identity.Name</strong>
+                    <small>SmartPark User</small>
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- MAIN AREA -->
+        <div class="main-area">
+
+            <header class="topbar">
+
+                <div>
+                    <h2>@ViewData["Title"]</h2>
+                    <span class="topbar-subtitle">
+                        SmartPark Management System
+                    </span>
+                </div>
+
+                <div class="topbar-right">
+
+                    <span class="admin-name">
+                        Welcome, @User.Identity.Name
+                    </span>
+
+                    <form asp-controller="Account"
+                          asp-action="Logout"
+                          method="post" class="logout-form">
+
+                        <button type="submit" class="logout-btn">
+                            Logout
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </header>
+
+            <main class="page-content">
+                @RenderBody()
+            </main>
+
+            <footer class="main-footer">
+                © @DateTime.Now.Year SmartPark. All rights reserved.
+            </footer>
+
+        </div>
+
+    </div>
+}
+else
+{
+    <div class="guest-layout">
+
+        <header class="guest-header">
+
+            <a asp-controller="Account"
+               asp-action="Login"
+               class="guest-brand">
+
+                <span class="brand-icon">P</span>
+                SmartPark
+
+            </a>
+
+        </header>
+
+        <main class="guest-content">
+            @RenderBody()
+        </main>
+
+        <footer class="main-footer">
+            © @DateTime.Now.Year SmartPark. All rights reserved.
+        </footer>
+
+    </div>
+}
+
+<script src="~/js/site.js"
+        asp-append-version="true"></script>
+
+@await RenderSectionAsync("Scripts", required: false)
 
 </body>
 </html>

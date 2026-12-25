@@ -7,7 +7,7 @@
       - 22 ERD business tables, with the ERD column names, keys and relationships.
       - 4 additional ASP.NET Core Identity support tables:
             UserClaims, UserLogins, RoleClaims, UserTokens.
-      - Total expected tables: 26.
+      - Total expected tables: 27, including SecurityLogs.
       - ParkingFloors -> ParkingZones -> ParkingSpots.
       - ParkingRates is a global hourly rate table (not linked to ParkingZones).
       - No Expenses / ExpenseCategories tables.
@@ -43,7 +43,7 @@ SET ARITHABORT ON;
 SET CONCAT_NULL_YIELDS_NULL ON;
 SET NUMERIC_ROUNDABORT OFF;
 
-DECLARE @ExpectedSchemaVersion nvarchar(128) = N'ERD-FINAL-2026.12.12-v1';
+DECLARE @ExpectedSchemaVersion nvarchar(128) = N'ERD-FINAL-2026.12.14-member2-v2';
 DECLARE @InstalledSchemaVersion nvarchar(128);
 
 SELECT @InstalledSchemaVersion = CONVERT(nvarchar(128), ep.value)
@@ -384,6 +384,7 @@ BEGIN TRY
         ParkingSessionId             int IDENTITY(1,1) NOT NULL,
         TicketNumber                 nvarchar(50) NOT NULL,
         VehicleId                    int NOT NULL,
+        DriverId                     int NULL,
         ParkingSpotId                 int NOT NULL,
         ParkingMembershipId           int NULL,
         ParkingRateId                 int NOT NULL,
@@ -404,6 +405,7 @@ BEGIN TRY
         UpdatedAt                     datetime2(0) NULL,
         CONSTRAINT PK_ParkingSessions PRIMARY KEY (ParkingSessionId),
         CONSTRAINT FK_ParkingSessions_Vehicles FOREIGN KEY (VehicleId) REFERENCES dbo.Vehicles(VehicleId),
+        CONSTRAINT FK_ParkingSessions_Drivers FOREIGN KEY (DriverId) REFERENCES dbo.Drivers(DriverId),
         CONSTRAINT FK_ParkingSessions_ParkingSpots FOREIGN KEY (ParkingSpotId) REFERENCES dbo.ParkingSpots(ParkingSpotId),
         CONSTRAINT FK_ParkingSessions_ParkingMemberships FOREIGN KEY (ParkingMembershipId) REFERENCES dbo.ParkingMemberships(ParkingMembershipId),
         CONSTRAINT FK_ParkingSessions_ParkingRates FOREIGN KEY (ParkingRateId) REFERENCES dbo.ParkingRates(ParkingRateId),
@@ -417,6 +419,7 @@ BEGIN TRY
     );
     CREATE UNIQUE INDEX UX_ParkingSessions_TicketNumber ON dbo.ParkingSessions(TicketNumber);
     CREATE INDEX IX_ParkingSessions_Vehicle_EntryTime ON dbo.ParkingSessions(VehicleId, EntryTime DESC);
+    CREATE INDEX IX_ParkingSessions_DriverId ON dbo.ParkingSessions(DriverId);
     CREATE INDEX IX_ParkingSessions_Spot_ExitTime ON dbo.ParkingSessions(ParkingSpotId, ExitTime);
     CREATE INDEX IX_ParkingSessions_EntryChecker ON dbo.ParkingSessions(EntryCheckerUserId);
 
@@ -562,6 +565,17 @@ BEGIN TRY
     );
     CREATE INDEX IX_Notifications_User_IsRead_CreatedAt ON dbo.Notifications(UserId, IsRead, CreatedAt DESC);
 
+    CREATE TABLE dbo.SecurityLogs
+    (
+        SecurityLogId int IDENTITY(1,1) NOT NULL,
+        UserId nvarchar(max) NULL,
+        UserName nvarchar(100) NULL,
+        Action nvarchar(50) NOT NULL,
+        Description nvarchar(500) NULL,
+        CreatedAt datetime2 NOT NULL,
+        CONSTRAINT PK_SecurityLogs PRIMARY KEY (SecurityLogId)
+    );
+
     CREATE TABLE dbo.AuditLogs
     (
         AuditLogId  bigint IDENTITY(1,1) NOT NULL,
@@ -592,7 +606,8 @@ BEGIN TRY
       (CONVERT(nvarchar(450), NEWID()), N'Admin',  N'ADMIN',  CONVERT(nvarchar(36), NEWID()), 1),
       (CONVERT(nvarchar(450), NEWID()), N'Staff',  N'STAFF',  CONVERT(nvarchar(36), NEWID()), 1),
       (CONVERT(nvarchar(450), NEWID()), N'Member', N'MEMBER', CONVERT(nvarchar(36), NEWID()), 1),
-      (CONVERT(nvarchar(450), NEWID()), N'Owner',  N'OWNER',  CONVERT(nvarchar(36), NEWID()), 1);
+      (CONVERT(nvarchar(450), NEWID()), N'Owner',  N'OWNER',  CONVERT(nvarchar(36), NEWID()), 1),
+      (CONVERT(nvarchar(450), NEWID()), N'Cashier', N'CASHIER', CONVERT(nvarchar(36), NEWID()), 1);
 
     INSERT INTO dbo.PaymentMethods (MethodName, IsActive)
     VALUES
@@ -616,7 +631,7 @@ BEGIN TRY
     COMMIT TRANSACTION;
 
     PRINT N'SmartParkDB ERD-aligned schema installed successfully.';
-    PRINT N'Expected tables: 22 ERD business tables + 4 Identity support tables = 26.';
+    PRINT N'Expected tables: 22 ERD business tables + 4 Identity support tables + SecurityLogs = 27.';
 END TRY
 BEGIN CATCH
     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;

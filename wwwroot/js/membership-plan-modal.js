@@ -179,6 +179,8 @@
                 errorBox.hidden = true;
 
                 isSubmitting = true;
+                dialog.setAttribute("aria-busy", "true");
+                let saved = false;
 
                 submitButton.disabled = true;
                 submitButton.textContent = "Saving...";
@@ -197,14 +199,15 @@
                         }
                     });
 
-                    if (!response.ok) {
+                    if (!response.ok || response.redirected) {
                         throw new Error("Request failed.");
                     }
 
                     const result = await response.json();
 
-                    if (result.success) {
+                    if (result.success === true) {
 
+                        saved = true;
                         window.location.reload();
                         return;
                     }
@@ -223,12 +226,15 @@
 
                 } finally {
 
+                    if (!saved) {
                     isSubmitting = false;
+                    dialog.removeAttribute("aria-busy");
 
                     submitButton.disabled = false;
                     submitButton.textContent = originalText;
 
                     closeButtons.forEach(x => x.disabled = false);
+                    }
                 }
             });
 

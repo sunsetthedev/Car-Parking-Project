@@ -1,6 +1,6 @@
-# SmartPark – Four-Member Starter Project
+# SmartPark – Four-Member Parking Management Project
 
-This ZIP keeps the agreed folder/file allocation for all four members. Module controllers, business models, services, ViewModels and module views remain starter placeholders; feature logic has not been implemented.
+SmartPark is a four-member ASP.NET Core MVC project for supermarket parking operations. The team allocation below is retained; module work that depends on a teammate's confirmed contract is intentionally left for integration.
 
 ## Requirements
 - .NET 10 SDK (x64)
@@ -12,21 +12,47 @@ This ZIP keeps the agreed folder/file allocation for all four members. Module co
 `Database/SmartPark_SSMS_Database.sql` is the current SQL Server schema and is aligned to `SmartPark_Full_Final_ERD.drawio`:
 - 22 business tables represented in the ERD.
 - 4 additional ASP.NET Core Identity support tables: `UserClaims`, `UserLogins`, `RoleClaims`, `UserTokens`.
-- 26 tables expected in total.
+- `SecurityLogs` for the integrated security event log.
+- 27 tables expected in total.
 - The parking-area relationship is `ParkingFloors -> ParkingZones -> ParkingSpots`.
 - `ParkingSpots` stores `ParkingZoneId`; it does not duplicate `ParkingFloorId`.
 - `ParkingRates` is the global parking rate table and has no `ParkingZoneId`.
 - No `Expenses` or `ExpenseCategories` tables are created.
 
-The SQL script includes the ERD columns, primary keys, foreign keys and unique keys, plus identity-store support columns required by ASP.NET Core Identity. It seeds role names and payment methods only. An Admin login account, membership fees, and the actual global hourly rate must be configured by the project team; no password or unapproved fee is hard-coded.
+The SQL script includes the ERD columns, primary keys, foreign keys and unique keys, plus identity-store support columns required by ASP.NET Core Identity. It seeds role names and payment methods only. No default credentials, membership fees, or global hourly rate are hard-coded; the optional first Cashier account is configured locally as described below.
 
 ## First run
 1. Open `SmartPark.sln` or `SmartPark.csproj` in Visual Studio.
-2. Update `ConnectionStrings:MasterConnection` in `appsettings.json` for your SQL Server instance.
-3. Keep `Database:AutoCreate` set to `true`.
-4. Run the project.
+2. The checked-in configuration uses Windows authentication with LocalDB and safely auto-creates `SmartParkDB` on first run when it is absent or empty.
+3. If using another SQL Server instance, set `ConnectionStrings:MasterConnection` to that server's `master` database and `ConnectionStrings:SmartPark` to `SmartParkDB`. Keep credentials out of tracked files; use environment variables, for example:
 
-On first start, `Data/DatabaseInitializer.cs` runs the SQL file. It verifies the database extended-property marker `SmartParkSchemaVersion = ERD-FINAL-2026.12.12-v1`; it does not assume that the presence of `dbo.Users` proves the database is correct.
+   ```powershell
+   $env:ConnectionStrings__MasterConnection = "Server=localhost;Database=master;Trusted_Connection=True;TrustServerCertificate=True;"
+   $env:ConnectionStrings__SmartPark = "Server=localhost;Database=SmartParkDB;Trusted_Connection=True;TrustServerCertificate=True;"
+   ```
+
+4. To disable automatic creation, set `Database:AutoCreate` to `false` and execute `Database/SmartPark_SSMS_Database.sql` in SSMS yourself. The initializer only creates the schema when the database is absent/empty and refuses to overwrite an unrecognized schema.
+5. Run the project.
+
+When enabled, `Data/DatabaseInitializer.cs` verifies the database extended-property marker `SmartParkSchemaVersion = ERD-FINAL-2026.12.14-member2-v2`. It safely upgrades a recognized v1 database by adding the optional parking-session `DriverId`, its foreign key/index, and `SecurityLogs`; it does not assume that the presence of `dbo.Users` proves the database is correct.
+
+### First local Cashier account
+
+The login page is available at `/Account/Login`. For a local first-run account, set these values with .NET User Secrets from the project directory; the password is stored outside the repository:
+
+```powershell
+dotnet user-secrets set "BootstrapCashier:UserName" "cashier"
+dotnet user-secrets set "BootstrapCashier:Password" "<choose-a-strong-local-password>"
+dotnet user-secrets set "BootstrapCashier:FullName" "Local Cashier"
+```
+
+The bootstrap creates a Cashier role and account only when the username does not already exist. It will not reset an existing password or grant Cashier access to an existing non-Cashier account. After the first successful startup, remove the local bootstrap secrets if they are no longer needed:
+
+```powershell
+dotnet user-secrets remove "BootstrapCashier:UserName"
+dotnet user-secrets remove "BootstrapCashier:Password"
+dotnet user-secrets remove "BootstrapCashier:FullName"
+```
 
 ## Important: existing SmartParkDB from the previous SQL file
 The earlier SQL file created a different schema. This updated clean installer will not alter, drop or overwrite that existing database. If `SmartParkDB` already contains tables without the expected schema marker, the application stops with a clear error rather than silently using the wrong schema.
@@ -40,7 +66,7 @@ Before moving to the new schema:
 Do not run this clean-install script over an existing older schema. It is not an in-place data migration script.
 
 ## ERD-to-model file mapping
-The file names in the group allocation are retained. Where the C# model name differs from the physical SQL table name, Member 1 should configure the EF Core table mapping accordingly:
+Business models are under `Models/Business/`. Identity and security-log mappings are in `Data/ApplicationDbContext.cs`; parking, membership, vehicle, and payment mappings are in `Data/Business/SmartParkBusinessDbContext.cs`.
 
 | C# model file | SQL Server table |
 |---|---|
@@ -52,7 +78,7 @@ The file names in the group allocation are retained. Where the C# model name dif
 | `Models/Business/VehicleDriver.cs` | `dbo.VehicleDrivers` |
 | `Models/Business/ParkingFloor.cs` | `dbo.ParkingFloors` |
 | `Models/Business/ParkingZone.cs` | `dbo.ParkingZones` |
-| `Models/Business/ParkingSlot.cs` | `dbo.ParkingSpots` |
+| `Models/Business/ParkingSpot.cs` | `dbo.ParkingSpots` |
 | `Models/Business/ParkingRate.cs` | `dbo.ParkingRates` |
 | `Models/Business/MembershipPlan.cs` | `dbo.MembershipPlans` |
 | `Models/Business/Membership.cs` | `dbo.ParkingMemberships` |
@@ -60,13 +86,9 @@ The file names in the group allocation are retained. Where the C# model name dif
 | `Models/Business/ParkingSpotHistory.cs` | `dbo.ParkingSpotHistories` |
 | `Models/Business/MembershipPayment.cs` | `dbo.MembershipPayments` |
 | `Models/Business/ParkingPayment.cs` | `dbo.ParkingPayments` |
-| `Models/Business/ParkingRefund.cs` | `dbo.ParkingRefunds` |
 | `Models/Business/PaymentMethod.cs` | `dbo.PaymentMethods` |
-| `Models/Business/Notification.cs` | `dbo.Notifications` |
-| `Models/Business/EmailLog.cs` | `dbo.EmailLogs` |
-| `Models/Business/AuditLog.cs` | `dbo.AuditLogs` |
 
-`UserRoles` and the four Identity support tables are managed through the Identity configuration. There is no single `dbo.Payments` table: membership payments, parking payments and refunds are stored separately. `Payment.cs` remains in the requested file structure as a shared payment abstraction/DTO placeholder unless the team decides to remove or repurpose it.
+`UserRoles` and the four Identity support tables are managed through the Identity configuration. There is no single `dbo.Payments` table: membership and parking payments are stored separately.
 
 ## Run SQL separately in SSMS
 Open `Database/SmartPark_SSMS_Database.sql` and execute it in SQL Server Management Studio. The script reports the total table count and table names at the end.
@@ -89,4 +111,10 @@ Use the agreed feature branches:
 Do not push `bin/`, `obj/`, local database files, passwords or private connection strings. Work in a feature branch and submit a Pull Request to `main` for review.
 
 ## Current implementation status
-This is still a starter structure, not a completed application. Login, CRUD, EF Core mappings, migrations, fee calculation, payment processing and notification logic must be implemented by the assigned members. The SQL installer and ZIP structure were reviewed in this environment, but the .NET application could not be built or run here because the .NET SDK / SQL Server runtime is not available in the working environment.
+The payment area now maps the existing payment tables, lists recent parking and membership payments, and records manual payments using the saved session/membership fee and an active payment method. Payment entries are immutable from the UI; receipt identifiers are internal references, not fiscal receipt numbering. No payment gateway or refund workflow is implemented.
+
+`ApplicationDbContext` now derives from `IdentityDbContext<User, Role, string>` and maps Identity to the existing SQL tables (`Users`, `Roles`, `UserRoles`, `UserClaims`, `UserLogins`, `RoleClaims`, and `UserTokens`). It is registered with EF Core and ASP.NET Core Identity in `Program.cs`. A username/password login and logout flow is implemented; public registration remains disabled, and the custom active-user check is applied at sign-in.
+
+Anonymous requests to `/Payments` are redirected to the login page; signed-in users without the Cashier role see an Access Denied page. The clean-install SQL seed includes Cashier. Existing schema-versioned databases are not automatically altered, so add the role through the approved database process if needed. Parking payment recording depends on Member 3's parking-session/fee flow. Membership payments depend on Member 4's membership records and agreed fee. Payment timing, refunds, corrections, membership activation rules and provider verification remain unimplemented until the team approves their policies.
+
+The project builds with the installed .NET SDK. The SQL Server schema was not initialized or modified during implementation, so verify database connectivity and the payment workflows against a disposable/test database after the teammate-owned dependencies are integrated.

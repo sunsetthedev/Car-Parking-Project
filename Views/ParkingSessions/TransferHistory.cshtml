@@ -1,0 +1,4 @@
+@model IReadOnlyList<Car_Parking_Project.ViewModels.SpotTransferHistoryViewModel>
+@{ ViewData["Title"] = "Spot transfer history"; }
+<div class="page-header"><div><span class="eyebrow">PARKING AUDIT TRAIL</span><h1>Spot transfer history</h1><p class="page-subtitle">Parking session #@ViewBag.SessionId</p></div><a class="btn btn-light rounded-pill px-4" asp-action="Active">← Back to active parking</a></div>
+<div class="panel panel-body"><table class="table"><thead><tr><th>Previous spot</th><th>New spot</th><th>Changed at (UTC)</th><th>Reason</th></tr></thead><tbody>@foreach (var item in Model) { <tr><td>@item.PreviousSpotNumber</td><td>@item.NewSpotNumber</td><td>@item.ChangedAt.ToString("yyyy-MM-dd HH:mm")</td><td>@(item.Reason ?? "—")</td></tr> } @if (!Model.Any()) { <tr><td colspan="4" class="text-secondary">No transfer has been recorded for this session.</td></tr> }</tbody></table></div>

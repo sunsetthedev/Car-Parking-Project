@@ -1,0 +1,29 @@
+@model IReadOnlyList<Car_Parking_Project.ViewModels.ActiveParkingViewModel>
+@{ ViewData["Title"] = "Active parking"; }
+<div class="page-header"><div><span class="eyebrow">LIVE PARKING FLOOR</span><h1>Active parking</h1><p class="page-subtitle">A live working list of vehicles currently occupying a parking spot.</p></div>
+    @if (User.IsInRole("Staff")) { <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary px-4" asp-action="Entry">＋ Vehicle entry</a><a class="btn btn-light px-4" asp-action="Exit">Vehicle exit</a></div> }
+</div>
+<div class="active-count-card mb-3"><div><strong>@Model.Count</strong><span>vehicle(s) currently parked</span></div><span class="active-count-icon"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM7 7V4h10v3M7 12h4M7 16h10" /></svg></span></div>
+<div class="panel directory-panel">
+    <div class="directory-toolbar"><div class="directory-toolbar-title"><strong>Current parking sessions</strong><span>Review tickets, assigned drivers, spots and elapsed parking time.</span></div><a class="btn btn-outline-primary px-3" asp-action="History">View parking history <span>→</span></a></div>
+    <div class="directory-table-wrap"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Ticket</th><th>Vehicle</th><th>Customer / Category</th><th>Driver</th><th>Spot</th><th>Entry time (UTC)</th><th>Duration</th><th class="text-end">Actions</th></tr></thead><tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td><a asp-action="Ticket" asp-route-id="@item.ParkingSessionId">@item.TicketNumber</a></td>
+                <td><div class="session-vehicle"><strong>@item.PlateNumber</strong><span>Parking session #@item.ParkingSessionId</span></div></td>
+                <td>@(item.CustomerName ?? "Walk-in")<div class="small text-secondary">@item.ParkingCategory</div></td>
+                <td>@(item.DriverName ?? "Not recorded")</td>
+                <td><span class="badge-soft">@item.SpotNumber</span></td>
+                <td>@item.EntryTime.ToString("dd MMM yyyy · HH:mm")</td>
+                <td><span class="count-chip">@TimeSpan.FromMinutes(item.ParkedMinutes).ToString(@"d\.hh\:mm")</span></td>
+                <td class="text-end"><div class="table-actions">
+                    @if (User.IsInRole("Staff")) { <a class="btn btn-sm btn-light" asp-action="TransferSpot" asp-route-id="@item.ParkingSessionId">Move spot</a> }
+                    <a class="btn btn-sm btn-outline-primary" asp-action="TransferHistory" asp-route-id="@item.ParkingSessionId">History</a>
+                </div></td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="8"><div class="empty-state">The parking floor is clear. No active sessions were found.</div></td></tr> }
+    </tbody></table></div></div>
+    <div class="directory-footnote">Session durations are based on the value returned by the parking service. Times are displayed as UTC.</div>
+</div>

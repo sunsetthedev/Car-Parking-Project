@@ -10,6 +10,9 @@
         const closeButtons =
             form.querySelectorAll('[data-m3-close]');
 
+        if (!dialog || !error || !submit) return;
+
+        const originalText = submit.textContent;
         let busy = false;
 
         // Prevent closing while saving
@@ -46,6 +49,9 @@
             }
 
             busy = true;
+            dialog.setAttribute("aria-busy", "true");
+            submit.textContent = "Saving...";
+            let saved = false;
 
             submit.disabled = true;
 
@@ -80,6 +86,7 @@
                 // Success
                 if (result.success === true) {
 
+                    saved = true;
                     window.location.reload();
 
                     return;
@@ -101,13 +108,17 @@
 
             } finally {
 
-                busy = false;
+                if (!saved) {
+                    busy = false;
+                    dialog.removeAttribute("aria-busy");
+                    submit.textContent = originalText;
 
                 submit.disabled = false;
 
                 closeButtons.forEach(button => {
                     button.disabled = false;
                 });
+                }
 
             }
 

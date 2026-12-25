@@ -1,0 +1,131 @@
+﻿@model SmartPark.ViewModels.EditUserViewModel
+
+@{
+    ViewData["Title"] = "Edit User";
+}
+
+<div class="user-form-page">
+
+    <div class="user-form-heading">
+        <div>
+            <h2>Edit User</h2>
+            <p>Update user information and account settings.</p>
+        </div>
+
+        <a asp-action="Index" class="user-back-link">
+            ← Back to Users
+        </a>
+    </div>
+
+    <div class="user-form-card">
+
+        <div class="user-form-card-header">
+            <div class="user-form-icon">👤</div>
+
+            <div>
+                <h4>User Information</h4>
+                <p>Edit the details below and save your changes.</p>
+            </div>
+        </div>
+
+        <form asp-action="Edit" method="post">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden" asp-for="Id" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3">
+            </div>
+
+            <div class="user-form-grid">
+
+                <div class="user-form-group">
+                    <label asp-for="FullName">Full Name</label>
+
+                    <input asp-for="FullName"
+                           class="smartpark-input"
+                           placeholder="Enter full name" />
+
+                    <span asp-validation-for="FullName"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="user-form-group">
+                    <label asp-for="UserName">Username</label>
+
+                    <input asp-for="UserName"
+                           class="smartpark-input"
+                           placeholder="Enter username" />
+
+                    <span asp-validation-for="UserName"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="user-form-group">
+                    <label asp-for="Email">Email Address</label>
+
+                    <input asp-for="Email"
+                           class="smartpark-input"
+                           placeholder="Enter email address" />
+
+                    <span asp-validation-for="Email"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="user-form-group">
+                    <label asp-for="Role">User Role</label>
+
+                    <select asp-for="Role"
+                            asp-items="@(new SelectList(ViewBag.Roles))"
+                            class="smartpark-input">
+                        <option value="">Select Role</option>
+                    </select>
+
+                    <span asp-validation-for="Role"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <div class="user-status-box">
+
+                <div class="user-status-info">
+                    <strong>Account Status</strong>
+                    <p>Enable or disable this user's account.</p>
+                </div>
+
+                <div class="user-active-check">
+                    <input asp-for="IsActive"
+                           type="checkbox"
+                           class="user-active-checkbox" />
+
+                    <label asp-for="IsActive">
+                        Active Account
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="user-form-actions">
+
+                <a asp-action="Index"
+                   class="user-cancel-btn">
+                    Cancel
+                </a>
+
+                <button type="submit"
+                        class="user-submit-btn">
+                    Save Changes
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

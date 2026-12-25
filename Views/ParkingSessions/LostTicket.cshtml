@@ -1,0 +1,72 @@
+@model Car_Parking_Project.ViewModels.VehicleExitViewModel?
+@{
+    ViewData["Title"] = "Lost ticket";
+}
+
+<div class="page-header">
+    <div>
+        <span class="eyebrow">PARKING SUPPORT</span>
+        <h1>Lost ticket management</h1>
+        <p class="page-subtitle">Find an active session using the vehicle plate or a known ticket number.</p>
+    </div>
+    <a class="btn btn-light rounded-pill px-4" asp-action="Active">← Active parking</a>
+</div>
+
+<div class="panel panel-body">
+    <form asp-action="LostTicket" method="get" class="row g-2">
+        <div class="col-sm-8 col-lg-6">
+            <input name="search" value="@ViewBag.Search" class="form-control" placeholder="Vehicle plate or ticket number" required />
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-primary rounded-pill px-4">Find session</button>
+        </div>
+    </form>
+
+    @if (ViewBag.LookupMessage != null)
+    {
+        <div class="alert alert-warning mt-3">@ViewBag.LookupMessage</div>
+    }
+
+    @if (Model != null)
+    {
+        <hr class="my-4" />
+        <h5 class="fw-bold">
+            @Model.PlateNumber
+            <span class="badge-soft ms-2">@Model.TicketNumber</span>
+        </h5>
+        <p class="text-secondary">Customer: @(Model.CustomerName ?? "—") · Spot: @Model.SpotNumber</p>
+
+        @if (User.IsInRole("Staff"))
+        {
+            if (Model.IsTicketLost)
+            {
+                <div class="alert alert-info">This session has already been reported as a lost ticket.</div>
+            }
+            else
+            {
+                <form asp-action="ReportLostTicket" method="post" onsubmit="return confirm('Report this active ticket as lost?');">
+                    <input type="hidden" name="identifier" value="@Model.TicketNumber" />
+                    <button class="btn btn-outline-danger rounded-pill px-4">Report ticket as lost</button>
+                </form>
+            }
+        }
+
+        @if (User.IsInRole("Admin") && Model.IsTicketLost && Model.LostTicketApprovedAt == null)
+        {
+            <form asp-action="ApproveLostTicket" method="post" class="mt-3">
+                <input type="hidden" name="sessionId" value="@Model.ParkingSessionId" />
+                <button class="btn btn-primary rounded-pill px-4">Approve lost ticket</button>
+            </form>
+        }
+        else if (User.IsInRole("Admin") && Model.IsTicketLost && Model.LostTicketApprovedAt != null)
+        {
+            <div class="alert alert-success mt-3">This lost ticket has already been approved.</div>
+        }
+        else if (User.IsInRole("Admin") && !Model.IsTicketLost)
+        {
+            <div class="alert alert-secondary mt-3">Staff must report a lost ticket before Admin can approve it.</div>
+        }
+    }
+
+    <div class="small text-secondary mt-4">Lost-ticket fee assessment and payment are processed by the Member 4 module. Approval is recorded by Admin.</div>
+</div>
