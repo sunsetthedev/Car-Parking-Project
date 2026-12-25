@@ -679,7 +679,7 @@ public class MembershipService : IMembershipService
                 (membershipItem.MembershipStatus == "Active" ||
                  membershipItem.MembershipStatus == "Pending" ||
                  membershipItem.MembershipStatus == "Suspended"))
-            .Select(membershipItem => membershipItem.ReservedParkingSpotId.Value)
+            .Select(membershipItem => membershipItem.ReservedParkingSpotId.GetValueOrDefault())
             .ToListAsync();
 
         // 2. Get occupied spot IDs

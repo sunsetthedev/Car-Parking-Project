@@ -1,0 +1,19 @@
+@model Car_Parking_Project.ViewModels.VehicleExitViewModel
+@{ ViewData["Title"] = "Parking ticket"; }
+<div class="page-header no-print"><div><span class="eyebrow">ENTRY CONFIRMATION</span><h1>Parking ticket created</h1><p class="page-subtitle">The vehicle entry has been recorded and a parking spot has been assigned.</p></div><a class="btn btn-light px-4" asp-action="Active">Back to active parking <span>→</span></a></div>
+<div class="ticket-paper">
+    <div class="d-flex justify-content-between align-items-start gap-3"><div><span class="eyebrow">SMARTPARK · PARKING TICKET</span><h2 class="fw-bold mt-2 mb-1">Entry pass</h2><p class="text-secondary small mb-0">Please keep this reference for vehicle collection.</p></div><span class="badge-soft">@Model.SessionStatus</span></div>
+    <hr class="my-4" />
+    <div class="small text-secondary fw-bold mb-1" style="letter-spacing:1px">TICKET NUMBER</div><div class="ticket-code">@Model.TicketNumber</div>
+    <div class="row g-3 mt-3">
+        <div class="col-6"><div class="ticket-detail"><span>Vehicle plate</span><strong class="fs-5">@Model.PlateNumber</strong></div></div>
+        <div class="col-6"><div class="ticket-detail"><span>Parking spot</span><strong class="fs-5">@Model.SpotNumber</strong></div></div>
+        <div class="col-6"><div class="ticket-detail"><span>Customer</span><strong>@(Model.CustomerName ?? "Walk-in / Unassigned")</strong></div></div>
+        <div class="col-6"><div class="ticket-detail"><span>Driver</span><strong>@(Model.DriverName ?? "Not recorded")</strong></div></div>
+        <div class="col-6"><div class="ticket-detail"><span>Entry time (UTC)</span><strong>@Model.EntryTime.ToString("dd MMM yyyy · HH:mm")</strong></div></div>
+        <div class="col-6"><div class="ticket-detail"><span>Session</span><strong>#@Model.ParkingSessionId</strong></div></div>
+    </div>
+    <div class="ticket-instruction mt-4"><strong>At the exit counter</strong><span>Present this ticket number or the vehicle plate. Keep the ticket safe until the parking session is closed.</span></div>
+    <div class="ticket-brandline"><span>SMARTPARK</span><span>Thank you for parking with us.</span></div>
+</div>
+<div class="d-flex justify-content-center flex-wrap gap-2 mb-5 no-print"><button class="btn btn-primary px-4" type="button" onclick="window.print()">Print ticket <span>↗</span></button><a class="btn btn-outline-primary px-4" asp-action="Entry">Register next vehicle</a><a class="btn btn-light px-4" asp-action="Active">Active parking</a></div>

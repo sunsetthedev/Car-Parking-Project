@@ -1,0 +1,42 @@
+@model Car_Parking_Project.ViewModels.VehicleExitViewModel?
+@{ ViewData["Title"] = "Vehicle exit"; }
+<div class="page-header"><div><span class="eyebrow">PARKING OPERATIONS · STAFF</span><h1>Vehicle exit</h1><p class="page-subtitle">Locate an active session by ticket number or vehicle plate, then complete the payment and exit checks.</p></div><a class="btn btn-light px-4" asp-action="Active">Active parking <span>→</span></a></div>
+<div class="panel panel-body">
+    <div class="workflow-panel-title"><span class="workflow-icon"><svg viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6M20 5v14" /></svg></span><div><h2>Find an active session</h2><p>Use the plate number or the ticket reference shown on the entry pass.</p></div></div>
+    <form asp-action="Exit" method="get" class="exit-search-form"><div class="flex-grow-1"><label class="form-label" for="exitSearch">Ticket number or plate number</label><input id="exitSearch" name="search" value="@ViewBag.Search" class="form-control" placeholder="Enter ticket number or vehicle plate" required autocomplete="off" /></div><button class="btn btn-primary px-4" type="submit">Find session <span>→</span></button></form>
+    @if (ViewBag.LookupMessage != null) { <div class="status-note status-note-warning mt-3">@ViewBag.LookupMessage</div> }
+    @if (Model != null)
+    {
+        <div class="exit-session-card mt-4">
+            <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap"><div><span class="eyebrow">ACTIVE SESSION FOUND</span><h3 class="entry-plate-title">@Model.PlateNumber</h3><p class="text-secondary small mb-0">Ticket reference: <strong>@Model.TicketNumber</strong></p></div><span class="badge-soft">@Model.SessionStatus</span></div>
+            <div class="row g-3 mt-2">
+                <div class="col-sm-6 col-lg-4"><div class="ticket-detail"><span>Customer</span><strong>@(Model.CustomerName ?? "Walk-in / Unassigned")</strong></div></div>
+                <div class="col-sm-6 col-lg-4"><div class="ticket-detail"><span>Driver</span><strong>@(Model.DriverName ?? "Not recorded")</strong></div></div>
+                <div class="col-sm-6 col-lg-4"><div class="ticket-detail"><span>Parking spot</span><strong>@Model.SpotNumber</strong></div></div>
+                <div class="col-sm-6 col-lg-4"><div class="ticket-detail"><span>Entry time (UTC)</span><strong>@Model.EntryTime.ToString("dd MMM yyyy · HH:mm")</strong></div></div>
+                <div class="col-sm-6 col-lg-4"><div class="ticket-detail"><span>Elapsed time</span><strong>@TimeSpan.FromMinutes(Model.ParkedMinutes).ToString(@"d\.hh\:mm")</strong></div></div>
+                <div class="col-sm-6 col-lg-4"><div class="ticket-detail"><span>Parking fee</span><strong>@(Model.ParkingFee.HasValue ? Model.ParkingFee.Value.ToString("N2") : "Not calculated")</strong></div></div>
+            </div>
+            @if (Model.IsTicketLost && Model.LostTicketApprovedAt == null)
+            {
+                <div class="status-note status-note-warning mt-3"><strong>Admin approval required.</strong> This ticket is reported as lost. Admin must approve the report before Staff can complete vehicle exit.</div>
+            }
+            else if (!Model.ParkingFee.HasValue)
+            {
+                <div class="status-note status-note-warning mt-3"><strong>Fee calculation pending.</strong> Use the Member 4 parking-fee screen first. The vehicle cannot exit until the fee calculation is saved.</div>
+            }
+            else if (Model.ParkingFee.Value > 0 && !Model.IsPaymentCompleted)
+            {
+                <div class="status-note status-note-warning mt-3"><strong>Payment pending.</strong> Payment is not recorded as Paid yet. Complete the payment process before confirming vehicle exit.</div>
+            }
+            else
+            {
+                <div class="status-note status-note-success mt-3">@(Model.ParkingFee.Value == 0 ? "No payment is required for this session." : "Payment is recorded as Paid.") @if (Model.IsTicketLost) { <span>Admin has approved the lost-ticket report.</span> } The vehicle can now exit and the spot can be released.</div>
+                <form asp-action="ConfirmExit" method="post" class="mt-3" onsubmit="return confirm('Confirm that all exit checks are complete? The parking spot will be released.');">
+                    <input type="hidden" name="sessionId" value="@Model.ParkingSessionId" />
+                    <button class="btn btn-primary px-4" type="submit">Confirm vehicle exit and release spot <span>→</span></button>
+                </form>
+            }
+        </div>
+    }
+</div>

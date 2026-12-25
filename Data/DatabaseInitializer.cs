@@ -6,7 +6,8 @@ namespace SmartPark.Data;
 public static class DatabaseInitializer
 {
     private const string DatabaseName = "SmartParkDB";
-    private const string ExpectedSchemaVersion = "ERD-FINAL-2026.12.12-v1";
+    private const string ExpectedSchemaVersion = "ERD-FINAL-2026.12.14-member2-v2";
+    private const string PreviousSchemaVersion = "ERD-FINAL-2026.12.12-v1";
 
     public static async Task InitializeAsync(string masterConnectionString, string contentRoot)
     {
@@ -21,7 +22,7 @@ public static class DatabaseInitializer
         var state = await GetDatabaseStateAsync(connection);
         if (state == 1)
         {
-            await EnsureSecurityLogsTableAsync(connection);
+            await EnsureCurrentSchemaAsync(connection);
             return;
         }
 
@@ -59,15 +60,19 @@ public static class DatabaseInitializer
                 "Check the SQL Server output and database permissions.");
         }
 
-        await EnsureSecurityLogsTableAsync(connection);
+        await EnsureCurrentSchemaAsync(connection);
     }
 
-    private static async Task EnsureSecurityLogsTableAsync(SqlConnection connection)
+    private static async Task EnsureCurrentSchemaAsync(SqlConnection connection)
     {
         const string sql = """
-            IF OBJECT_ID(N'SmartParkDB.dbo.SecurityLogs', N'U') IS NULL
+            USE SmartParkDB;
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
+
+            IF OBJECT_ID(N'dbo.SecurityLogs', N'U') IS NULL
             BEGIN
-                CREATE TABLE SmartParkDB.dbo.SecurityLogs
+                CREATE TABLE dbo.SecurityLogs
                 (
                     SecurityLogId int IDENTITY(1,1) NOT NULL,
                     UserId nvarchar(max) NULL,
@@ -78,6 +83,48 @@ public static class DatabaseInitializer
                     CONSTRAINT PK_SecurityLogs PRIMARY KEY (SecurityLogId)
                 );
             END;
+
+            IF OBJECT_ID(N'dbo.ParkingSessions', N'U') IS NULL
+               OR OBJECT_ID(N'dbo.Drivers', N'U') IS NULL
+            BEGIN
+                ;THROW 51020, 'The recognized SmartPark schema is missing parking session or driver tables.', 1;
+            END;
+
+            IF COL_LENGTH(N'dbo.ParkingSessions', N'DriverId') IS NULL
+                ALTER TABLE dbo.ParkingSessions ADD DriverId int NULL;
+
+            IF NOT EXISTS
+            (
+                SELECT 1 FROM sys.foreign_keys
+                WHERE name = N'FK_ParkingSessions_Drivers'
+                  AND parent_object_id = OBJECT_ID(N'dbo.ParkingSessions')
+            )
+                ALTER TABLE dbo.ParkingSessions
+                    ADD CONSTRAINT FK_ParkingSessions_Drivers
+                    FOREIGN KEY (DriverId) REFERENCES dbo.Drivers(DriverId);
+
+            IF NOT EXISTS
+            (
+                SELECT 1 FROM sys.indexes
+                WHERE name = N'IX_ParkingSessions_DriverId'
+                  AND object_id = OBJECT_ID(N'dbo.ParkingSessions')
+            )
+                CREATE INDEX IX_ParkingSessions_DriverId ON dbo.ParkingSessions(DriverId);
+
+            IF EXISTS
+            (
+                SELECT 1 FROM sys.extended_properties
+                WHERE class = 0 AND name = N'SmartParkSchemaVersion'
+            )
+                EXEC sys.sp_updateextendedproperty
+                    @name = N'SmartParkSchemaVersion',
+                    @value = N'ERD-FINAL-2026.12.14-member2-v2';
+            ELSE
+                EXEC sys.sp_addextendedproperty
+                    @name = N'SmartParkSchemaVersion',
+                    @value = N'ERD-FINAL-2026.12.14-member2-v2';
+
+            COMMIT TRANSACTION;
             """;
 
         await using var command = new SqlCommand(sql, connection);
@@ -103,12 +150,13 @@ SELECT CASE WHEN EXISTS
     FROM SmartParkDB.sys.extended_properties AS ep
     WHERE ep.class = 0
       AND ep.name = N'SmartParkSchemaVersion'
-      AND CONVERT(nvarchar(128), ep.value) = @SchemaVersion
+      AND CONVERT(nvarchar(128), ep.value) IN (@SchemaVersion, @PreviousSchemaVersion)
 ) THEN 1 ELSE 0 END;";
 
         await using (var versionCheck = new SqlCommand(versionSql, connection))
         {
             versionCheck.Parameters.AddWithValue("@SchemaVersion", ExpectedSchemaVersion);
+            versionCheck.Parameters.AddWithValue("@PreviousSchemaVersion", PreviousSchemaVersion);
             if (Convert.ToInt32(await versionCheck.ExecuteScalarAsync()) == 1)
                 return 1;
         }

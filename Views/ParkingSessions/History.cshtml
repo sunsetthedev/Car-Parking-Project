@@ -1,0 +1,17 @@
+@model IReadOnlyList<Car_Parking_Project.ViewModels.ActiveParkingViewModel>
+@{ ViewData["Title"] = "Parking history"; }
+<div class="page-header"><div><span class="eyebrow">PARKING RECORDS</span><h1>Parking history</h1><p class="page-subtitle">Search and review recorded vehicle entry and exit sessions, including the driver and spot history.</p></div><a class="btn btn-light px-4" asp-action="Active">Active parking <span>→</span></a></div>
+<div class="active-count-card mb-3"><div><strong>@Model.Count</strong><span>session record(s) in this view</span></div><span class="active-count-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM8 3v4M16 3v4M8 11h8M8 15h5" /></svg></span></div>
+<div class="panel directory-panel">
+    <div class="directory-toolbar"><div class="directory-toolbar-title"><strong>Session records</strong><span>Search by ticket reference or vehicle plate.</span></div>
+        <form method="get" class="directory-search"><input name="search" value="@(ViewData["Search"])" class="form-control" placeholder="Search ticket or plate…" aria-label="Search parking history"/><button class="btn btn-outline-primary px-3">Search</button><a class="btn btn-light px-3" asp-action="History">Clear</a></form>
+    </div>
+    <div class="directory-table-wrap"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Ticket</th><th>Vehicle</th><th>Customer / Category</th><th>Driver</th><th>Spot</th><th>Entry (UTC)</th><th>Exit (UTC)</th><th>Duration</th><th>Status</th></tr></thead><tbody>
+        @foreach (var item in Model)
+        {
+            <tr><td><a asp-action="Ticket" asp-route-id="@item.ParkingSessionId">@item.TicketNumber</a></td><td><strong>@item.PlateNumber</strong></td><td>@(item.CustomerName ?? "Walk-in")<div class="small text-secondary">@item.ParkingCategory</div></td><td>@(item.DriverName ?? "Not recorded")</td><td><span class="badge-soft">@item.SpotNumber</span></td><td>@item.EntryTime.ToString("dd MMM yyyy · HH:mm")</td><td>@(item.ExitTime?.ToString("dd MMM yyyy · HH:mm") ?? "—")</td><td>@TimeSpan.FromMinutes(item.ParkedMinutes).ToString(@"d\.hh\:mm")</td><td><span class="badge @(item.SessionStatus == "Active" ? "bg-success" : "bg-secondary")">@item.SessionStatus</span></td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="9"><div class="empty-state">No parking history found. Try another ticket number or plate.</div></td></tr> }
+    </tbody></table></div></div>
+    <div class="directory-footnote">Showing @Model.Count session record(s) returned by the current search. Entry and exit timestamps are displayed as UTC.</div>
+</div>

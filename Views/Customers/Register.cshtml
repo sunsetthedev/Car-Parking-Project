@@ -1,0 +1,9 @@
+@model Car_Parking_Project.ViewModels.CustomerRegistrationViewModel
+@{ ViewData["Title"] = "Register customer"; }
+<div class="page-header"><div><span class="eyebrow">CUSTOMER MANAGEMENT</span><h1>Register customer</h1><p class="page-subtitle">Member number is generated automatically after saving.</p></div><a class="btn btn-light rounded-pill px-4" asp-action="Index">← Back to customers</a></div>
+<div class="panel"><div class="panel-body">
+<form asp-action="Register" method="post"><div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="row g-3"><div class="col-md-6"><label asp-for="CustomerName" class="form-label"></label><input asp-for="CustomerName" class="form-control"/><span asp-validation-for="CustomerName" class="text-danger"></span></div><div class="col-md-6"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control"/><span asp-validation-for="PhoneNumber" class="text-danger"></span></div><div class="col-md-6"><label asp-for="NRCNumber" class="form-label"></label><input asp-for="NRCNumber" class="form-control"/><span asp-validation-for="NRCNumber" class="text-danger"></span></div><div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control"/><span asp-validation-for="Email" class="text-danger"></span></div><div class="col-12"><label asp-for="Address" class="form-label"></label><textarea asp-for="Address" class="form-control" rows="3"></textarea><span asp-validation-for="Address" class="text-danger"></span></div></div>
+<div class="d-flex gap-2 mt-4"><button class="btn btn-primary rounded-pill px-4" type="submit">Save customer</button><a class="btn btn-light rounded-pill px-4" asp-action="Index">Cancel</a></div>
+</form></div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

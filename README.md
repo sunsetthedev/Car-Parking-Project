@@ -12,7 +12,8 @@ SmartPark is a four-member ASP.NET Core MVC project for supermarket parking oper
 `Database/SmartPark_SSMS_Database.sql` is the current SQL Server schema and is aligned to `SmartPark_Full_Final_ERD.drawio`:
 - 22 business tables represented in the ERD.
 - 4 additional ASP.NET Core Identity support tables: `UserClaims`, `UserLogins`, `RoleClaims`, `UserTokens`.
-- 26 tables expected in total.
+- `SecurityLogs` for the integrated security event log.
+- 27 tables expected in total.
 - The parking-area relationship is `ParkingFloors -> ParkingZones -> ParkingSpots`.
 - `ParkingSpots` stores `ParkingZoneId`; it does not duplicate `ParkingFloorId`.
 - `ParkingRates` is the global parking rate table and has no `ParkingZoneId`.
@@ -33,7 +34,7 @@ The SQL script includes the ERD columns, primary keys, foreign keys and unique k
 4. To disable automatic creation, set `Database:AutoCreate` to `false` and execute `Database/SmartPark_SSMS_Database.sql` in SSMS yourself. The initializer only creates the schema when the database is absent/empty and refuses to overwrite an unrecognized schema.
 5. Run the project.
 
-When enabled, `Data/DatabaseInitializer.cs` runs the SQL file and verifies the database extended-property marker `SmartParkSchemaVersion = ERD-FINAL-2026.12.12-v1`; it does not assume that the presence of `dbo.Users` proves the database is correct.
+When enabled, `Data/DatabaseInitializer.cs` verifies the database extended-property marker `SmartParkSchemaVersion = ERD-FINAL-2026.12.14-member2-v2`. It safely upgrades a recognized v1 database by adding the optional parking-session `DriverId`, its foreign key/index, and `SecurityLogs`; it does not assume that the presence of `dbo.Users` proves the database is correct.
 
 ### First local Cashier account
 
@@ -65,33 +66,29 @@ Before moving to the new schema:
 Do not run this clean-install script over an existing older schema. It is not an in-place data migration script.
 
 ## ERD-to-model file mapping
-The current checkout places the business model files under `Models/Dummy/`. Identity mappings for `Users`, `Roles`, and Identity support tables are in `Data/ApplicationDbContext.cs`; payment mappings are in `Data/Business/SmartParkBusinessDbContext.cs`. The remaining business-table mappings are still teammate integration work:
+Business models are under `Models/Business/`. Identity and security-log mappings are in `Data/ApplicationDbContext.cs`; parking, membership, vehicle, and payment mappings are in `Data/Business/SmartParkBusinessDbContext.cs`.
 
 | C# model file | SQL Server table |
 |---|---|
 | `Models/User.cs` | `dbo.Users` |
 | `Models/Role.cs` | `dbo.Roles` |
-| `Models/Dummy/Customer.cs` | `dbo.Customers` |
-| `Models/Dummy/Driver.cs` | `dbo.Drivers` |
-| `Models/Dummy/Vehicle.cs` | `dbo.Vehicles` |
-| `Models/Dummy/VehicleDriver.cs` | `dbo.VehicleDrivers` |
-| `Models/Dummy/ParkingFloor.cs` | `dbo.ParkingFloors` |
-| `Models/Dummy/ParkingZone.cs` | `dbo.ParkingZones` |
-| `Models/Dummy/ParkingSlot.cs` | `dbo.ParkingSpots` |
-| `Models/Dummy/ParkingRate.cs` | `dbo.ParkingRates` |
-| `Models/Dummy/MembershipPlan.cs` | `dbo.MembershipPlans` |
-| `Models/Dummy/Membership.cs` | `dbo.ParkingMemberships` |
-| `Models/Dummy/ParkingSession.cs` | `dbo.ParkingSessions` |
-| `Models/Dummy/ParkingSpotHistory.cs` | `dbo.ParkingSpotHistories` |
-| `Models/Dummy/MembershipPayment.cs` | `dbo.MembershipPayments` |
-| `Models/Dummy/ParkingPayment.cs` | `dbo.ParkingPayments` |
-| `Models/Dummy/ParkingRefund.cs` | `dbo.ParkingRefunds` |
-| `Models/Dummy/PaymentMethod.cs` | `dbo.PaymentMethods` |
-| `Models/Dummy/Notification.cs` | `dbo.Notifications` |
-| `Models/Dummy/EmailLog.cs` | `dbo.EmailLogs` |
-| `Models/Dummy/AuditLog.cs` | `dbo.AuditLogs` |
+| `Models/Business/Customer.cs` | `dbo.Customers` |
+| `Models/Business/Driver.cs` | `dbo.Drivers` |
+| `Models/Business/Vehicle.cs` | `dbo.Vehicles` |
+| `Models/Business/VehicleDriver.cs` | `dbo.VehicleDrivers` |
+| `Models/Business/ParkingFloor.cs` | `dbo.ParkingFloors` |
+| `Models/Business/ParkingZone.cs` | `dbo.ParkingZones` |
+| `Models/Business/ParkingSpot.cs` | `dbo.ParkingSpots` |
+| `Models/Business/ParkingRate.cs` | `dbo.ParkingRates` |
+| `Models/Business/MembershipPlan.cs` | `dbo.MembershipPlans` |
+| `Models/Business/Membership.cs` | `dbo.ParkingMemberships` |
+| `Models/Business/ParkingSession.cs` | `dbo.ParkingSessions` |
+| `Models/Business/ParkingSpotHistory.cs` | `dbo.ParkingSpotHistories` |
+| `Models/Business/MembershipPayment.cs` | `dbo.MembershipPayments` |
+| `Models/Business/ParkingPayment.cs` | `dbo.ParkingPayments` |
+| `Models/Business/PaymentMethod.cs` | `dbo.PaymentMethods` |
 
-`UserRoles` and the four Identity support tables are managed through the Identity configuration. There is no single `dbo.Payments` table: membership payments, parking payments and refunds are stored separately. `Payment.cs` remains in the requested file structure as a shared payment abstraction/DTO placeholder unless the team decides to remove or repurpose it.
+`UserRoles` and the four Identity support tables are managed through the Identity configuration. There is no single `dbo.Payments` table: membership and parking payments are stored separately.
 
 ## Run SQL separately in SSMS
 Open `Database/SmartPark_SSMS_Database.sql` and execute it in SQL Server Management Studio. The script reports the total table count and table names at the end.

@@ -56,9 +56,56 @@
                     </a>
                 }
 
+                @if (User.IsInRole("Staff"))
+                {
+                    <a asp-controller="ParkingSessions"
+                       asp-action="Entry"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Entry" ? "active" : "")">
+                        <span class="sidebar-icon">P</span>
+                        <span class="sidebar-text">Vehicle entry</span>
+                    </a>
+                }
+
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <a asp-controller="ParkingSessions"
+                       asp-action="Active"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Active" ? "active" : "")">
+                        <span class="sidebar-icon">P</span>
+                        <span class="sidebar-text">Active sessions</span>
+                    </a>
+                    <a asp-controller="ParkingSessions"
+                       asp-action="History"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
+                        <span class="sidebar-icon">H</span>
+                        <span class="sidebar-text">Session history</span>
+                    </a>
+                }
+
                 @if (User.IsInRole("Admin"))
                 {
                     <div class="sidebar-label">MANAGEMENT</div>
+
+                    <a asp-controller="Customers"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")">
+                        <span class="sidebar-icon">C</span>
+                        <span class="sidebar-text">Customers</span>
+                    </a>
+
+                    <a asp-controller="Drivers"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Drivers" ? "active" : "")">
+                        <span class="sidebar-icon">D</span>
+                        <span class="sidebar-text">Drivers</span>
+                    </a>
+
+                    <a asp-controller="Vehicles"
+                       asp-action="Index"
+                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")">
+                        <span class="sidebar-icon">V</span>
+                        <span class="sidebar-text">Vehicles</span>
+                    </a>
 
                     <a asp-controller="MembershipPlans"
                        asp-action="Index"

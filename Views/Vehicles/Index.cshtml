@@ -1,2 +1,22 @@
+@model IReadOnlyList<SmartPark.Models.Business.Vehicle>
 @{ ViewData["Title"] = "Vehicles"; }
-<!-- Empty view scaffold: implement the Vehicles list page. -->
+<div class="page-header"><div><span class="eyebrow">VEHICLE DIRECTORY</span><h1>Vehicles</h1><p class="page-subtitle">Manage vehicle registrations, customer ownership and assigned driver relationships.</p></div><a class="btn btn-primary px-4" asp-action="Create"><span>＋</span> Register vehicle</a></div>
+<div class="directory-summary">
+    <div class="summary-card"><span class="summary-icon"><svg viewBox="0 0 24 24"><path d="m5 11 1.5-5h11L19 11M3 11h18v7H3zM6.5 18v2M17.5 18v2M6 14h.01M18 14h.01" /></svg></span><span class="summary-copy"><strong>@Model.Count</strong><span>Vehicles in this view</span></span></div>
+    <div class="summary-card"><span class="summary-icon"><svg viewBox="0 0 24 24"><path d="M4 19V8l8-5 8 5v11H4ZM8 19v-6h8v6" /></svg></span><span class="summary-copy"><strong>@Model.Count(x => x.CustomerId.HasValue)</strong><span>Customer-owned vehicles</span></span></div>
+    <div class="summary-card"><span class="summary-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" /></svg></span><span class="summary-copy"><strong>@Model.Count(x => !x.CustomerId.HasValue)</strong><span>Walk-in / unassigned vehicles</span></span></div>
+</div>
+<div class="panel directory-panel">
+    <div class="directory-toolbar"><div class="directory-toolbar-title"><strong>Registered vehicles</strong><span>Plate number is the quickest way to locate a vehicle.</span></div>
+        <form method="get" class="directory-search"><input name="search" value="@(ViewData["Search"])" class="form-control" placeholder="Search plate, customer or model…" aria-label="Search vehicles"/><button class="btn btn-outline-primary px-3">Search</button><a class="btn btn-light px-3" asp-action="Index">Clear</a></form>
+    </div>
+    <div class="directory-table-wrap"><div class="table-responsive"><table class="table align-middle">
+        <thead><tr><th>Plate number</th><th>Vehicle</th><th>Customer</th><th>Drivers</th><th class="text-end">Actions</th></tr></thead><tbody>
+        @foreach (var item in Model)
+        {
+            <tr><td><span class="badge-soft plate-chip">@item.PlateNumber</span></td><td><div class="person-copy"><strong>@(string.Join(" ", new[] { item.Brand, item.Model }.Where(x => !string.IsNullOrWhiteSpace(x))))</strong><small>@(item.VehicleType ?? "Vehicle") · @(item.Color ?? "Colour not set")</small></div></td><td>@(item.Customer?.CustomerName ?? "Walk-in / Unassigned")</td><td><span class="count-chip">@item.VehicleDrivers.Count(x => x.DeletedAt == null)</span></td><td class="text-end"><div class="table-actions"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.VehicleId">View</a><a class="btn btn-sm btn-light" asp-action="Edit" asp-route-id="@item.VehicleId">Edit</a></div></td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="5"><div class="empty-state">No vehicles found. Check the plate number or register a vehicle.</div></td></tr> }
+    </tbody></table></div></div>
+    <div class="directory-footnote">Showing @Model.Count vehicle record(s) returned by the current search. Walk-in vehicles can remain unassigned to a customer.</div>
+</div>
