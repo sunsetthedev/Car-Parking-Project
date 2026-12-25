@@ -60,6 +60,8 @@ function initializeRateForms() {
         function setBusy(busy) {
 
             isSubmitting = busy;
+            if (busy) dialog.setAttribute("aria-busy", "true");
+            else dialog.removeAttribute("aria-busy");
 
             submitButton.disabled = busy;
 
@@ -115,7 +117,7 @@ function initializeRateForms() {
 
                 });
 
-                if (!response.ok) {
+                if (!response.ok || response.redirected) {
 
                     throw new Error("Request failed.");
 
@@ -123,7 +125,7 @@ function initializeRateForms() {
 
                 const result = await response.json();
 
-                if (result.success) {
+                if (result.success === true) {
 
                     saved = true;
 

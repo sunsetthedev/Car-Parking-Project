@@ -46,7 +46,8 @@ document.addEventListener("click", function (event) {
 
         if (
             dialog instanceof HTMLDialogElement &&
-            dialog.open
+            dialog.open &&
+            dialog.getAttribute("aria-busy") !== "true"
         ) {
             dialog.close();
         }

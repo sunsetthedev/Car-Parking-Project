@@ -1,5 +1,4 @@
 // Note by Thiha: Descriptive lambda parameter names for readability.
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
@@ -9,6 +8,10 @@ namespace SmartPark.Services.Business;
 
 public class ParkingFloorService : IParkingFloorService
 {
+    // Note by Thiha: Keep existing database status values in one place.
+    private const string ActiveStatus = "Active";
+    private const string AvailableStatus = "Available";
+
     private readonly SmartParkBusinessDbContext _context;
 
     public ParkingFloorService(
@@ -49,7 +52,7 @@ public class ParkingFloorService : IParkingFloorService
                         spotItem.ParkingZone.IsActive &&
                         spotItem.ParkingZone.DeletedAt == null &&
                         spotItem.DeletedAt == null &&
-                        spotItem.SpotStatus == "Available" &&
+                        spotItem.SpotStatus == AvailableStatus &&
                         spotItem.IsAvailableForUse)
             })
             .ToListAsync();
@@ -85,9 +88,13 @@ public class ParkingFloorService : IParkingFloorService
 
         string floorName = model.FloorName.Trim();
 
-        bool isDuplicate = await _context.ParkingFloors
-            .IgnoreQueryFilters()
-            .AnyAsync(floorItem => floorItem.FloorName == floorName);
+        // Note by Thiha: Validate the database length limit in the service too.
+        if (floorName.Length > 50)
+        {
+            return "Floor name cannot exceed 50 characters.";
+        }
+
+        bool isDuplicate = await IsDuplicateNameAsync(floorName);
 
         if (isDuplicate)
         {
@@ -103,9 +110,7 @@ public class ParkingFloorService : IParkingFloorService
 
         _context.ParkingFloors.Add(floor);
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 4. Update
@@ -130,11 +135,13 @@ public class ParkingFloorService : IParkingFloorService
 
         string floorName = model.FloorName.Trim();
 
-        bool isDuplicate = await _context.ParkingFloors
-            .IgnoreQueryFilters()
-            .AnyAsync(floorItem =>
-                floorItem.FloorName == floorName &&
-                floorItem.ParkingFloorId != model.ParkingFloorId);
+        // Note by Thiha: Validate the database length limit in the service too.
+        if (floorName.Length > 50)
+        {
+            return "Floor name cannot exceed 50 characters.";
+        }
+
+        bool isDuplicate = await IsDuplicateNameAsync(floorName, model.ParkingFloorId);
 
         if (isDuplicate)
         {
@@ -145,9 +152,7 @@ public class ParkingFloorService : IParkingFloorService
         floor.FloorName = floorName;
         floor.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 5. Change Status ( index  )
@@ -202,9 +207,7 @@ public class ParkingFloorService : IParkingFloorService
         floor.IsActive = !floor.IsActive;
         floor.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 6. Soft Delete
@@ -242,9 +245,7 @@ public class ParkingFloorService : IParkingFloorService
         floor.DeletedAt = DateTime.UtcNow;
         floor.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 7. Check parked cars
@@ -259,6 +260,32 @@ public class ParkingFloorService : IParkingFloorService
         return await _context.ParkingSessions
             .AnyAsync(sessionItem =>
                 spotIds.Contains(sessionItem.ParkingSpotId) &&
-                sessionItem.SessionStatus == "Active");
+                sessionItem.SessionStatus == ActiveStatus);
+    }
+
+    // Note by Thiha: Share duplicate validation between Create and Edit.
+    // Deleted names remain reserved because the SQL unique index includes them.
+    private async Task<bool> IsDuplicateNameAsync(string floorName, int? excludeId = null)
+    {
+        return await _context.ParkingFloors.IgnoreQueryFilters().AnyAsync(floorItem =>
+            floorItem.FloorName == floorName &&
+            (!excludeId.HasValue || floorItem.ParkingFloorId != excludeId.Value));
+    }
+
+    // Note by Thiha: Return a friendly error when a database write fails.
+    // null means success; the controller already handles an error string.
+    private async Task<string?> SaveChangesSafelyAsync()
+    {
+        try
+        {
+            await _context.SaveChangesAsync();
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            // Discard failed tracked changes before the controller reloads data.
+            _context.ChangeTracker.Clear();
+            return "Unable to save the parking floor. Refresh the page before trying again.";
+        }
     }
 }

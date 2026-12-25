@@ -9,6 +9,10 @@ namespace SmartPark.Services.Business;
 
 public class ParkingZoneService : IParkingZoneService
 {
+    // Note by Thiha: Keep existing database status values in one place.
+    private const string ActiveStatus = "Active";
+    private const string AvailableStatus = "Available";
+
     private readonly SmartParkBusinessDbContext _context;
 
     public ParkingZoneService(
@@ -46,7 +50,7 @@ public class ParkingZoneService : IParkingZoneService
                         zoneItem.IsActive &&
                         zoneItem.ParkingFloor.IsActive &&
                         spotItem.DeletedAt == null &&
-                        spotItem.SpotStatus == "Available" &&
+                        spotItem.SpotStatus == AvailableStatus &&
                         spotItem.IsAvailableForUse)
             })
             .ToListAsync();
@@ -99,6 +103,12 @@ public class ParkingZoneService : IParkingZoneService
 
         string zoneName = model.ZoneName.Trim();
 
+        // Note by Thiha: Validate the database length limit in the service too.
+        if (zoneName.Length > 50)
+        {
+            return "Zone name cannot exceed 50 characters.";
+        }
+
         // Check active parking floor
         bool floorExists = await _context.ParkingFloors
             .AnyAsync(floorItem =>
@@ -112,11 +122,7 @@ public class ParkingZoneService : IParkingZoneService
         }
 
         // Check duplicate zone name
-        bool isDuplicate = await _context.ParkingZones
-            .IgnoreQueryFilters()
-            .AnyAsync(zoneItem =>
-                zoneItem.ParkingFloorId == model.ParkingFloorId &&
-                zoneItem.ZoneName == zoneName);
+        bool isDuplicate = await IsDuplicateNameAsync(zoneName, model.ParkingFloorId);
 
         if (isDuplicate)
         {
@@ -135,9 +141,7 @@ public class ParkingZoneService : IParkingZoneService
 
         _context.ParkingZones.Add(zone);
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 5. Update
@@ -161,6 +165,12 @@ public class ParkingZoneService : IParkingZoneService
 
         string zoneName = model.ZoneName.Trim();
 
+        // Note by Thiha: Validate the database length limit in the service too.
+        if (zoneName.Length > 50)
+        {
+            return "Zone name cannot exceed 50 characters.";
+        }
+
         // Check selected parking floor
         var floor = await _context.ParkingFloors
             .FirstOrDefaultAsync(floorItem =>
@@ -180,12 +190,7 @@ public class ParkingZoneService : IParkingZoneService
         }
 
         // Check duplicate zone name
-        bool isDuplicate = await _context.ParkingZones
-            .IgnoreQueryFilters()
-            .AnyAsync(zoneItem =>
-                zoneItem.ParkingFloorId == model.ParkingFloorId &&
-                zoneItem.ZoneName == zoneName &&
-                zoneItem.ParkingZoneId != model.ParkingZoneId);
+        bool isDuplicate = await IsDuplicateNameAsync(zoneName, model.ParkingFloorId, model.ParkingZoneId);
 
         if (isDuplicate)
         {
@@ -212,9 +217,7 @@ public class ParkingZoneService : IParkingZoneService
 
         // Existing Description and IsActive remain unchanged.
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 6. Change Status
@@ -259,9 +262,7 @@ public class ParkingZoneService : IParkingZoneService
         zone.IsActive = !zone.IsActive;
         zone.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 7. Soft Delete
@@ -302,9 +303,7 @@ public class ParkingZoneService : IParkingZoneService
         zone.DeletedAt = DateTime.UtcNow;
         zone.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 8. Check parked cars in this zone
@@ -319,6 +318,33 @@ public class ParkingZoneService : IParkingZoneService
         return await _context.ParkingSessions
             .AnyAsync(sessionItem =>
                 spotIds.Contains(sessionItem.ParkingSpotId) &&
-                sessionItem.SessionStatus == "Active");
+                sessionItem.SessionStatus == ActiveStatus);
+    }
+
+    // Note by Thiha: Share duplicate validation between Create and Edit.
+    // Deleted names remain reserved because the SQL unique index includes them.
+    private async Task<bool> IsDuplicateNameAsync(string zoneName, int floorId, int? excludeId = null)
+    {
+        return await _context.ParkingZones.IgnoreQueryFilters().AnyAsync(zoneItem =>
+            zoneItem.ZoneName == zoneName &&
+            zoneItem.ParkingFloorId == floorId &&
+            (!excludeId.HasValue || zoneItem.ParkingZoneId != excludeId.Value));
+    }
+
+    // Note by Thiha: Return a friendly error when a database write fails.
+    // null means success; the controller already handles an error string.
+    private async Task<string?> SaveChangesSafelyAsync()
+    {
+        try
+        {
+            await _context.SaveChangesAsync();
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            // Discard failed tracked changes before the controller reloads data.
+            _context.ChangeTracker.Clear();
+            return "Unable to save the parking zone. Refresh the page before trying again.";
+        }
     }
 }

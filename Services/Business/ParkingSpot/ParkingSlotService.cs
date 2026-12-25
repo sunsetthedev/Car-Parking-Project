@@ -10,6 +10,15 @@ namespace SmartPark.Services.Business;
 
 public class ParkingSlotService : IParkingSpotService
 {
+    // Note by Thiha: Keep existing database status values in one place.
+    private const string ActiveStatus = "Active";
+    private const string AvailableStatus = "Available";
+    private const string MaintenanceStatus = "Maintenance";
+    private const string OccupiedStatus = "Occupied";
+    private const string PendingStatus = "Pending";
+    private const string ReservedStatus = "Reserved";
+    private const string SuspendedStatus = "Suspended";
+
     private readonly SmartParkBusinessDbContext _context;
 
     public ParkingSlotService(
@@ -128,11 +137,7 @@ public class ParkingSlotService : IParkingSpotService
         }
 
         // Check duplicate spot number
-        bool isDuplicate = await _context.ParkingSpots
-            .IgnoreQueryFilters()
-            .AnyAsync(spotItem =>
-                spotItem.ParkingZoneId == model.ParkingZoneId &&
-                spotItem.SpotNumber == spotNumber);
+        bool isDuplicate = await IsDuplicateNameAsync(spotNumber, model.ParkingZoneId);
 
         if (isDuplicate)
         {
@@ -156,16 +161,14 @@ public class ParkingSlotService : IParkingSpotService
             ParkingZoneId = model.ParkingZoneId,
             SpotNumber = spotNumber,
             SpotType = (byte)model.SpotType,
-            SpotStatus = "Available",
+            SpotStatus = AvailableStatus,
             IsAvailableForUse = true,
             CreatedAt = DateTime.UtcNow
         };
 
         _context.ParkingSpots.Add(spot);
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 5. Update
@@ -225,12 +228,7 @@ public class ParkingSlotService : IParkingSpotService
         }
 
         // Check duplicate spot number
-        bool isDuplicate = await _context.ParkingSpots
-            .IgnoreQueryFilters()
-            .AnyAsync(spotItem =>
-                spotItem.ParkingZoneId == model.ParkingZoneId &&
-                spotItem.SpotNumber == spotNumber &&
-                spotItem.ParkingSpotId != model.ParkingSpotId);
+        bool isDuplicate = await IsDuplicateNameAsync(spotNumber, model.ParkingZoneId, model.ParkingSpotId);
 
         if (isDuplicate)
         {
@@ -268,7 +266,7 @@ public class ParkingSlotService : IParkingSpotService
                 return "Cannot modify a spot currently in use.";
             }
 
-            if (spot.SpotStatus == "Maintenance")
+            if (spot.SpotStatus == MaintenanceStatus)
             {
                 return "Please end maintenance before editing.";
             }
@@ -281,9 +279,7 @@ public class ParkingSlotService : IParkingSpotService
         // Availability is managed separately from Edit
         spot.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 6. Soft Delete
@@ -310,9 +306,7 @@ public class ParkingSlotService : IParkingSpotService
         spot.DeletedAt = DateTime.UtcNow;
         spot.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 7. Enable / Disable
@@ -328,7 +322,7 @@ public class ParkingSlotService : IParkingSpotService
             return "Parking spot not found.";
         }
 
-        if (spot.SpotStatus != "Available")
+        if (spot.SpotStatus != AvailableStatus)
         {
             return "Only spots with Available status can be enabled or disabled.";
         }
@@ -355,9 +349,7 @@ public class ParkingSlotService : IParkingSpotService
         spot.IsAvailableForUse = !spot.IsAvailableForUse;
         spot.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 8. Maintenance Management
@@ -383,18 +375,18 @@ public class ParkingSlotService : IParkingSpotService
 
         if (isMaintenance)
         {
-            if (spot.SpotStatus != "Available" ||
+            if (spot.SpotStatus != AvailableStatus ||
                 !spot.IsAvailableForUse)
             {
                 return "Only enabled and available spots can enter maintenance.";
             }
 
-            spot.SpotStatus = "Maintenance";
+            spot.SpotStatus = MaintenanceStatus;
             spot.IsAvailableForUse = false;
         }
         else
         {
-            if (spot.SpotStatus != "Maintenance")
+            if (spot.SpotStatus != MaintenanceStatus)
             {
                 return "This spot is not under maintenance.";
             }
@@ -407,15 +399,13 @@ public class ParkingSlotService : IParkingSpotService
                 return "The parking floor or zone is inactive.";
             }
 
-            spot.SpotStatus = "Available";
+            spot.SpotStatus = AvailableStatus;
             spot.IsAvailableForUse = true;
         }
 
         spot.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 9. Check Active Zone and Floor
@@ -433,8 +423,8 @@ public class ParkingSlotService : IParkingSpotService
     // 10. Check Whether Spot Is In Use
     private async Task<bool> IsSpotInUseAsync(ParkingSpot spot)
     {
-        if (spot.SpotStatus == "Occupied" ||
-            spot.SpotStatus == "Reserved")
+        if (spot.SpotStatus == OccupiedStatus ||
+            spot.SpotStatus == ReservedStatus)
         {
             return true;
         }
@@ -442,17 +432,44 @@ public class ParkingSlotService : IParkingSpotService
         bool hasParkedCar = await _context.ParkingSessions
             .AnyAsync(sessionItem =>
                 sessionItem.ParkingSpotId == spot.ParkingSpotId &&
-                sessionItem.SessionStatus == "Active");
+                sessionItem.SessionStatus == ActiveStatus);
 
         bool hasMembership = await _context.ParkingMemberships
             .AnyAsync(membershipItem =>
                 membershipItem.ReservedParkingSpotId == spot.ParkingSpotId &&
                 (
-                    membershipItem.MembershipStatus == "Active" ||
-                    membershipItem.MembershipStatus == "Pending" ||
-                    membershipItem.MembershipStatus == "Suspended"
+                    membershipItem.MembershipStatus == ActiveStatus ||
+                    membershipItem.MembershipStatus == PendingStatus ||
+                    membershipItem.MembershipStatus == SuspendedStatus
                 ));
 
         return hasParkedCar || hasMembership;
+    }
+
+    // Note by Thiha: Share duplicate validation between Create and Edit.
+    // Deleted names remain reserved because the SQL unique index includes them.
+    private async Task<bool> IsDuplicateNameAsync(string spotNumber, int zoneId, int? excludeId = null)
+    {
+        return await _context.ParkingSpots.IgnoreQueryFilters().AnyAsync(spotItem =>
+            spotItem.SpotNumber == spotNumber &&
+            spotItem.ParkingZoneId == zoneId &&
+            (!excludeId.HasValue || spotItem.ParkingSpotId != excludeId.Value));
+    }
+
+    // Note by Thiha: Return a friendly error when a database write fails.
+    // null means success; the controller already handles an error string.
+    private async Task<string?> SaveChangesSafelyAsync()
+    {
+        try
+        {
+            await _context.SaveChangesAsync();
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            // Discard failed tracked changes before the controller reloads data.
+            _context.ChangeTracker.Clear();
+            return "Unable to save the parking spot. Refresh the page before trying again.";
+        }
     }
 }

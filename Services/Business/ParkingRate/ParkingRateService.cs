@@ -73,12 +73,7 @@ public class ParkingRateService : IParkingRateService
         }
 
         // Check duplicate parking rate
-        bool isDuplicate = await _context.ParkingRates
-            .AnyAsync(rateItem =>
-                rateItem.HourlyRate == model.HourlyRate &&
-                rateItem.BillingUnitMinutes == model.BillingUnitMinutes &&
-                rateItem.LostTicketFee == model.LostTicketFee &&
-                rateItem.DeletedAt == null);
+        bool isDuplicate = await IsDuplicateRateAsync(model);
 
         if (isDuplicate)
         {
@@ -87,8 +82,7 @@ public class ParkingRateService : IParkingRateService
 
         // Check whether any parking rate exists
         bool hasRate = await _context.ParkingRates
-            .IgnoreQueryFilters()
-            .AnyAsync();
+            .AnyAsync(rateItem => rateItem.DeletedAt == null);
 
         // First rate is active.
         // Additional rates are inactive.
@@ -103,16 +97,7 @@ public class ParkingRateService : IParkingRateService
 
         _context.ParkingRates.Add(rate);
 
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return "Unable to create the parking rate. Please refresh and try again.";
-        }
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 4. Update
@@ -149,13 +134,7 @@ public class ParkingRateService : IParkingRateService
 
         // Check duplicate parking rate
         // Exclude the current rate
-        bool isDuplicate = await _context.ParkingRates
-            .AnyAsync(rateItem =>
-                rateItem.HourlyRate == model.HourlyRate &&
-                rateItem.BillingUnitMinutes == model.BillingUnitMinutes &&
-                rateItem.LostTicketFee == model.LostTicketFee &&
-                rateItem.ParkingRateId != model.ParkingRateId &&
-                rateItem.DeletedAt == null);
+        bool isDuplicate = await IsDuplicateRateAsync(model, model.ParkingRateId);
 
         if (isDuplicate)
         {
@@ -170,9 +149,7 @@ public class ParkingRateService : IParkingRateService
         // Status is managed separately
         rate.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 5. Soft Delete
@@ -207,9 +184,7 @@ public class ParkingRateService : IParkingRateService
         rate.DeletedAt = DateTime.UtcNow;
         rate.UpdatedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 6. Manual Activate / Deactivate
@@ -251,16 +226,7 @@ public class ParkingRateService : IParkingRateService
         rate.IsActive = isActive;
         rate.UpdatedAt = DateTime.UtcNow;
 
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return "Unable to change the rate status. Please refresh and try again.";
-        }
-
-        return null;
+        return await SaveChangesSafelyAsync();
     }
 
     // 7. Validate Parking Rate
@@ -294,11 +260,39 @@ public class ParkingRateService : IParkingRateService
         return null;
     }
 
+    // Note by Thiha: Reuse the same duplicate check for Create and Edit.
+    private async Task<bool> IsDuplicateRateAsync(ParkingRateViewModel model, int? excludeId = null)
+    {
+        return await _context.ParkingRates.AnyAsync(rateItem =>
+            rateItem.DeletedAt == null &&
+            rateItem.HourlyRate == model.HourlyRate &&
+            rateItem.BillingUnitMinutes == model.BillingUnitMinutes &&
+            rateItem.LostTicketFee == model.LostTicketFee &&
+            (!excludeId.HasValue || rateItem.ParkingRateId != excludeId.Value));
+    }
+
     // 8. Check whether rate has been used
     private async Task<bool> IsRateUsedAsync(int rateId)
     {
         return await _context.ParkingSessions
             .IgnoreQueryFilters()
             .AnyAsync(sessionItem => sessionItem.ParkingRateId == rateId);
+    }
+
+    // Note by Thiha: Return a friendly error when a database write fails.
+    // null means success; the controller already handles an error string.
+    private async Task<string?> SaveChangesSafelyAsync()
+    {
+        try
+        {
+            await _context.SaveChangesAsync();
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            // Discard failed tracked changes before the controller reloads data.
+            _context.ChangeTracker.Clear();
+            return "Unable to save the parking rate. Refresh the page before trying again.";
+        }
     }
 }

@@ -15,6 +15,9 @@
             '[data-m3-close]'
         );
 
+        if (!dialog || !error || !submitButton) return;
+
+        const originalText = submitButton.textContent;
         let busy = false;
 
         // Prevent closing during submission
@@ -52,6 +55,9 @@
             }
 
             busy = true;
+            dialog.setAttribute("aria-busy", "true");
+            submitButton.textContent = "Saving...";
+            let saved = false;
 
             submitButton.disabled = true;
 
@@ -81,6 +87,7 @@
 
                 // Success
                 if (result.success === true) {
+                    saved = true;
                     window.location.reload();
                     return;
                 }
@@ -101,13 +108,17 @@
 
             } finally {
 
-                busy = false;
+                if (!saved) {
+                    busy = false;
+                    dialog.removeAttribute("aria-busy");
+                    submitButton.textContent = originalText;
 
                 submitButton.disabled = false;
 
                 closeButtons.forEach(button => {
                     button.disabled = false;
                 });
+                }
             }
         });
     });

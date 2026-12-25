@@ -35,10 +35,10 @@ public class ParkingZoneViewModel
     public int ParkingFloorId { get; set; }
 
     [Required(ErrorMessage = "Zone name is required.")]
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "Zone name cannot exceed 50 characters.")]
     public string ZoneName { get; set; } = string.Empty;
 
-    [StringLength(200)]
+    [StringLength(200, ErrorMessage = "Description cannot exceed 200 characters.")]
     public string? Description { get; set; }
 
     public bool IsActive { get; set; } = true;
@@ -65,7 +65,7 @@ public class ParkingSpotViewModel
     public int ParkingZoneId { get; set; }
 
     [Required(ErrorMessage = "Spot number is required.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "Spot number cannot exceed 20 characters.")]
     public string SpotNumber { get; set; } = string.Empty;
 
     [Range(1, 3,
