@@ -59,6 +59,4 @@ The integrated project builds with `dotnet build SmartPark.csproj --no-restore`.
 
 ## UI/UX refresh
 
-The Member 2 screens include the responsive SmartPark workspace refresh assets and updated role-aware navigation.
-
-The refresh CSS/JS files are preserved, but are not loaded because their workspace shell requires a separate shared-layout redesign. The integrated shared layout retains the existing workspace and adds links to the vehicle-operation pages.
+The shared layout loads the responsive SmartPark page styles, the Member 2 parking-operation styles, and the relevant floor, zone, spot, rate, and membership styles. It retains the role-aware navigation and provides a collapsible mobile menu.
