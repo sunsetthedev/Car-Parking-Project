@@ -15,18 +15,27 @@ public sealed class InitialCashierSeeder(
     {
         var userName = configuration["BootstrapCashier:UserName"];
         var password = configuration["BootstrapCashier:Password"];
+        var email = configuration["BootstrapCashier:Email"];
 
-        if (string.IsNullOrWhiteSpace(userName) && string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(userName)
+            && string.IsNullOrWhiteSpace(password)
+            && string.IsNullOrWhiteSpace(email))
             return;
 
-        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(userName)
+            || string.IsNullOrWhiteSpace(password)
+            || string.IsNullOrWhiteSpace(email))
         {
             throw new InvalidOperationException(
-                "Both BootstrapCashier:UserName and BootstrapCashier:Password must be configured together.");
+                "BootstrapCashier:UserName, BootstrapCashier:Password, and BootstrapCashier:Email must all be configured.");
         }
 
         if (userName.Length > 256)
             throw new InvalidOperationException("BootstrapCashier:UserName cannot exceed 256 characters.");
+
+        email = email.Trim();
+        if (email.Length > 256)
+            throw new InvalidOperationException("BootstrapCashier:Email cannot exceed 256 characters.");
 
         var fullName = configuration["BootstrapCashier:FullName"];
         if (string.IsNullOrWhiteSpace(fullName))
@@ -58,6 +67,22 @@ public sealed class InitialCashierSeeder(
                     "The configured bootstrap username already belongs to an inactive or non-Cashier account.");
             }
 
+            if (string.IsNullOrWhiteSpace(existingUser.Email))
+            {
+                existingUser.Email = email;
+                var updateResult = await userManager.UpdateAsync(existingUser);
+                if (!updateResult.Succeeded)
+                {
+                    var errors = string.Join("; ", updateResult.Errors.Select(error => error.Description));
+                    throw new InvalidOperationException($"Could not set the bootstrap Cashier email: {errors}");
+                }
+            }
+            else if (!string.Equals(existingUser.Email, email, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "The configured bootstrap Cashier already has a different email address.");
+            }
+
             await transaction.CommitAsync(cancellationToken);
             return;
         }
@@ -65,6 +90,7 @@ public sealed class InitialCashierSeeder(
         var user = new User
         {
             UserName = userName,
+            Email = email,
             FullName = fullName,
             IsActive = true
         };

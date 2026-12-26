@@ -3,14 +3,19 @@
     const toggle = document.querySelector('[data-toggle-sidebar]');
     const backdrop = document.querySelector('[data-close-sidebar]');
 
+    const setSidebarOpen = isOpen => {
+        body.classList.toggle('sidebar-open', isOpen);
+        toggle?.setAttribute('aria-expanded', String(isOpen));
+        toggle?.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+    };
+
     const closeSidebar = () => {
-        body.classList.remove('sidebar-open');
-        toggle?.setAttribute('aria-expanded', 'false');
+        setSidebarOpen(false);
+        toggle?.focus();
     };
 
     toggle?.addEventListener('click', () => {
-        const isOpen = body.classList.toggle('sidebar-open');
-        toggle.setAttribute('aria-expanded', String(isOpen));
+        setSidebarOpen(!body.classList.contains('sidebar-open'));
     });
 
     backdrop?.addEventListener('click', closeSidebar);

@@ -42,6 +42,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<InitialAdminSeeder>();
 builder.Services.AddScoped<InitialCashierSeeder>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<SecurityLogService>();
@@ -72,6 +73,9 @@ if (app.Configuration.GetValue<bool>("Database:AutoCreate"))
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
+    await scope.ServiceProvider
+        .GetRequiredService<InitialAdminSeeder>()
+        .SeedAsync();
     await scope.ServiceProvider
         .GetRequiredService<InitialCashierSeeder>()
         .SeedAsync();

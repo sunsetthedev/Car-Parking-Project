@@ -1,4 +1,25 @@
 
+@{
+    var pageController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var pageStylesheets = pageController switch
+    {
+        "ParkingFloors" => new[] { "parking-floor-modal.css" },
+        "ParkingZones" => new[] { "parking-zone-modal.css" },
+        "ParkingSlots" => new[] { "parking-spot-modal.css" },
+        "ParkingRates" => new[] { "parking-rate-modal.css" },
+        "MembershipPlans" => new[] { "membership-plan-modal.css" },
+        "Memberships" => new[]
+        {
+            "membership-details.css",
+            "membership-expiring.css",
+            "membership-history.css",
+            "membership-modal.css",
+            "membership-purchase.css",
+            "membership-reserved.css"
+        },
+        _ => Array.Empty<string>()
+    };
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,6 +34,18 @@
     <link rel="stylesheet"
           href="~/css/site.css"
           asp-append-version="true" />
+    <link rel="stylesheet"
+          href="~/css/smartpark-refresh.css"
+          asp-append-version="true" />
+    <link rel="stylesheet"
+          href="~/css/member3.css"
+          asp-append-version="true" />
+    @foreach (var stylesheet in pageStylesheets)
+    {
+        <link rel="stylesheet"
+              href="~/css/@stylesheet"
+              asp-append-version="true" />
+    }
 </head>
 
 <body>
@@ -33,13 +66,13 @@
 
             </a>
 
-            <nav class="sidebar-nav">
+            <nav id="primary-navigation" class="sidebar-nav">
 
                 <div class="sidebar-label">MAIN MENU</div>
 
                 <a asp-controller="Home"
                    asp-action="Index"
-                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
+                   class="sidebar-link @(pageController == "Home" ? "active" : "")">
 
                     <span class="sidebar-icon">🏠</span>
                     <span class="sidebar-text">Dashboard</span>
@@ -50,7 +83,7 @@
                 {
                     <a asp-controller="Payments"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Payments" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Payments" ? "active" : "")">
                         <span class="sidebar-icon">$</span>
                         <span class="sidebar-text">Payments</span>
                     </a>
@@ -60,7 +93,7 @@
                 {
                     <a asp-controller="ParkingSessions"
                        asp-action="Entry"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Entry" ? "active" : "")">
+                       class="sidebar-link @(pageController == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Entry" ? "active" : "")">
                         <span class="sidebar-icon">P</span>
                         <span class="sidebar-text">Vehicle entry</span>
                     </a>
@@ -70,13 +103,13 @@
                 {
                     <a asp-controller="ParkingSessions"
                        asp-action="Active"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Active" ? "active" : "")">
+                       class="sidebar-link @(pageController == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Active" ? "active" : "")">
                         <span class="sidebar-icon">P</span>
                         <span class="sidebar-text">Active sessions</span>
                     </a>
                     <a asp-controller="ParkingSessions"
                        asp-action="History"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
+                       class="sidebar-link @(pageController == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
                         <span class="sidebar-icon">H</span>
                         <span class="sidebar-text">Session history</span>
                     </a>
@@ -88,70 +121,70 @@
 
                     <a asp-controller="Customers"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Customers" ? "active" : "")">
                         <span class="sidebar-icon">C</span>
                         <span class="sidebar-text">Customers</span>
                     </a>
 
                     <a asp-controller="Drivers"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Drivers" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Drivers" ? "active" : "")">
                         <span class="sidebar-icon">D</span>
                         <span class="sidebar-text">Drivers</span>
                     </a>
 
                     <a asp-controller="Vehicles"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Vehicles" ? "active" : "")">
                         <span class="sidebar-icon">V</span>
                         <span class="sidebar-text">Vehicles</span>
                     </a>
 
                     <a asp-controller="MembershipPlans"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MembershipPlans" ? "active" : "")">
+                       class="sidebar-link @(pageController == "MembershipPlans" ? "active" : "")">
                         <span class="sidebar-icon">M</span>
                         <span class="sidebar-text">Membership plans</span>
                     </a>
 
                     <a asp-controller="Memberships"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Memberships" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Memberships" ? "active" : "")">
                         <span class="sidebar-icon">M</span>
                         <span class="sidebar-text">Memberships</span>
                     </a>
 
                     <a asp-controller="ParkingFloors"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingFloors" ? "active" : "")">
+                       class="sidebar-link @(pageController == "ParkingFloors" ? "active" : "")">
                         <span class="sidebar-icon">P</span>
                         <span class="sidebar-text">Floors</span>
                     </a>
 
                     <a asp-controller="ParkingZones"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingZones" ? "active" : "")">
+                       class="sidebar-link @(pageController == "ParkingZones" ? "active" : "")">
                         <span class="sidebar-icon">P</span>
                         <span class="sidebar-text">Zones</span>
                     </a>
 
                     <a asp-controller="ParkingSlots"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingSlots" ? "active" : "")">
+                       class="sidebar-link @(pageController == "ParkingSlots" ? "active" : "")">
                         <span class="sidebar-icon">P</span>
                         <span class="sidebar-text">Parking spots</span>
                     </a>
 
                     <a asp-controller="ParkingRates"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "ParkingRates" ? "active" : "")">
+                       class="sidebar-link @(pageController == "ParkingRates" ? "active" : "")">
                         <span class="sidebar-icon">R</span>
                         <span class="sidebar-text">Parking rates</span>
                     </a>
 
                     <a asp-controller="Users"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Users" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Users" ? "active" : "")">
 
                         <span class="sidebar-icon">👥</span>
                         <span class="sidebar-text">User Management</span>
@@ -160,7 +193,7 @@
 
                     <a asp-controller="Roles"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Roles" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Roles" ? "active" : "")">
 
                         <span class="sidebar-icon">🔐</span>
                         <span class="sidebar-text">Roles</span>
@@ -171,7 +204,7 @@
 
                     <a asp-controller="SecurityLogs"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "SecurityLogs" ? "active" : "")">
+                       class="sidebar-link @(pageController == "SecurityLogs" ? "active" : "")">
 
                         <span class="sidebar-icon">🛡️</span>
                         <span class="sidebar-text">Security Logs</span>
@@ -180,7 +213,7 @@
 
                     <a asp-controller="Notifications"
                        asp-action="History"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notifications" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
+                       class="sidebar-link @(pageController == "Notifications" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
 
                         <span class="sidebar-icon">🔔</span>
                         <span class="sidebar-text">Notification History</span>
@@ -189,7 +222,7 @@
 
                     <a asp-controller="EmailLogs"
                        asp-action="Index"
-                       class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "EmailLogs" ? "active" : "")">
+                       class="sidebar-link @(pageController == "EmailLogs" ? "active" : "")">
 
                         <span class="sidebar-icon">📧</span>
                         <span class="sidebar-text">Email Logs</span>
@@ -200,14 +233,14 @@
                 <div class="sidebar-label">MY ACCOUNT</div>
 
                 <a asp-controller="Notifications" asp-action="Index"
-                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notifications" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                   class="sidebar-link @(pageController == "Notifications" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
                     <span class="sidebar-icon">🔔</span>
                     <span class="sidebar-text">My Notifications</span>
                 </a>
 
                 <a asp-controller="Account"
                    asp-action="Profile"
-                   class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() != "ChangePassword" ? "active" : "")">
+                   class="sidebar-link @(pageController == "Account" && ViewContext.RouteData.Values["action"]?.ToString() != "ChangePassword" ? "active" : "")">
 
                     <span class="sidebar-icon">👤</span>
                     <span class="sidebar-text">My Profile</span>
@@ -216,7 +249,7 @@
 
                 <a asp-controller="Account"
                    asp-action="ChangePassword"
-                   class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "ChangePassword" ? "active" : "")">
+                   class="sidebar-link @(pageController == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "ChangePassword" ? "active" : "")">
 
                     <span class="sidebar-icon">🔑</span>
                     <span class="sidebar-text">Change Password</span>
@@ -239,15 +272,30 @@
         </aside>
 
         <!-- MAIN AREA -->
+        <button type="button"
+                class="sidebar-backdrop"
+                data-close-sidebar
+                aria-label="Close navigation"></button>
+
         <div class="main-area">
 
             <header class="topbar">
 
-                <div>
-                    <h2>@ViewData["Title"]</h2>
-                    <span class="topbar-subtitle">
-                        SmartPark Management System
-                    </span>
+                <div class="topbar-title-group">
+                    <button type="button"
+                            class="sidebar-toggle"
+                            data-toggle-sidebar
+                            aria-controls="primary-navigation"
+                            aria-expanded="false"
+                            aria-label="Open navigation">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <div>
+                        <h2>@ViewData["Title"]</h2>
+                        <span class="topbar-subtitle">SmartPark Management System</span>
+                    </div>
                 </div>
 
                 <div class="topbar-right">
@@ -311,6 +359,8 @@ else
 }
 
 <script src="~/js/site.js"
+        asp-append-version="true"></script>
+<script src="~/js/smartpark-refresh.js"
         asp-append-version="true"></script>
 
 @await RenderSectionAsync("Scripts", required: false)

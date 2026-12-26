@@ -19,7 +19,7 @@ SmartPark is a four-member ASP.NET Core MVC project for supermarket parking oper
 - `ParkingRates` is the global parking rate table and has no `ParkingZoneId`.
 - No `Expenses` or `ExpenseCategories` tables are created.
 
-The SQL script includes the ERD columns, primary keys, foreign keys and unique keys, plus identity-store support columns required by ASP.NET Core Identity. It seeds role names and payment methods only. No default credentials, membership fees, or global hourly rate are hard-coded; the optional first Cashier account is configured locally as described below.
+The SQL script includes the ERD columns, primary keys, foreign keys and unique keys, plus identity-store support columns required by ASP.NET Core Identity. It seeds role names and payment methods only. No default credentials, membership fees, or global hourly rate are hard-coded; the optional first Admin and Cashier accounts are configured locally as described below.
 
 ## First run
 1. Open `SmartPark.sln` or `SmartPark.csproj` in Visual Studio.
@@ -42,17 +42,41 @@ The login page is available at `/Account/Login`. For a local first-run account, 
 
 ```powershell
 dotnet user-secrets set "BootstrapCashier:UserName" "cashier"
-dotnet user-secrets set "BootstrapCashier:Password" "<choose-a-strong-local-password>"
+dotnet user-secrets set "BootstrapCashier:Password" "Cashier#23"
+dotnet user-secrets set "BootstrapCashier:Email" "cashier@example.com"
 dotnet user-secrets set "BootstrapCashier:FullName" "Local Cashier"
 ```
 
-The bootstrap creates a Cashier role and account only when the username does not already exist. It will not reset an existing password or grant Cashier access to an existing non-Cashier account. After the first successful startup, remove the local bootstrap secrets if they are no longer needed:
+The bootstrap creates a Cashier role and account only when the username does not already exist. It will not reset an existing password or grant Cashier access to an existing non-Cashier account. If the active Cashier already exists without an email, the bootstrap sets the configured email; it reports an error rather than replacing a different existing email. After the first successful startup, remove the local bootstrap secrets if they are no longer needed:
 
 ```powershell
 dotnet user-secrets remove "BootstrapCashier:UserName"
 dotnet user-secrets remove "BootstrapCashier:Password"
+dotnet user-secrets remove "BootstrapCashier:Email"
 dotnet user-secrets remove "BootstrapCashier:FullName"
 ```
+
+### First local Admin account
+
+Configure an initial Admin account locally with User Secrets before the first application startup. The password is stored outside the repository:
+
+```powershell
+dotnet user-secrets set "BootstrapAdmin:UserName" "admin"
+dotnet user-secrets set "BootstrapAdmin:Password" "Admin#23"
+dotnet user-secrets set "BootstrapAdmin:Email" "admin@example.com"
+dotnet user-secrets set "BootstrapAdmin:FullName" "SmartPark Administrator"
+```
+
+The bootstrap creates the Admin account only when the username does not already exist. It will not reset an existing password or grant Admin access to an existing non-Admin account. If the active Admin already exists without an email, the bootstrap sets the configured email; it reports an error rather than replacing a different existing email. Once the Admin can sign in and manage users, remove the bootstrap secrets if they are no longer needed:
+
+```powershell
+dotnet user-secrets remove "BootstrapAdmin:UserName"
+dotnet user-secrets remove "BootstrapAdmin:Password"
+dotnet user-secrets remove "BootstrapAdmin:Email"
+dotnet user-secrets remove "BootstrapAdmin:FullName"
+```
+
+See [USAGE.md](USAGE.md) for the application workflow and role capabilities.
 
 ## Important: existing SmartParkDB from the previous SQL file
 The earlier SQL file created a different schema. This updated clean installer will not alter, drop or overwrite that existing database. If `SmartParkDB` already contains tables without the expected schema marker, the application stops with a clear error rather than silently using the wrong schema.
