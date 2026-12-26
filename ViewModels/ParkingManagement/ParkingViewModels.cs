@@ -53,6 +53,20 @@ public class ParkingZoneViewModel
     public int NotAvailableSpots => TotalSpots - AvailableSpots;
 }
 
+public sealed class ParkingLayoutViewModel
+{
+    [Range(1, int.MaxValue, ErrorMessage = "Select a parking floor.")]
+    public int ParkingFloorId { get; set; }
+
+    [Range(1, 26, ErrorMessage = "Create between 1 and 26 zones at a time.")]
+    public int ZoneCount { get; set; } = 4;
+
+    [Range(1, 1000, ErrorMessage = "Each zone must have between 1 and 1,000 spots.")]
+    public int SpotsPerZone { get; set; } = 50;
+
+    [Range(1, 3, ErrorMessage = "Select a valid spot type.")]
+    public int SpotType { get; set; } = 1;
+}
 
 
 

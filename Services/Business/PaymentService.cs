@@ -12,7 +12,10 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
     {
         return await dbContext.PaymentMethods
             .AsNoTracking()
-            .Where(method => method.IsActive && method.DeletedAt == null)
+            .Where(method =>
+                method.MethodName == "Cash" &&
+                method.IsActive &&
+                method.DeletedAt == null)
             .OrderBy(method => method.MethodName)
             .Select(method => new SelectPaymentMethodViewModel
             {
@@ -20,6 +23,86 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
                 MethodName = method.MethodName
             })
             .ToListAsync(cancellationToken);
+    }
+
+    public Task<string?> GetParkingTicketNumberAsync(
+        int parkingSessionId,
+        CancellationToken cancellationToken = default)
+    {
+        return dbContext.ParkingSessions
+            .AsNoTracking()
+            .Where(session => session.ParkingSessionId == parkingSessionId)
+            .Select(session => session.TicketNumber)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PaymentTargetViewModel>> GetUnpaidParkingSessionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var sessions = await dbContext.ParkingSessions
+            .AsNoTracking()
+            .Where(session =>
+                session.ParkingFee > 0 &&
+                !dbContext.ParkingPayments.Any(payment =>
+                    payment.ParkingSessionId == session.ParkingSessionId))
+            .OrderByDescending(session => session.EntryTime)
+            .Select(session => new
+            {
+                session.ParkingSessionId,
+                session.TicketNumber,
+                session.ParkingFee,
+                PlateNumber = session.Vehicle == null
+                    ? "(vehicle unavailable)"
+                    : session.Vehicle.PlateNumber
+            })
+            .ToListAsync(cancellationToken);
+
+        return sessions.Select(session => new PaymentTargetViewModel
+        {
+            Id = session.ParkingSessionId,
+            Description = $"{session.TicketNumber} · {session.PlateNumber}",
+            Amount = session.ParkingFee
+                ?? throw new InvalidOperationException(
+                    "An unpaid parking session was returned without a saved fee.")
+        }).ToList();
+    }
+
+    public async Task<IReadOnlyList<PaymentTargetViewModel>> GetPendingMembershipsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var memberships = await dbContext.Memberships
+            .AsNoTracking()
+            .Where(membership =>
+                membership.MembershipStatus == "Pending" &&
+                membership.AgreedFee > 0 &&
+                !dbContext.MembershipPayments.Any(payment =>
+                    payment.ParkingMembershipId == membership.ParkingMembershipId))
+            .OrderByDescending(membership => membership.CreatedAt)
+            .Select(membership => new
+            {
+                membership.ParkingMembershipId,
+                membership.AgreedFee,
+                PlateNumber = dbContext.Vehicles
+                    .Where(vehicle => vehicle.VehicleId == membership.VehicleId)
+                    .Select(vehicle => vehicle.PlateNumber)
+                    .FirstOrDefault(),
+                CustomerName = dbContext.Vehicles
+                    .Where(vehicle => vehicle.VehicleId == membership.VehicleId)
+                    .Select(vehicle => vehicle.Customer!.CustomerName)
+                    .FirstOrDefault(),
+                PlanName = dbContext.MembershipPlans
+                    .Where(plan => plan.MembershipPlanId == membership.MembershipPlanId)
+                    .Select(plan => plan.PlanName)
+                    .FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+
+        return memberships.Select(membership => new PaymentTargetViewModel
+        {
+            Id = membership.ParkingMembershipId,
+            Description = $"{membership.CustomerName ?? "Customer"} · {membership.PlateNumber} · {membership.PlanName}",
+            Amount = membership.AgreedFee
+        }).ToList();
     }
 
     public async Task<IReadOnlyList<PaymentRecordViewModel>> GetRecentPaymentsAsync(
@@ -85,6 +168,7 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
         var methodIsActive = await dbContext.PaymentMethods
             .AnyAsync(
                 method => method.PaymentMethodId == request.PaymentMethodId
+                    && method.MethodName == "Cash"
                     && method.IsActive
                     && method.DeletedAt == null,
                 cancellationToken);
@@ -142,18 +226,18 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
             if (request.ParkingMembershipId is not > 0 || request.ParkingSessionId.HasValue)
                 return PaymentCreationResult.Failure("Choose one membership to record payment for.");
 
-            var amount = await dbContext.Database
-                .SqlQuery<decimal>($"""
-                    SELECT TOP (1) AgreedFee AS [Value]
-                    FROM dbo.ParkingMemberships
-                    WHERE ParkingMembershipId = {request.ParkingMembershipId.Value}
-                      AND AgreedFee > 0
-                    """)
-                .SingleOrDefaultAsync(cancellationToken);
+            var membership = await dbContext.Memberships
+                .FirstOrDefaultAsync(
+                    item => item.ParkingMembershipId == request.ParkingMembershipId.Value,
+                    cancellationToken);
 
-            if (amount <= 0)
+            if (membership is null || membership.AgreedFee <= 0)
                 return PaymentCreationResult.Failure(
                     "The membership must exist and have an agreed fee greater than zero.");
+
+            if (membership.MembershipStatus != "Pending")
+                return PaymentCreationResult.Failure(
+                    "Only a pending membership can be paid. Refresh the page and check its current status.");
 
             var alreadyPaid = await dbContext.MembershipPayments
                 .AnyAsync(
@@ -163,17 +247,31 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
             if (alreadyPaid)
                 return PaymentCreationResult.Failure("A payment is already recorded for that membership.");
 
+            var planDuration = await dbContext.MembershipPlans
+                .Where(plan => plan.MembershipPlanId == membership.MembershipPlanId)
+                .Select(plan => (int?)plan.DurationMonths)
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (planDuration is not > 0)
+                return PaymentCreationResult.Failure(
+                    "The membership plan is unavailable. Contact an administrator before recording payment.");
+
             dbContext.MembershipPayments.Add(new MembershipPayment
             {
                 ReceiptId = receiptId,
-                ParkingMembershipId = request.ParkingMembershipId.Value,
+                ParkingMembershipId = membership.ParkingMembershipId,
                 PaymentMethodId = request.PaymentMethodId,
-                Amount = amount,
+                Amount = membership.AgreedFee,
                 PaymentDate = paymentDate,
                 PaymentStatus = "Paid",
                 TransactionReference = transactionReference,
                 ReceivedByUserId = receivedByUserId
             });
+
+            membership.StartDate = paymentDate;
+            membership.ExpiryDate = paymentDate.AddMonths(planDuration.Value);
+            membership.MembershipStatus = "Active";
+            membership.UpdatedAt = paymentDate;
         }
         else
         {

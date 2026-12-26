@@ -111,6 +111,28 @@
             </a>
         }
 
+        @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
+        {
+            <a asp-controller="ParkingSessions" asp-action="Exit"
+               class="dashboard-card">
+                <div class="dashboard-icon">$</div>
+                <h3>Cashier exit desk</h3>
+                <p>Calculate fees, record cash received and release parking spots.</p>
+                <span>Open desk →</span>
+            </a>
+        }
+
+        @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+        {
+            <a asp-controller="ParkingSessions" asp-action="Entry"
+               class="dashboard-card">
+                <div class="dashboard-icon">P</div>
+                <h3>Vehicle entry</h3>
+                <p>Check plates and membership status, then assign an available spot.</p>
+                <span>Open entry →</span>
+            </a>
+        }
+
         <a asp-controller="Account" asp-action="Profile"
            class="dashboard-card">
             <div class="dashboard-icon">👤</div>

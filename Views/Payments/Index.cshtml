@@ -5,11 +5,14 @@
 
 <section class="page-heading">
     <div>
-        <p class="eyebrow">TRANSACTION MANAGEMENT</p>
-        <h1>Payments</h1>
-        <p class="page-intro">Review recent parking and membership payments.</p>
+        <p class="eyebrow">CASHIER DESK</p>
+        <h1>Payments and activation</h1>
+        <p class="page-intro">Collect cash, confirm membership payments, and settle parking fees at vehicle exit.</p>
     </div>
-    <a class="button button-primary" asp-action="Create">Record payment</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="button button-secondary" asp-controller="ParkingSessions" asp-action="Exit">Open exit desk</a>
+        <a class="button button-primary" asp-action="Create">Record cash payment</a>
+    </div>
 </section>
 
 @if (TempData["SuccessMessage"] is string successMessage)
@@ -17,10 +20,78 @@
     <div class="notice notice-success" role="status">@successMessage</div>
 }
 
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Memberships waiting for payment</h2>
+            <p>Collect the plan fee in cash and record it here to activate the customer’s membership.</p>
+        </div>
+        <span class="result-count">@Model.PendingMemberships.Count waiting</span>
+    </div>
+    @if (Model.PendingMemberships.Count == 0)
+    {
+        <div class="empty-state"><p>No pending membership payments.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Customer · vehicle · plan</th><th class="numeric">Amount</th><th class="numeric">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var membership in Model.PendingMemberships)
+                    {
+                        <tr>
+                            <td>@membership.Description</td>
+                            <td class="numeric amount-cell">@membership.Amount.ToString("N2") MMK</td>
+                            <td class="numeric">
+                                <a class="button button-primary" asp-action="Create" asp-route-paymentType="Membership" asp-route-parkingMembershipId="@membership.Id">Collect cash &amp; activate</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Parking sessions awaiting cash</h2>
+            <p>Calculate each session fee at the exit desk, collect cash, then confirm the vehicle exit.</p>
+        </div>
+        <span class="result-count">@Model.UnpaidParkingSessions.Count waiting</span>
+    </div>
+    @if (Model.UnpaidParkingSessions.Count == 0)
+    {
+        <div class="empty-state"><p>No calculated parking fees are awaiting payment.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Ticket · vehicle</th><th class="numeric">Amount</th><th class="numeric">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var session in Model.UnpaidParkingSessions)
+                    {
+                        <tr>
+                            <td>@session.Description</td>
+                            <td class="numeric amount-cell">@session.Amount.ToString("N2") MMK</td>
+                            <td class="numeric">
+                                <a class="button button-primary" asp-action="Create" asp-route-paymentType="Parking" asp-route-parkingSessionId="@session.Id">Collect cash</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
 <section class="panel">
     <div class="panel-heading">
         <div>
-            <h2>Recent transactions</h2>
+            <h2>Recent payment transactions</h2>
             <p>The latest 100 records across both payment types.</p>
         </div>
         <span class="result-count">@Model.Payments.Count records</span>
@@ -32,7 +103,7 @@
             <span class="empty-state-mark" aria-hidden="true">$</span>
             <h3>No payments recorded yet</h3>
             <p>Once a parking session or membership has a valid saved fee, record its payment here.</p>
-            <a class="button button-secondary" asp-action="Create">Record first payment</a>
+            <a class="button button-secondary" asp-action="Create">Record a payment</a>
         </div>
     }
     else

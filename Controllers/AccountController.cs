@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SmartPark.Data;
+using SmartPark.Data.Business;
 using SmartPark.Models;
 using SmartPark.Services;
 using SmartPark.ViewModels;
@@ -10,6 +13,8 @@ namespace SmartPark.Controllers;
 public class AccountController(
     SignInManager<User> signInManager,
     UserManager<User> userManager,
+    RoleManager<Role> roleManager,
+    ApplicationDbContext dbContext,
     SecurityLogService securityLogService) : Controller
 {
     [HttpGet]
@@ -42,6 +47,19 @@ public class AccountController(
             ModelState.AddModelError(
                 string.Empty,
                 "The username or password is incorrect, or the account is inactive.");
+            return View(model);
+        }
+
+        var userRoles = await userManager.GetRolesAsync(user);
+        if (!userRoles.Any(role =>
+                role is "Admin" or "Staff" or "Cashier"))
+        {
+            await securityLogService.LogAsync(
+                "Login Failed",
+                "Staff login attempted with a non-staff account.",
+                user.Id,
+                user.UserName);
+            ModelState.AddModelError(string.Empty, "The username or password is incorrect, or the account is inactive.");
             return View(model);
         }
 
@@ -102,7 +120,178 @@ public class AccountController(
         }
 
         await signInManager.SignOutAsync();
-        return RedirectToAction(nameof(Login));
+        return RedirectToAction(
+            user is not null && await userManager.IsInRoleAsync(user, "Customer")
+                ? nameof(CustomerLogin)
+                : nameof(Login));
+    }
+
+    [HttpGet]
+    public IActionResult CustomerLogin(string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToLocal(returnUrl);
+
+        return View(new CustomerLoginViewModel { ReturnUrl = returnUrl });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CustomerLogin(CustomerLoginViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var user = await userManager.FindByEmailAsync(model.Email.Trim());
+        if (user is null || !user.IsActive || user.DeletedAt is not null
+            || !await userManager.IsInRoleAsync(user, "Customer"))
+        {
+            await securityLogService.LogAsync(
+                "Customer Login Failed",
+                "Customer login failed: account not found, inactive, or not a customer.",
+                user?.Id,
+                user?.UserName ?? model.Email);
+            ModelState.AddModelError(string.Empty, "The email or password is incorrect, or the account is inactive.");
+            return View(model);
+        }
+
+        var result = await signInManager.PasswordSignInAsync(
+            user,
+            model.Password,
+            model.RememberMe,
+            lockoutOnFailure: true);
+
+        if (result.Succeeded)
+        {
+            await securityLogService.LogAsync(
+                "Customer Login Success",
+                "Customer signed in successfully.",
+                user.Id,
+                user.UserName);
+            return RedirectToLocal(model.ReturnUrl);
+        }
+
+        if (result.IsLockedOut)
+            ModelState.AddModelError(string.Empty, "This account is temporarily locked. Try again later.");
+        else
+            ModelState.AddModelError(string.Empty, "The email or password is incorrect, or the account is inactive.");
+
+        await securityLogService.LogAsync(
+            result.IsLockedOut ? "Customer Account Locked" : "Customer Login Failed",
+            result.IsLockedOut
+                ? "Customer account temporarily locked after failed login attempts."
+                : "Customer entered an incorrect password.",
+            user.Id,
+            user.UserName);
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public IActionResult RegisterCustomer()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction(nameof(HomeController.Index), "Home");
+
+        return View(new CustomerRegistrationViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegisterCustomer(CustomerRegistrationViewModel model)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+
+        var customerRole = await roleManager.FindByNameAsync("Customer");
+        if (customerRole is null || !customerRole.IsActive || customerRole.DeletedAt is not null)
+            throw new InvalidOperationException("The Customer role is unavailable. Contact the system administrator.");
+
+        var email = model.Email.Trim();
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+        var user = new User
+        {
+            UserName = email,
+            Email = email,
+            FullName = model.FullName.Trim(),
+            PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber)
+                ? null
+                : model.PhoneNumber.Trim(),
+            IsActive = true
+        };
+
+        var createResult = await userManager.CreateAsync(user, model.Password);
+        if (!createResult.Succeeded)
+        {
+            foreach (var error in createResult.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
+            return View(model);
+        }
+
+        var roleResult = await userManager.AddToRoleAsync(user, "Customer");
+        if (!roleResult.Succeeded)
+        {
+            await transaction.RollbackAsync();
+            foreach (var error in roleResult.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
+            return View(model);
+        }
+
+        var customerId = await dbContext.Database.SqlQuery<int>($"""
+            SELECT TOP (1)
+                CASE WHEN DeletedAt IS NULL THEN CustomerId ELSE -CustomerId END AS [Value]
+            FROM dbo.Customers
+            WHERE Email = {email}
+            ORDER BY CustomerId
+            """).SingleOrDefaultAsync();
+
+        if (customerId < 0)
+        {
+            ModelState.AddModelError(
+                nameof(model.Email),
+                "A customer record with this email has been archived. Please contact SmartPark staff.");
+            return View(model);
+        }
+
+        if (customerId > 0)
+        {
+            await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE dbo.Customers
+                SET CustomerName = {user.FullName},
+                    PhoneNumber = {user.PhoneNumber},
+                    UpdatedAt = SYSUTCDATETIME()
+                WHERE CustomerId = {customerId}
+                """);
+        }
+        else
+        {
+            var memberNumber = $"TMP-{Guid.NewGuid():N}"[..30];
+            customerId = await dbContext.Database.SqlQuery<int>($"""
+                INSERT INTO dbo.Customers
+                    (MemberNumber, CustomerName, PhoneNumber, Email)
+                OUTPUT INSERTED.CustomerId AS [Value]
+                VALUES ({memberNumber}, {user.FullName}, {user.PhoneNumber}, {email})
+                """).SingleAsync();
+
+            await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE dbo.Customers
+                SET MemberNumber = {$"SPK-{DateTime.UtcNow:yyyy}-{customerId:D6}"}
+                WHERE CustomerId = {customerId}
+                """);
+        }
+
+        await transaction.CommitAsync();
+        await signInManager.SignInAsync(user, isPersistent: false);
+        await securityLogService.LogAsync(
+            "Customer Registered",
+            "Customer created an account.",
+            user.Id,
+            user.UserName);
+
+        return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 
     [HttpGet]
@@ -144,6 +333,25 @@ public class AccountController(
         if (user is null)
             return RedirectToAction(nameof(Login));
 
+        var isCustomer = await userManager.IsInRoleAsync(user, "Customer");
+        if (isCustomer &&
+            (string.IsNullOrWhiteSpace(model.PhoneNumber) ||
+             model.PhoneNumber.Length > 20 ||
+             model.Email.Trim().Length > 100))
+        {
+            if (string.IsNullOrWhiteSpace(model.PhoneNumber))
+                ModelState.AddModelError(nameof(model.PhoneNumber), "Phone number is required for a customer account.");
+            else if (model.PhoneNumber.Length > 20)
+                ModelState.AddModelError(nameof(model.PhoneNumber), "Phone number cannot exceed 20 characters.");
+
+            if (model.Email.Trim().Length > 100)
+                ModelState.AddModelError(nameof(model.Email), "Email address cannot exceed 100 characters.");
+
+            return View(model);
+        }
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        var existingEmail = user.Email;
         user.FullName = model.FullName.Trim();
         user.Email = model.Email.Trim();
         user.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber)
@@ -159,6 +367,20 @@ public class AccountController(
             return View(model);
         }
 
+        if (isCustomer && !string.IsNullOrWhiteSpace(existingEmail))
+        {
+            await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE dbo.Customers
+                SET CustomerName = {user.FullName},
+                    Email = {user.Email},
+                    PhoneNumber = {user.PhoneNumber},
+                    UpdatedAt = SYSUTCDATETIME()
+                WHERE Email = {existingEmail}
+                  AND DeletedAt IS NULL
+                """);
+        }
+
+        await transaction.CommitAsync();
         await signInManager.RefreshSignInAsync(user);
         await securityLogService.LogAsync(
             "Profile Updated",

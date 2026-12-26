@@ -95,7 +95,8 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
                 INNER JOIN dbo.ParkingFloors pf ON pf.ParkingFloorId = pz.ParkingFloorId
                 WHERE ps.SpotType = 3
                   AND ps.IsAvailableForUse = 1 AND ps.DeletedAt IS NULL
-                  AND ps.SpotStatus = N'Available'
+                  AND ps.ParkingSpotId = {reservedParkingSpotId}
+                  AND ps.SpotStatus IN (N'Available', N'Reserved')
                   AND pz.IsActive = 1 AND pz.DeletedAt IS NULL
                   AND pf.IsActive = 1 AND pf.DeletedAt IS NULL
                 ORDER BY ps.SpotNumber
@@ -109,7 +110,7 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
                 FROM dbo.ParkingSpots ps
                 INNER JOIN dbo.ParkingZones pz ON pz.ParkingZoneId = ps.ParkingZoneId
                 INNER JOIN dbo.ParkingFloors pf ON pf.ParkingFloorId = pz.ParkingFloorId
-                WHERE ps.SpotType IN (1, 2)
+                WHERE ps.SpotType = 2
                   AND ps.IsAvailableForUse = 1 AND ps.DeletedAt IS NULL
                   AND ps.SpotStatus = N'Available'
                   AND pz.IsActive = 1 AND pz.DeletedAt IS NULL
@@ -117,7 +118,7 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
                   AND pz.ZoneName NOT LIKE N'%Walk-in%'
                   AND pz.ZoneName NOT LIKE N'%Walkin%'
                   AND pz.ZoneName NOT LIKE N'%Walk In%'
-                ORDER BY CASE WHEN ps.SpotType = 2 THEN 0 ELSE 1 END, ps.SpotNumber
+                ORDER BY ps.SpotNumber
                 """).ToListAsync();
         }
 
@@ -138,14 +139,67 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
             """).ToListAsync();
     }
 
-    public async Task<bool> OccupySpecificSpotAsync(int parkingSpotId)
+    public async Task<IReadOnlyList<ParkingSpotAvailabilityViewModel>> GetSpotAvailabilityAsync(
+        byte membershipType,
+        int? reservedParkingSpotId,
+        bool isWalkIn)
+    {
+        var walkInClause = isWalkIn
+            ? "ps.SpotType = 1 AND (pz.ZoneName LIKE N'%Walk-in%' OR pz.ZoneName LIKE N'%Walkin%' OR pz.ZoneName LIKE N'%Walk In%')"
+            : membershipType == 3
+                ? "ps.ParkingSpotId = @reservedSpotId AND ps.SpotType = 3"
+                : membershipType == 2
+                    ? "ps.SpotType = 2 AND pz.ZoneName NOT LIKE N'%Walk-in%' AND pz.ZoneName NOT LIKE N'%Walkin%' AND pz.ZoneName NOT LIKE N'%Walk In%'"
+                    : "ps.SpotType = 1 AND pz.ZoneName NOT LIKE N'%Walk-in%' AND pz.ZoneName NOT LIKE N'%Walkin%' AND pz.ZoneName NOT LIKE N'%Walk In%'";
+
+        if (membershipType == 3 && !reservedParkingSpotId.HasValue)
+            return [];
+
+        var query = $"""
+            SELECT ps.ParkingSpotId,
+                   ps.SpotNumber,
+                   pz.ZoneName,
+                   pf.FloorName,
+                   ps.SpotStatus,
+                   CAST(CASE WHEN ps.IsAvailableForUse = 1
+                                  AND (ps.SpotStatus = N'Available'
+                                       OR (ps.ParkingSpotId = @reservedSpotId
+                                           AND ps.SpotStatus = N'Reserved'))
+                             THEN 1 ELSE 0 END AS bit) AS IsAvailable
+            FROM dbo.ParkingSpots ps
+            INNER JOIN dbo.ParkingZones pz ON pz.ParkingZoneId = ps.ParkingZoneId
+            INNER JOIN dbo.ParkingFloors pf ON pf.ParkingFloorId = pz.ParkingFloorId
+            WHERE ({walkInClause})
+              AND ps.DeletedAt IS NULL
+              AND pz.IsActive = 1 AND pz.DeletedAt IS NULL
+              AND pf.IsActive = 1 AND pf.DeletedAt IS NULL
+            ORDER BY pf.FloorName, pz.ZoneName, ps.SpotNumber
+            """;
+
+        var reservedSpotParameter = new Microsoft.Data.SqlClient.SqlParameter(
+            "@reservedSpotId",
+            System.Data.SqlDbType.Int)
+        {
+            Value = reservedParkingSpotId.HasValue
+                ? reservedParkingSpotId.Value
+                : DBNull.Value
+        };
+
+        return await _db.Database.SqlQueryRaw<ParkingSpotAvailabilityViewModel>(
+                query,
+                reservedSpotParameter)
+            .ToListAsync();
+    }
+
+    public async Task<bool> OccupySpecificSpotAsync(int parkingSpotId, bool allowReserved = false)
     {
         var affected = await _db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE dbo.ParkingSpots
             SET SpotStatus = N'Occupied', UpdatedAt = SYSUTCDATETIME()
             WHERE ParkingSpotId = {parkingSpotId}
               AND IsAvailableForUse = 1 AND DeletedAt IS NULL
-              AND SpotStatus = N'Available'
+              AND (SpotStatus = N'Available'
+                   OR ({allowReserved} = 1 AND SpotStatus = N'Reserved'))
             """);
         return affected == 1;
     }

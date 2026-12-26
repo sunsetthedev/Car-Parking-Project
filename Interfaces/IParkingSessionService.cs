@@ -10,7 +10,12 @@ public interface IParkingSessionService
     Task<IReadOnlyList<ActiveParkingViewModel>> GetHistoryAsync(string? search = null);
     Task<IReadOnlyList<SelectListItem>> GetAssignedDriversForPlateAsync(string plateNumber);
     Task<MembershipVerificationViewModel> VerifyMembershipForPlateAsync(string plateNumber);
-    Task<ParkingSession> EnterAsync(string plateNumber, int? driverId, string entryCheckerUserId);
+    Task<ParkingSession> EnterAsync(
+        string plateNumber,
+        int? driverId,
+        string entryCheckerUserId,
+        int? requestedParkingSpotId = null);
+    Task<bool> CalculateFeeAsync(int sessionId);
     Task<VehicleExitViewModel?> FindActiveAsync(string identifier);
     Task<bool> CompleteExitAsync(int sessionId, string cashierUserId);
     Task<ParkingSession?> GetSessionAsync(int id);

@@ -5,9 +5,9 @@
 
 <section class="page-heading">
     <div>
-        <p class="eyebrow">TRANSACTION MANAGEMENT</p>
-        <h1>Record a payment</h1>
-        <p class="page-intro">Amounts are taken from the saved parking fee or membership agreement.</p>
+        <p class="eyebrow">CASHIER DESK</p>
+        <h1>Record collected cash</h1>
+        <p class="page-intro">Collect the exact amount from the customer before saving. Saving marks the payment as received.</p>
     </div>
     <a class="button button-secondary" asp-action="Index">Back to payments</a>
 </section>
@@ -40,16 +40,28 @@
 
         <div class="form-field">
             <label asp-for="ParkingSessionId">Parking session ID</label>
-            <input asp-for="ParkingSessionId" class="form-control" type="number" min="1" inputmode="numeric" placeholder="Enter the parking session ID" />
+            <select asp-for="ParkingSessionId" class="form-control" id="parkingSessionSelect">
+                <option value="">Choose an unpaid parking session</option>
+                @foreach (var session in Model.ParkingSessions)
+                {
+                    <option value="@session.Id">@session.Description</option>
+                }
+            </select>
             <span asp-validation-for="ParkingSessionId" class="field-error"></span>
-            <span class="field-hint">A saved parking fee greater than zero is required.</span>
+            <span class="field-hint">Only sessions with a saved fee and no recorded payment are shown.</span>
         </div>
 
         <div class="form-field">
-            <label asp-for="ParkingMembershipId">Membership ID</label>
-            <input asp-for="ParkingMembershipId" class="form-control" type="number" min="1" inputmode="numeric" placeholder="Enter the membership ID" />
+            <label asp-for="ParkingMembershipId">Membership to activate</label>
+            <select asp-for="ParkingMembershipId" class="form-control" id="membershipSelect">
+                <option value="">Choose a pending membership</option>
+                @foreach (var membership in Model.Memberships)
+                {
+                    <option value="@membership.Id">@membership.Description</option>
+                }
+            </select>
             <span asp-validation-for="ParkingMembershipId" class="field-error"></span>
-            <span class="field-hint">The saved agreed fee is used; only one payment per membership is allowed.</span>
+            <span class="field-hint">Recording payment activates the membership and starts its plan period.</span>
         </div>
 
         <div class="form-field">
@@ -59,11 +71,11 @@
         </div>
 
         <div class="notice notice-info">
-            This records a payment reported as received. It does not contact or verify a bank, card, or QR payment provider.
+            Cash is the only enabled payment method. KBZ Pay stays unavailable until SmartPark has the real merchant QR; the app does not verify bank or QR payments.
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="button button-primary">Save payment</button>
+            <button type="submit" class="button button-primary">Confirm cash received</button>
             <a class="button button-quiet" asp-action="Index">Cancel</a>
         </div>
     </form>
@@ -82,4 +94,25 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const paymentType = document.getElementById('PaymentType');
+            const session = document.getElementById('parkingSessionSelect');
+            const membership = document.getElementById('membershipSelect');
+            if (!paymentType || !session || !membership) return;
+
+            const updateTargets = () => {
+                const isParking = paymentType.value === 'Parking';
+                session.closest('.form-field').hidden = !isParking;
+                membership.closest('.form-field').hidden = isParking || paymentType.value !== 'Membership';
+                session.required = isParking;
+                membership.required = paymentType.value === 'Membership';
+                if (!isParking) session.value = '';
+                if (isParking) membership.value = '';
+            };
+
+            paymentType.addEventListener('change', updateTargets);
+            updateTargets();
+        })();
+    </script>
 }

@@ -82,6 +82,9 @@ public class MembershipPurchaseViewModel
     public int MembershipPlanId { get; set; }
 
     public int? ReservedParkingSpotId { get; set; }
+
+    [Range(1, int.MaxValue, ErrorMessage = "Choose a payment method.")]
+    public int? PaymentMethodId { get; set; }
 }
 
 // Lesson 7 - Reserved Parking Spot Management

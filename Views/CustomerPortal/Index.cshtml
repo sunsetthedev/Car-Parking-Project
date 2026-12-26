@@ -1,0 +1,121 @@
+@model SmartPark.ViewModels.CustomerPortalViewModel
+@{
+    ViewData["Title"] = "My parking";
+}
+
+<div class="customer-dashboard">
+    <section class="customer-welcome customer-portal-welcome">
+        <div class="customer-welcome-copy">
+            <p class="customer-eyebrow">YOUR SMARTPARK ACCOUNT</p>
+            <h1>Your parking, <em>your way.</em></h1>
+            <p>Register your vehicles, explore membership plans, and keep track of your SmartPark membership requests.</p>
+            <a class="customer-action-button" asp-action="Join">
+                Explore memberships <span aria-hidden="true">→</span>
+            </a>
+        </div>
+        <div class="customer-welcome-art" aria-hidden="true">
+            <span class="customer-art-circle"></span>
+            <span class="customer-art-park">P</span>
+            <svg viewBox="0 0 330 190" focusable="false">
+                <path d="M34 151h264" />
+                <path d="M66 151V58a9 9 0 0 1 9-9h176a9 9 0 0 1 9 9v93" />
+                <path d="M93 151V78h140v73m-140-73h140" />
+                <path d="M109 145c4-19 14-29 34-33l24-24c7-7 14-10 25-10h25c10 0 18 5 25 13l17 21c13 5 20 13 22 33v7H105v-7Z" />
+                <path d="M173 96h19c8 0 13 2 19 8l13 14h-70l19-22Z" />
+                <circle cx="143" cy="153" r="13" />
+                <circle cx="264" cy="153" r="13" />
+                <path d="M120 151h24m120 0h21" />
+            </svg>
+        </div>
+    </section>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="customer-feedback customer-feedback-success" role="status">@success</div>
+    }
+
+    @if (TempData["Error"] is string error)
+    {
+        <div class="customer-feedback customer-feedback-error" role="alert">@error</div>
+    }
+
+    <section class="customer-portal-section" aria-labelledby="customer-vehicles-heading">
+        <div class="customer-portal-heading">
+            <div>
+                <p class="customer-eyebrow">YOUR VEHICLES</p>
+                <h2 id="customer-vehicles-heading">Vehicles on your account</h2>
+            </div>
+            <a class="customer-outline-button" asp-action="AddVehicle">＋ Add a vehicle</a>
+        </div>
+
+        @if (Model.Vehicles.Count == 0)
+        {
+            <div class="customer-empty-state">
+                <span class="customer-empty-icon" aria-hidden="true">＋</span>
+                <h3>Add your first vehicle</h3>
+                <p>Memberships are linked to a vehicle. Add your license plate to choose a plan.</p>
+                <a class="customer-card-link" asp-action="AddVehicle">Register a vehicle <span aria-hidden="true">→</span></a>
+            </div>
+        }
+        else
+        {
+            <div class="customer-vehicle-grid">
+                @foreach (var vehicle in Model.Vehicles)
+                {
+                    <article class="customer-vehicle-card">
+                        <span class="customer-vehicle-icon" aria-hidden="true">⌑</span>
+                        <span class="customer-vehicle-type">@(string.IsNullOrWhiteSpace(vehicle.VehicleType) ? "Registered vehicle" : vehicle.VehicleType)</span>
+                        <strong>@vehicle.PlateNumber</strong>
+                        <span class="customer-vehicle-description">
+                            @(string.Join(" ", new[] { vehicle.Brand, vehicle.Model }.Where(value => !string.IsNullOrWhiteSpace(value))) is string description && !string.IsNullOrWhiteSpace(description) ? description : "Ready for your membership")
+                        </span>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="customer-portal-section" aria-labelledby="customer-memberships-heading">
+        <div class="customer-portal-heading">
+            <div>
+                <p class="customer-eyebrow">MEMBERSHIP</p>
+                <h2 id="customer-memberships-heading">Your memberships</h2>
+            </div>
+            <a class="customer-action-button" asp-action="Join">Become a member <span aria-hidden="true">→</span></a>
+        </div>
+
+        @if (Model.Memberships.Count == 0)
+        {
+            <div class="customer-empty-state">
+                <span class="customer-empty-icon" aria-hidden="true">✳</span>
+                <h3>A spot that fits your routine</h3>
+                <p>Choose a vehicle and membership plan to send your first request.</p>
+                <a class="customer-card-link" asp-action="Join">Explore membership plans <span aria-hidden="true">→</span></a>
+            </div>
+        }
+        else
+        {
+            <div class="customer-membership-list">
+                @foreach (var membership in Model.Memberships)
+                {
+                    <article class="customer-membership-row">
+                        <div class="customer-membership-mark" aria-hidden="true">P</div>
+                        <div class="customer-membership-main">
+                            <strong>@membership.PlanName</strong>
+                            <span>@membership.PlateNumber · @membership.AgreedFee.ToString("N0") MMK</span>
+                        </div>
+                        <span class="customer-membership-status customer-membership-status-@membership.MembershipStatus.ToLowerInvariant()">@membership.MembershipStatus</span>
+                        @if (membership.MembershipStatus == "Pending")
+                        {
+                            <p>Payment is completed with the cashier to activate this membership.</p>
+                        }
+                        else if (membership.MembershipStatus == "Active")
+                        {
+                            <p>Valid through @membership.ExpiryDate.ToString("dd MMM yyyy").</p>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</div>

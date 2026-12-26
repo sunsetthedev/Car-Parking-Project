@@ -1,0 +1,64 @@
+@model SmartPark.ViewModels.CustomerRegistrationViewModel
+@{
+    ViewData["Title"] = "Create your customer account";
+}
+
+<section class="login-shell customer-auth-shell customer-register-shell">
+    <div class="login-brand customer-auth-brand">
+        <span class="public-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" focusable="false">
+                <rect x="2" y="2" width="36" height="36" rx="12" />
+                <path d="M13 29V11h8a6 6 0 0 1 0 12h-8m8-12h6" />
+            </svg>
+        </span>
+        <span><strong>smartpark</strong><small>YOUR PARKING, YOUR WAY</small></span>
+    </div>
+    <div class="panel login-panel customer-auth-panel">
+        <p class="eyebrow">A BETTER PARKING DAY STARTS HERE</p>
+        <h1>Create your account.</h1>
+        <p class="login-intro">Set up a customer account to get started with SmartPark.</p>
+
+        <form asp-action="RegisterCustomer" method="post" class="login-form">
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <div class="form-field">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" class="form-control" autocomplete="name" autofocus />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="PhoneNumber"></label>
+                <input asp-for="PhoneNumber" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="PhoneNumber" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="field-error"></span>
+                <small class="field-hint">At least 8 characters, including uppercase, lowercase, and a number.</small>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="ConfirmPassword"></label>
+                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+            </div>
+
+            <button type="submit" class="button button-primary login-submit">Create customer account</button>
+        </form>
+        <p class="customer-auth-switch">Already have an account? <a asp-action="CustomerLogin">Sign in</a></p>
+    </div>
+    <p class="login-footnote">Customer registration does not create staff access. <a asp-action="Login">Staff sign in</a></p>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

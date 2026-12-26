@@ -16,4 +16,9 @@ public class VehicleExitViewModel
     public DateTime? LostTicketApprovedAt { get; set; }
     public decimal? ParkingFee { get; set; }
     public bool IsPaymentCompleted { get; set; }
+    public decimal AppliedHourlyRate { get; set; }
+    public int AppliedFreeMinutes { get; set; }
+    public decimal AppliedDiscountPercent { get; set; }
+    public int BillingUnitMinutes { get; set; }
+    public decimal AppliedLostTicketFee { get; set; }
 }

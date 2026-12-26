@@ -1,0 +1,51 @@
+@model SmartPark.ViewModels.CustomerLoginViewModel
+@{
+    ViewData["Title"] = "Customer sign in";
+}
+
+<section class="login-shell customer-auth-shell">
+    <div class="login-brand customer-auth-brand">
+        <span class="public-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" focusable="false">
+                <rect x="2" y="2" width="36" height="36" rx="12" />
+                <path d="M13 29V11h8a6 6 0 0 1 0 12h-8m8-12h6" />
+            </svg>
+        </span>
+        <span><strong>smartpark</strong><small>CUSTOMER ACCOUNT</small></span>
+    </div>
+    <div class="panel login-panel customer-auth-panel">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h1>Good to see you.</h1>
+        <p class="login-intro">Sign in to your SmartPark customer account.</p>
+
+        <form asp-action="CustomerLogin" method="post" class="login-form">
+            <input asp-for="ReturnUrl" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <div class="form-field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" autocomplete="email" autofocus />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="form-field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <label class="remember-option">
+                <input asp-for="RememberMe" />
+                <span>Keep me signed in on this device</span>
+            </label>
+
+            <button type="submit" class="button button-primary login-submit">Sign in</button>
+        </form>
+        <p class="customer-auth-switch">New to SmartPark? <a asp-action="RegisterCustomer">Create a customer account</a></p>
+    </div>
+    <p class="login-footnote">This sign-in is for SmartPark customers. <a asp-action="Login">Staff sign in here.</a></p>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

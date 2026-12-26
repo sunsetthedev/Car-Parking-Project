@@ -8,7 +8,7 @@ using SmartPark.Models;
 
 namespace Car_Parking_Project.Controllers;
 
-[Authorize(Roles = "Admin,Staff")]
+[Authorize(Roles = "Admin,Staff,Cashier")]
 public class ParkingSessionsController : Controller
 {
     private readonly IParkingSessionService _sessions;
@@ -20,7 +20,7 @@ public class ParkingSessionsController : Controller
         _userManager = userManager;
     }
 
-    [HttpGet, Authorize(Roles = "Staff")]
+    [HttpGet, Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> Entry(string? plate)
     {
         var model = new VehicleEntryViewModel { PlateNumber = plate?.Trim().ToUpperInvariant() ?? string.Empty };
@@ -34,6 +34,8 @@ public class ParkingSessionsController : Controller
             model.MembershipType = verification.Type;
             model.CustomerName = verification.CustomerName;
             model.VehicleDescription = verification.VehicleDescription;
+            model.AvailableSpots = verification.AvailableSpots;
+            model.SpotAvailability = verification.SpotAvailability;
             if (!verification.VehicleFound)
                 ViewBag.LookupMessage = "New walk-in vehicle. It will be added automatically when the entry is confirmed.";
             else if (!model.Drivers.Any())
@@ -42,7 +44,7 @@ public class ParkingSessionsController : Controller
         return View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Staff"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Roles = "Admin,Staff"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Entry(VehicleEntryViewModel model)
     {
         model.PlateNumber = (model.PlateNumber ?? string.Empty).Trim().ToUpperInvariant();
@@ -56,7 +58,11 @@ public class ParkingSessionsController : Controller
         {
             var userId = _userManager.GetUserId(User);
             if (string.IsNullOrWhiteSpace(userId)) return Challenge();
-            var session = await _sessions.EnterAsync(model.PlateNumber, model.DriverId, userId);
+            var session = await _sessions.EnterAsync(
+                model.PlateNumber,
+                model.DriverId,
+                userId,
+                model.ParkingSpotId);
             TempData["Success"] = "Vehicle entry recorded and parking spot assigned.";
             return RedirectToAction(nameof(Ticket), new { id = session.ParkingSessionId });
         }
@@ -78,22 +84,24 @@ public class ParkingSessionsController : Controller
         model.MembershipType = verification.Type;
         model.CustomerName = verification.CustomerName;
         model.VehicleDescription = verification.VehicleDescription;
+        model.AvailableSpots = verification.AvailableSpots;
+        model.SpotAvailability = verification.SpotAvailability;
     }
 
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Staff,Cashier")]
     public async Task<IActionResult> Ticket(int id)
     {
         var ticket = await _sessions.GetTicketAsync(id);
         return ticket == null ? NotFound() : View(ticket);
     }
 
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Staff,Cashier")]
     public async Task<IActionResult> Active()
     {
         return View(await _sessions.GetActiveParkingAsync());
     }
 
-    [HttpGet, Authorize(Roles = "Staff")]
+    [HttpGet, Authorize(Roles = "Admin,Cashier")]
     public async Task<IActionResult> Exit(string? search)
     {
         ViewBag.Search = search;
@@ -103,7 +111,7 @@ public class ParkingSessionsController : Controller
         return View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Staff"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Roles = "Admin,Cashier"), ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmExit(int sessionId)
     {
         var userId = _userManager.GetUserId(User);
@@ -121,12 +129,12 @@ public class ParkingSessionsController : Controller
         }
         if (!session.ParkingFee.HasValue)
         {
-            TempData["Error"] = "Parking fee has not been calculated yet. Complete the Member 4 fee calculation first.";
+            TempData["Error"] = "Parking fee has not been calculated yet. Ask the Cashier to calculate it before completing exit.";
             return RedirectToAction(nameof(Exit), new { search = session.TicketNumber });
         }
         if (session.ParkingFee.Value > 0 && !session.IsPaymentCompleted)
         {
-            TempData["Error"] = "Payment has not been recorded as Paid. Complete the Member 4 payment first.";
+            TempData["Error"] = "Payment has not been recorded as Paid. Record the cash payment before confirming exit.";
             return RedirectToAction(nameof(Exit), new { search = session.TicketNumber });
         }
         var completed = await _sessions.CompleteExitAsync(sessionId, userId);
@@ -135,25 +143,46 @@ public class ParkingSessionsController : Controller
             TempData["Error"] = "The active parking session could not be completed. Refresh the page and try again.";
             return RedirectToAction(nameof(Active));
         }
-        TempData["Success"] = "Payment verified, vehicle exit recorded and parking spot released.";
+        TempData["Success"] = "Vehicle exit recorded and parking spot released.";
         return RedirectToAction(nameof(History));
     }
 
-    [Authorize(Roles = "Admin,Staff")]
+    [HttpPost, Authorize(Roles = "Admin,Cashier"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> CalculateFee(int sessionId)
+    {
+        try
+        {
+            if (!await _sessions.CalculateFeeAsync(sessionId))
+                TempData["Error"] = "The fee could not be calculated. The session may have closed, payment may already be recorded, or Admin approval may be required.";
+            else
+                TempData["Success"] = "Parking fee calculated using the session billing unit.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["Error"] = exception.Message;
+        }
+
+        var session = await _sessions.GetTicketAsync(sessionId);
+        return session is null
+            ? RedirectToAction(nameof(Active))
+            : RedirectToAction(nameof(Exit), new { search = session.TicketNumber });
+    }
+
+    [Authorize(Roles = "Admin,Cashier")]
     public async Task<IActionResult> History(string? search)
     {
         ViewData["Search"] = search;
         return View(await _sessions.GetHistoryAsync(search));
     }
 
-    [HttpGet, Authorize(Roles = "Staff")]
+    [HttpGet, Authorize(Roles = "Admin")]
     public async Task<IActionResult> TransferSpot(int id)
     {
         var model = await _sessions.GetTransferFormAsync(id);
         return model == null ? NotFound() : View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Staff"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Roles = "Admin"), ValidateAntiForgeryToken]
     public async Task<IActionResult> TransferSpot(SpotTransferViewModel model)
     {
         if (!ModelState.IsValid)
@@ -180,14 +209,14 @@ public class ParkingSessionsController : Controller
         return RedirectToAction(nameof(Active));
     }
 
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> TransferHistory(int id)
     {
         ViewBag.SessionId = id;
         return View(await _sessions.GetTransferHistoryAsync(id));
     }
 
-    [HttpGet, Authorize(Roles = "Admin,Staff")]
+    [HttpGet, Authorize(Roles = "Admin,Cashier")]
     public async Task<IActionResult> LostTicket(string? search)
     {
         ViewBag.Search = search;
@@ -197,7 +226,7 @@ public class ParkingSessionsController : Controller
         return View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Staff"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Roles = "Admin,Cashier"), ValidateAntiForgeryToken]
     public async Task<IActionResult> ReportLostTicket(string identifier)
     {
         if (!await _sessions.ReportLostTicketAsync(identifier))

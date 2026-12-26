@@ -1,0 +1,61 @@
+@model SmartPark.ViewModels.CustomerVehicleViewModel
+@{
+    ViewData["Title"] = "Add a vehicle";
+}
+
+<section class="customer-form-page">
+    <a class="customer-back-link" asp-action="Index">← Back to My parking</a>
+    <div class="customer-form-card">
+        <p class="customer-eyebrow">YOUR VEHICLES</p>
+        <h1>Add a vehicle</h1>
+        <p class="customer-form-intro">Add a vehicle to your account to request a parking membership.</p>
+
+        <form asp-action="AddVehicle" method="post" class="customer-form">
+            <div asp-validation-summary="ModelOnly" class="customer-form-error" role="alert"></div>
+            <div class="customer-field">
+                <label asp-for="PlateNumber"></label>
+                <input asp-for="PlateNumber" class="form-control" autocomplete="off" placeholder="e.g. ABC 1234" autofocus />
+                <span asp-validation-for="PlateNumber" class="field-error"></span>
+            </div>
+            <div class="customer-form-row">
+                <div class="customer-field">
+                    <label asp-for="VehicleType"></label>
+                    <select asp-for="VehicleType" class="form-control">
+                        <option value="">Select vehicle type</option>
+                        <option>Car</option>
+                        <option>SUV</option>
+                        <option>Motorcycle</option>
+                        <option>Van</option>
+                        <option>Other</option>
+                    </select>
+                    <span asp-validation-for="VehicleType" class="field-error"></span>
+                </div>
+                <div class="customer-field">
+                    <label asp-for="Color"></label>
+                    <input asp-for="Color" class="form-control" />
+                    <span asp-validation-for="Color" class="field-error"></span>
+                </div>
+            </div>
+            <div class="customer-form-row">
+                <div class="customer-field">
+                    <label asp-for="Brand"></label>
+                    <input asp-for="Brand" class="form-control" autocomplete="organization" />
+                    <span asp-validation-for="Brand" class="field-error"></span>
+                </div>
+                <div class="customer-field">
+                    <label asp-for="Model"></label>
+                    <input asp-for="Model" class="form-control" />
+                    <span asp-validation-for="Model" class="field-error"></span>
+                </div>
+            </div>
+            <div class="customer-form-actions">
+                <a class="customer-outline-button" asp-action="Index">Cancel</a>
+                <button type="submit" class="customer-action-button">Add vehicle <span aria-hidden="true">→</span></button>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
