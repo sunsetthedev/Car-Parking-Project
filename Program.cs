@@ -39,6 +39,17 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
+    options.Events.OnRedirectToLogin = context =>
+    {
+        var customerRoute = context.Request.Path.StartsWithSegments("/CustomerPortal");
+        var loginPath = customerRoute
+            ? "/Account/CustomerLogin"
+            : options.LoginPath.ToString();
+        var returnUrl = context.Request.Path + context.Request.QueryString;
+        context.Response.Redirect(
+            $"{loginPath}?ReturnUrl={Uri.EscapeDataString(returnUrl)}");
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddHttpContextAccessor();
@@ -58,6 +69,7 @@ builder.Services.AddScoped<IParkingZoneService, ParkingZoneService>();
 builder.Services.AddScoped<IParkingSpotService, ParkingSlotService>();
 builder.Services.AddScoped<IParkingRateService, ParkingRateService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
+builder.Services.AddScoped<ParkingLayoutService>();
 builder.Services.AddScoped<MembershipExpiryService>();
 builder.Services.AddHostedService<MembershipExpiryHostedService>();
 
@@ -73,6 +85,23 @@ if (app.Configuration.GetValue<bool>("Database:AutoCreate"))
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
+    var customerRole = await roleManager.FindByNameAsync("Customer");
+    if (customerRole is null)
+    {
+        customerRole = new Role { Name = "Customer", IsActive = true };
+        var roleResult = await roleManager.CreateAsync(customerRole);
+        if (!roleResult.Succeeded)
+        {
+            var errors = string.Join("; ", roleResult.Errors.Select(error => error.Description));
+            throw new InvalidOperationException($"Could not create the Customer role: {errors}");
+        }
+    }
+    else if (!customerRole.IsActive || customerRole.DeletedAt is not null)
+    {
+        throw new InvalidOperationException("The Customer role exists but is inactive or deleted.");
+    }
+
     await scope.ServiceProvider
         .GetRequiredService<InitialAdminSeeder>()
         .SeedAsync();

@@ -10,11 +10,14 @@ namespace SmartPark.Controllers;
 public class ParkingZonesController : Controller
 {
     private readonly IParkingZoneService _service;
+    private readonly ParkingLayoutService _layoutService;
 
     public ParkingZonesController(
-        IParkingZoneService service)
+        IParkingZoneService service,
+        ParkingLayoutService layoutService)
     {
         _service = service;
+        _layoutService = layoutService;
     }
 
     // 1. Index
@@ -34,6 +37,38 @@ public class ParkingZonesController : Controller
         ViewBag.Floors = await _service.GetFloorsAsync();
 
         return View("Form", new ParkingZoneViewModel());
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> QuickSetup()
+    {
+        ViewBag.Floors = await _service.GetFloorsAsync();
+        return View(new ParkingLayoutViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QuickSetup(
+        ParkingLayoutViewModel model,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Floors = await _service.GetFloorsAsync();
+            return View(model);
+        }
+
+        var error = await _layoutService.CreateAsync(model, cancellationToken);
+        if (error is not null)
+        {
+            ModelState.AddModelError(string.Empty, error);
+            ViewBag.Floors = await _service.GetFloorsAsync();
+            return View(model);
+        }
+
+        TempData["Success"] =
+            $"Created {model.ZoneCount} zones and {model.ZoneCount * model.SpotsPerZone} parking spots.";
+        return RedirectToAction(nameof(Index));
     }
 
     // 3. Create POST

@@ -97,7 +97,10 @@ public class ParkingSessionService : IParkingSessionService
                 VehicleFound = false,
                 IsWalkIn = true,
                 Status = "Walk-in / New vehicle",
-                Type = "Walk-in rate"
+                Type = "Walk-in rate",
+                AvailableSpots = ToSpotOptions(
+                    await _spotAssignment.GetAvailableSpotsAsync(1, null, isWalkIn: true)),
+                SpotAvailability = await _spotAssignment.GetSpotAvailabilityAsync(1, null, isWalkIn: true)
             };
         }
 
@@ -119,7 +122,16 @@ public class ParkingSessionService : IParkingSessionService
                 Status = "Active membership",
                 Type = type,
                 CustomerName = vehicle.Customer?.CustomerName,
-                VehicleDescription = BuildVehicleDescription(vehicle)
+                VehicleDescription = BuildVehicleDescription(vehicle),
+                AvailableSpots = ToSpotOptions(
+                    await _spotAssignment.GetAvailableSpotsAsync(
+                        membership.MembershipType,
+                        membership.ReservedParkingSpotId,
+                        isWalkIn: false)),
+                SpotAvailability = await _spotAssignment.GetSpotAvailabilityAsync(
+                    membership.MembershipType,
+                    membership.ReservedParkingSpotId,
+                    isWalkIn: false)
             };
         }
 
@@ -139,7 +151,10 @@ public class ParkingSessionService : IParkingSessionService
             Status = hasExpiredMembership == 1 ? "Expired membership" : "No active membership",
             Type = "Walk-in rate",
             CustomerName = vehicle.Customer?.CustomerName,
-            VehicleDescription = BuildVehicleDescription(vehicle)
+            VehicleDescription = BuildVehicleDescription(vehicle),
+            AvailableSpots = ToSpotOptions(
+                await _spotAssignment.GetAvailableSpotsAsync(1, null, isWalkIn: true)),
+            SpotAvailability = await _spotAssignment.GetSpotAvailabilityAsync(1, null, isWalkIn: true)
         };
     }
 
@@ -163,7 +178,11 @@ public class ParkingSessionService : IParkingSessionService
             .ToList();
     }
 
-    public async Task<ParkingSession> EnterAsync(string plateNumber, int? driverId, string entryCheckerUserId)
+    public async Task<ParkingSession> EnterAsync(
+        string plateNumber,
+        int? driverId,
+        string entryCheckerUserId,
+        int? requestedParkingSpotId = null)
     {
         if (string.IsNullOrWhiteSpace(entryCheckerUserId))
             throw new InvalidOperationException("The signed-in Staff account could not be identified. Please sign in again.");
@@ -226,8 +245,31 @@ public class ParkingSessionService : IParkingSessionService
         if (rate == null)
             throw new InvalidOperationException("No active global parking rate is configured. Ask Admin to configure Parking Rates first.");
 
-        var spot = await _spotAssignment.AssignAvailableSpotAsync(
-            membershipType, membership?.ReservedParkingSpotId, isWalkIn);
+        ParkingSpotOptionViewModel? spot;
+        if (requestedParkingSpotId.HasValue)
+        {
+            var availableSpots = await _spotAssignment.GetAvailableSpotsAsync(
+                membershipType, membership?.ReservedParkingSpotId, isWalkIn);
+            spot = availableSpots.FirstOrDefault(candidate =>
+                candidate.ParkingSpotId == requestedParkingSpotId.Value);
+
+            if (spot is null)
+                throw new InvalidOperationException(
+                    "The selected spot is not available for this vehicle. Refresh the availability list and try again.");
+
+            var isReservedMemberSpot = membershipType == 3 &&
+                membership?.ReservedParkingSpotId == spot.ParkingSpotId;
+            if (!await _spotAssignment.OccupySpecificSpotAsync(
+                    spot.ParkingSpotId,
+                    allowReserved: isReservedMemberSpot))
+                throw new InvalidOperationException(
+                    "The selected spot was just assigned to another vehicle. Choose a different spot or use automatic assignment.");
+        }
+        else
+        {
+            spot = await _spotAssignment.AssignAvailableSpotAsync(
+                membershipType, membership?.ReservedParkingSpotId, isWalkIn);
+        }
 
         if (spot == null)
         {
@@ -262,6 +304,55 @@ public class ParkingSessionService : IParkingSessionService
         return session;
     }
 
+    public async Task<bool> CalculateFeeAsync(int sessionId)
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+        var session = await _db.ParkingSessions.FirstOrDefaultAsync(item =>
+            item.ParkingSessionId == sessionId &&
+            item.SessionStatus == "Active" &&
+            item.ExitTime == null);
+
+        if (session is null || session.IsTicketLost && session.LostTicketApprovedAt is null)
+            return false;
+
+        var paymentAlreadyRecorded = await _db.ParkingPayments.AnyAsync(payment =>
+            payment.ParkingSessionId == sessionId &&
+            payment.PaymentStatus == "Paid");
+
+        if (paymentAlreadyRecorded)
+            return false;
+
+        var billingUnitMinutes = await _db.ParkingRates
+            .Where(rate => rate.ParkingRateId == session.ParkingRateId)
+            .Select(rate => (int?)rate.BillingUnitMinutes)
+            .SingleOrDefaultAsync();
+
+        if (billingUnitMinutes is not > 0)
+            throw new InvalidOperationException(
+                "The parking rate has no valid billing unit. Ask Admin to review the parking rate.");
+
+        var now = DateTime.UtcNow;
+        var elapsedMinutes = Math.Max(0, (int)Math.Ceiling((now - session.EntryTime).TotalMinutes));
+        var chargeableMinutes = Math.Max(0, elapsedMinutes - session.AppliedFreeMinutes);
+        var units = (decimal)Math.Ceiling((decimal)chargeableMinutes / billingUnitMinutes.Value);
+        var unitRate = session.AppliedHourlyRate * billingUnitMinutes.Value / 60m;
+        var discountedFee = units * unitRate *
+            (1m - session.AppliedDiscountPercent / 100m);
+        var lostTicketFee = session.IsTicketLost ? session.AppliedLostTicketFee : 0m;
+
+        session.ParkingFee = Math.Round(
+            discountedFee + lostTicketFee,
+            2,
+            MidpointRounding.AwayFromZero);
+        session.UpdatedAt = now;
+
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return true;
+    }
+
     public async Task<VehicleExitViewModel?> FindActiveAsync(string identifier)
     {
         if (string.IsNullOrWhiteSpace(identifier)) return null;
@@ -271,6 +362,8 @@ public class ParkingSessionService : IParkingSessionService
                    c.CustomerName, d.DriverName, sp.SpotNumber, ps.EntryTime, ps.ExitTime,
                    CAST(DATEDIFF(MINUTE, ps.EntryTime, SYSUTCDATETIME()) AS int) AS ParkedMinutes,
                    ps.SessionStatus, ps.IsTicketLost, ps.LostTicketApprovedAt, ps.ParkingFee,
+                   ps.AppliedHourlyRate, ps.AppliedFreeMinutes, ps.AppliedDiscountPercent,
+                   rate.BillingUnitMinutes, ps.AppliedLostTicketFee,
                    CAST(CASE WHEN ps.ParkingFee = 0 OR EXISTS
                        (SELECT 1 FROM dbo.ParkingPayments payment
                         WHERE payment.ParkingSessionId = ps.ParkingSessionId
@@ -281,6 +374,7 @@ public class ParkingSessionService : IParkingSessionService
             LEFT JOIN dbo.Customers c ON c.CustomerId = v.CustomerId
             LEFT JOIN dbo.Drivers d ON d.DriverId = ps.DriverId
             INNER JOIN dbo.ParkingSpots sp ON sp.ParkingSpotId = ps.ParkingSpotId
+            INNER JOIN dbo.ParkingRates rate ON rate.ParkingRateId = ps.ParkingRateId
             WHERE ps.SessionStatus = N'Active' AND ps.ExitTime IS NULL
               AND (ps.TicketNumber = {term} OR v.PlateNumber = {NormalizePlate(term)})
             ORDER BY ps.EntryTime DESC
@@ -296,8 +390,8 @@ public class ParkingSessionService : IParkingSessionService
         if (session == null) return false;
         if (session.IsTicketLost && session.LostTicketApprovedAt == null) return false;
 
-        // Member 4 calculates and records the amount. A null fee means the
-        // payment step has not completed; a positive fee requires a Paid row.
+        // A null fee means the Cashier has not calculated it; a positive fee
+        // requires a recorded payment before the spot can be released.
         if (!session.ParkingFee.HasValue) return false;
         if (session.ParkingFee.Value > 0)
         {
@@ -340,6 +434,8 @@ public class ParkingSessionService : IParkingSessionService
                    CAST(CASE WHEN ps.ExitTime IS NULL THEN DATEDIFF(MINUTE, ps.EntryTime, SYSUTCDATETIME())
                              ELSE DATEDIFF(MINUTE, ps.EntryTime, ps.ExitTime) END AS int) AS ParkedMinutes,
                    ps.SessionStatus, ps.IsTicketLost, ps.LostTicketApprovedAt, ps.ParkingFee,
+                   ps.AppliedHourlyRate, ps.AppliedFreeMinutes, ps.AppliedDiscountPercent,
+                   rate.BillingUnitMinutes, ps.AppliedLostTicketFee,
                    CAST(CASE WHEN ps.ParkingFee = 0 OR EXISTS
                        (SELECT 1 FROM dbo.ParkingPayments payment
                         WHERE payment.ParkingSessionId = ps.ParkingSessionId
@@ -350,6 +446,7 @@ public class ParkingSessionService : IParkingSessionService
             LEFT JOIN dbo.Customers c ON c.CustomerId = v.CustomerId
             LEFT JOIN dbo.Drivers d ON d.DriverId = ps.DriverId
             INNER JOIN dbo.ParkingSpots sp ON sp.ParkingSpotId = ps.ParkingSpotId
+            INNER JOIN dbo.ParkingRates rate ON rate.ParkingRateId = ps.ParkingRateId
             WHERE ps.ParkingSessionId = {id}
             """).FirstOrDefaultAsync();
     }
@@ -511,6 +608,16 @@ public class ParkingSessionService : IParkingSessionService
 
     private static string NormalizePlate(string plateNumber) =>
         plateNumber.Trim().ToUpperInvariant();
+
+    private static IReadOnlyList<SelectListItem> ToSpotOptions(
+        IReadOnlyList<ParkingSpotOptionViewModel> spots)
+    {
+        return spots
+            .Select(spot => new SelectListItem(
+                $"{spot.SpotNumber} (#{spot.ParkingSpotId})",
+                spot.ParkingSpotId.ToString()))
+            .ToList();
+    }
 
     private static string BuildVehicleDescription(Vehicle vehicle)
     {

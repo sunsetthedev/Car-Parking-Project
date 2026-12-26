@@ -25,15 +25,40 @@
                     <div class="col-sm-6"><div class="ticket-detail"><span>Customer</span><strong>@(Model.CustomerName ?? "Walk-in / Unassigned")</strong></div></div>
                     <div class="col-sm-6"><div class="ticket-detail"><span>Vehicle</span><strong>@(Model.VehicleDescription ?? "Not available")</strong></div></div>
                 </div>
+                @if (Model.SpotAvailability.Count > 0)
+                {
+                    <div class="table-responsive mt-4">
+                        <table class="table table-sm align-middle">
+                            <thead><tr><th>Spot</th><th>Zone</th><th>Floor</th><th>Status</th></tr></thead>
+                            <tbody>
+                                @foreach (var spot in Model.SpotAvailability)
+                                {
+                                    <tr>
+                                        <td>@spot.SpotNumber</td>
+                                        <td>@spot.ZoneName</td>
+                                        <td>@spot.FloorName</td>
+                                        <td><span class="badge @(spot.IsAvailable ? "bg-success" : "bg-secondary")">@(spot.IsAvailable ? "Available" : spot.SpotStatus == "Occupied" ? "Occupied" : "Unavailable")</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
                 <div class="entry-confirm-block mt-3">
                     <h3>Confirm entry details</h3>
-                    <p>Select the person driving this vehicle into the car park. Driver selection remains optional for walk-in vehicles.</p>
+                    <p>Confirm the license plate, select an assigned driver if available, then choose a compatible free spot or let SmartPark assign one.</p>
                     <form asp-action="Entry" method="post">
                         <input asp-for="PlateNumber" type="hidden" />
                         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
                         <label asp-for="DriverId" class="form-label"></label>
                         <select asp-for="DriverId" asp-items="Model.Drivers" class="form-select"><option value="">No driver selected / Walk-in</option></select>
                         <span asp-validation-for="DriverId" class="text-danger"></span>
+                        <label asp-for="ParkingSpotId" class="form-label mt-3"></label>
+                        <select asp-for="ParkingSpotId" asp-items="Model.AvailableSpots" class="form-select">
+                            <option value="">Automatic assignment</option>
+                        </select>
+                        <span class="form-text">@Model.AvailableSpots.Count() compatible spot(s) currently available. Only available spots for this vehicle category are listed.</span>
+                        <span asp-validation-for="ParkingSpotId" class="text-danger"></span>
                         <button class="btn btn-primary w-100 mt-3" type="submit">Confirm entry and allocate spot <span>→</span></button>
                     </form>
                 </div>
@@ -50,7 +75,7 @@
                 <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Spot availability</strong><span>A suitable available spot is allocated by the parking service.</span></div></li>
             </ul>
         </div>
-        <div class="info-note"><strong>Note</strong><span>An active parking rate and suitable available spots must be configured. Walk-in and expired memberships require an active Walk-in zone. Fee calculation and payment are handled by the payment workflow.</span></div>
+        <div class="info-note"><strong>Note</strong><span>An active parking rate and suitable spots must be configured. Walk-in and expired memberships use the Walk-in zone. Cashiers calculate fees and handle payment at exit.</span></div>
     </aside>
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

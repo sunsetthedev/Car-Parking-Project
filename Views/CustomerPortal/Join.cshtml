@@ -1,0 +1,131 @@
+@model SmartPark.ViewModels.MembershipPurchaseViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Become a member";
+    var vehicles = ViewBag.Vehicles as IEnumerable<SelectListItem> ?? [];
+    var plans = ViewBag.Plans as IEnumerable<SelectListItem> ?? [];
+    var ownedSpots = ViewBag.OwnedSpots as IEnumerable<SelectListItem> ?? [];
+    var paymentMethods = ViewBag.PaymentMethods as IEnumerable<SelectListItem> ?? [];
+    var planTypes = ViewBag.PlanTypes as Dictionary<int, int> ?? [];
+}
+
+<section class="customer-form-page customer-join-page">
+    <a class="customer-back-link" asp-action="Index">← Back to My parking</a>
+    <div class="customer-form-card">
+        <p class="customer-eyebrow">SMARTPARK MEMBERSHIP</p>
+        <h1>Find your parking fit.</h1>
+        <p class="customer-form-intro">Choose a vehicle, plan and payment method. The cashier activates your membership after receiving payment.</p>
+
+        @if (!vehicles.Any())
+        {
+            <div class="customer-membership-notice">
+                <strong>Add a vehicle first.</strong>
+                Memberships are attached to a registered vehicle.
+                <a asp-action="AddVehicle">Add your vehicle</a>
+            </div>
+        }
+        else if (!plans.Any())
+        {
+            <div class="customer-membership-notice">
+                <strong>No membership plans are available yet.</strong>
+                Please check back later or speak with SmartPark staff.
+            </div>
+        }
+        else if (!paymentMethods.Any())
+        {
+            <div class="customer-membership-notice">
+                <strong>Cash payment is not configured yet.</strong>
+                Please contact SmartPark staff before requesting a membership.
+            </div>
+        }
+        else
+        {
+            <form asp-action="Join" method="post" class="customer-form" id="customerMembershipForm">
+                <div asp-validation-summary="ModelOnly" class="customer-form-error" role="alert"></div>
+                <div class="customer-field">
+                    <label asp-for="VehicleId">Your vehicle</label>
+                    <select asp-for="VehicleId" class="form-control" required>
+                        <option value="0">Choose your vehicle</option>
+                        @foreach (var vehicle in vehicles)
+                        {
+                            <option value="@vehicle.Value">@vehicle.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="VehicleId" class="field-error"></span>
+                </div>
+
+                <div class="customer-field">
+                    <label asp-for="MembershipPlanId">Membership plan</label>
+                    <select asp-for="MembershipPlanId" class="form-control" id="customerMembershipPlan" required>
+                        <option value="0">Choose a plan</option>
+                        @foreach (var plan in plans)
+                        {
+                            var planId = int.Parse(plan.Value!);
+                            var type = planTypes.GetValueOrDefault(planId);
+                            <option value="@plan.Value" data-plan-type="@type">@plan.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="MembershipPlanId" class="field-error"></span>
+                </div>
+
+                <fieldset class="customer-field customer-payment-options">
+                    <legend>Payment method</legend>
+                    @foreach (var method in paymentMethods)
+                    {
+                        <label class="customer-payment-option">
+                            <input asp-for="PaymentMethodId" type="radio" value="@method.Value" />
+                            <span><strong>@method.Text</strong><small>Pay the cashier in person to activate your plan.</small></span>
+                        </label>
+                    }
+                    <div class="customer-payment-option customer-payment-option-disabled" aria-disabled="true">
+                        <span class="customer-payment-option-radio"></span>
+                        <span><strong>KBZ Pay <em>Coming soon</em></strong><small>Available after SmartPark configures its real merchant QR.</small></span>
+                    </div>
+                    <span asp-validation-for="PaymentMethodId" class="field-error"></span>
+                </fieldset>
+
+                <div class="customer-field" id="ownedSpotField" hidden>
+                    <label asp-for="ReservedParkingSpotId">Owned parking spot</label>
+                    <select asp-for="ReservedParkingSpotId" class="form-control" id="customerOwnedSpot">
+                        <option value="">Choose an owned spot</option>
+                        @foreach (var spot in ownedSpots)
+                        {
+                            <option value="@spot.Value">@spot.Text</option>
+                        }
+                    </select>
+                    <span class="field-hint">Owned membership plans reserve one specific spot.</span>
+                </div>
+
+                <div class="customer-membership-notice">
+                    Your membership remains pending until you pay the cashier and they record the payment. Its validity starts when payment is recorded.
+                </div>
+                <div class="customer-form-actions">
+                    <a class="customer-outline-button" asp-action="Index">Cancel</a>
+                    <button type="submit" class="customer-action-button">Continue with Cash <span aria-hidden="true">→</span></button>
+                </div>
+            </form>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const plan = document.getElementById('customerMembershipPlan');
+            const spotField = document.getElementById('ownedSpotField');
+            const spot = document.getElementById('customerOwnedSpot');
+            if (!plan || !spotField || !spot) return;
+
+            const updateSpot = () => {
+                const isOwnedPlan = plan.selectedOptions[0]?.dataset.planType === '3';
+                spotField.hidden = !isOwnedPlan;
+                spot.required = isOwnedPlan;
+                if (!isOwnedPlan) spot.value = '';
+            };
+
+            plan.addEventListener('change', updateSpot);
+            updateSpot();
+        })();
+    </script>
+}

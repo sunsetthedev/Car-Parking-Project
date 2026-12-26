@@ -2,9 +2,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SmartPark.ViewModels;
 
-public sealed class PaymentListViewModel(IReadOnlyList<PaymentRecordViewModel> payments)
+public sealed class PaymentListViewModel(
+    IReadOnlyList<PaymentRecordViewModel> payments,
+    IReadOnlyList<PaymentTargetViewModel> pendingMemberships,
+    IReadOnlyList<PaymentTargetViewModel> unpaidParkingSessions)
 {
     public IReadOnlyList<PaymentRecordViewModel> Payments { get; } = payments;
+    public IReadOnlyList<PaymentTargetViewModel> PendingMemberships { get; } = pendingMemberships;
+    public IReadOnlyList<PaymentTargetViewModel> UnpaidParkingSessions { get; } = unpaidParkingSessions;
 }
 
 public sealed class PaymentRecordViewModel
@@ -38,10 +43,21 @@ public sealed class PaymentCreateViewModel
     public string? TransactionReference { get; set; }
 
     public IReadOnlyList<SelectPaymentMethodViewModel> PaymentMethods { get; set; } = [];
+
+    public IReadOnlyList<PaymentTargetViewModel> ParkingSessions { get; set; } = [];
+
+    public IReadOnlyList<PaymentTargetViewModel> Memberships { get; set; } = [];
 }
 
 public sealed class SelectPaymentMethodViewModel
 {
     public int PaymentMethodId { get; set; }
     public string MethodName { get; set; } = string.Empty;
+}
+
+public sealed class PaymentTargetViewModel
+{
+    public int Id { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
 }

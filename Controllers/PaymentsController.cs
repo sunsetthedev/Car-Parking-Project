@@ -17,17 +17,29 @@ public sealed class PaymentsController(
             return User.Identity?.IsAuthenticated == true ? Forbid() : Challenge();
 
         var payments = await paymentService.GetRecentPaymentsAsync(cancellationToken);
-        return View(new PaymentListViewModel(payments));
+        var pendingMemberships = await paymentService.GetPendingMembershipsAsync(cancellationToken);
+        var unpaidParkingSessions = await paymentService.GetUnpaidParkingSessionsAsync(cancellationToken);
+        return View(new PaymentListViewModel(payments, pendingMemberships, unpaidParkingSessions));
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(
+        string? paymentType,
+        int? parkingSessionId,
+        int? parkingMembershipId,
+        CancellationToken cancellationToken)
     {
         if (!IsCashier())
             return User.Identity?.IsAuthenticated == true ? Forbid() : Challenge();
 
-        var viewModel = new PaymentCreateViewModel();
+        var viewModel = new PaymentCreateViewModel
+        {
+            PaymentType = paymentType is "Parking" or "Membership" ? paymentType : string.Empty,
+            ParkingSessionId = parkingSessionId,
+            ParkingMembershipId = parkingMembershipId
+        };
         await PopulateMethodsAsync(viewModel, cancellationToken);
+        viewModel.PaymentMethodId = viewModel.PaymentMethods.FirstOrDefault()?.PaymentMethodId ?? 0;
         return View("Form", viewModel);
     }
 
@@ -60,6 +72,19 @@ public sealed class PaymentsController(
                 return View("Form", viewModel);
             }
 
+            if (viewModel.PaymentType == "Parking" &&
+                viewModel.ParkingSessionId is > 0)
+            {
+                var ticketNumber = await paymentService.GetParkingTicketNumberAsync(
+                    viewModel.ParkingSessionId.Value,
+                    cancellationToken);
+                if (ticketNumber is not null)
+                {
+                    TempData["Success"] = $"Cash payment recorded. Receipt: {result.ReceiptId}";
+                    return RedirectToAction("Exit", "ParkingSessions", new { search = ticketNumber });
+                }
+            }
+
             TempData["SuccessMessage"] = $"Payment recorded. Receipt: {result.ReceiptId}";
             return RedirectToAction(nameof(Index));
         }
@@ -76,7 +101,7 @@ public sealed class PaymentsController(
 
     private bool IsCashier() =>
         User.Identity?.IsAuthenticated == true
-        && User.IsInRole("Cashier")
+        && (User.IsInRole("Cashier") || User.IsInRole("Admin"))
         && !string.IsNullOrWhiteSpace(User.FindFirstValue(ClaimTypes.NameIdentifier));
 
     private async Task PopulateMethodsAsync(
@@ -84,5 +109,7 @@ public sealed class PaymentsController(
         CancellationToken cancellationToken)
     {
         viewModel.PaymentMethods = await paymentService.GetActiveMethodsAsync(cancellationToken);
+        viewModel.ParkingSessions = await paymentService.GetUnpaidParkingSessionsAsync(cancellationToken);
+        viewModel.Memberships = await paymentService.GetPendingMembershipsAsync(cancellationToken);
     }
 }

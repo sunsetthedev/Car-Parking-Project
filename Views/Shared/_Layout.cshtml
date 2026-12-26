@@ -1,8 +1,11 @@
 
 @{
     var pageController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var pageAction = ViewContext.RouteData.Values["action"]?.ToString();
     var pageStylesheets = pageController switch
     {
+        "Home" => new[] { "home.css" },
+        "Account" when pageAction is "CustomerLogin" or "RegisterCustomer" => new[] { "customer-account.css" },
         "ParkingFloors" => new[] { "parking-floor-modal.css" },
         "ParkingZones" => new[] { "parking-zone-modal.css" },
         "ParkingSlots" => new[] { "parking-spot-modal.css" },
@@ -46,11 +49,50 @@
               href="~/css/@stylesheet"
               asp-append-version="true" />
     }
+    @if (User.IsInRole("Customer"))
+    {
+        <link rel="stylesheet"
+              href="~/css/customer-account.css"
+              asp-append-version="true" />
+    }
 </head>
 
 <body>
 
-@if (User.Identity?.IsAuthenticated == true)
+@if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
+{
+    <div class="customer-site">
+        <header class="customer-site-header">
+            <a asp-controller="Home" asp-action="Index" class="customer-site-brand">
+                <span class="public-brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" focusable="false">
+                        <rect x="2" y="2" width="36" height="36" rx="12" />
+                        <path d="M13 29V11h8a6 6 0 0 1 0 12h-8m8-12h6" />
+                    </svg>
+                </span>
+                <span>smartpark<small>Your parking, your way</small></span>
+            </a>
+            <nav class="customer-site-nav" aria-label="Customer navigation">
+                <a asp-controller="CustomerPortal" asp-action="Index">My parking</a>
+                <a asp-controller="CustomerPortal" asp-action="Join">Membership</a>
+                <a asp-controller="Account" asp-action="Profile">Profile</a>
+            </nav>
+            <div class="customer-site-actions">
+                <span>@User.Identity.Name</span>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit">Sign out</button>
+                </form>
+            </div>
+        </header>
+        <main class="customer-site-main">
+            @RenderBody()
+        </main>
+        <footer class="customer-site-footer">
+            © @DateTime.Now.Year SmartPark <a asp-controller="Account" asp-action="ChangePassword">Account security</a>
+        </footer>
+    </div>
+}
+else if (User.Identity?.IsAuthenticated == true)
 {
     <div class="app-layout">
 
@@ -89,7 +131,7 @@
                     </a>
                 }
 
-                @if (User.IsInRole("Staff"))
+                @if (User.IsInRole("Staff") || User.IsInRole("Admin"))
                 {
                     <a asp-controller="ParkingSessions"
                        asp-action="Entry"
@@ -99,7 +141,17 @@
                     </a>
                 }
 
-                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                @if (User.IsInRole("Cashier") || User.IsInRole("Admin"))
+                {
+                    <a asp-controller="ParkingSessions"
+                       asp-action="Exit"
+                       class="sidebar-link @(pageController == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "Exit" ? "active" : "")">
+                        <span class="sidebar-icon">$</span>
+                        <span class="sidebar-text">Cashier exit desk</span>
+                    </a>
+                }
+
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff") || User.IsInRole("Cashier"))
                 {
                     <a asp-controller="ParkingSessions"
                        asp-action="Active"
@@ -107,12 +159,15 @@
                         <span class="sidebar-icon">P</span>
                         <span class="sidebar-text">Active sessions</span>
                     </a>
-                    <a asp-controller="ParkingSessions"
-                       asp-action="History"
-                       class="sidebar-link @(pageController == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
-                        <span class="sidebar-icon">H</span>
-                        <span class="sidebar-text">Session history</span>
-                    </a>
+                    @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
+                    {
+                        <a asp-controller="ParkingSessions"
+                           asp-action="History"
+                           class="sidebar-link @(pageController == "ParkingSessions" && ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "active" : "")">
+                            <span class="sidebar-icon">H</span>
+                            <span class="sidebar-text">Session history</span>
+                        </a>
+                    }
                 }
 
                 @if (User.IsInRole("Admin"))
@@ -334,26 +389,71 @@ else
 {
     <div class="guest-layout">
 
-        <header class="guest-header">
+        @if (pageController == "Home")
+        {
+            <header class="guest-header public-header">
+                <a asp-controller="Home" asp-action="Index" class="guest-brand public-brand" aria-label="SmartPark home">
+                    <span class="public-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 40 40" focusable="false">
+                            <rect x="2" y="2" width="36" height="36" rx="12" />
+                            <path d="M13 29V11h8a6 6 0 0 1 0 12h-8m8-12h6" />
+                        </svg>
+                    </span>
+                    <span class="public-brand-name">smartpark<small>Parking, made simple</small></span>
+                </a>
 
-            <a asp-controller="Account"
-               asp-action="Login"
-               class="guest-brand">
+                <nav class="public-nav" aria-label="Main navigation">
+                    <a href="#benefits">Why SmartPark</a>
+                    <a href="#how-it-works">How it works</a>
+                    <a href="#membership">Membership</a>
+                </nav>
 
-                <span class="brand-icon">P</span>
-                SmartPark
+                <div class="public-header-actions">
+                    <a asp-controller="Account" asp-action="CustomerLogin" class="public-header-signin">Sign in</a>
+                    <a asp-controller="Account" asp-action="RegisterCustomer" class="public-header-cta">
+                        Create account <span aria-hidden="true">↗</span>
+                    </a>
+                </div>
+            </header>
+        }
+        else if (pageController == "Account" && pageAction is "CustomerLogin" or "RegisterCustomer")
+        {
+            <header class="guest-header customer-auth-header">
+                <a asp-controller="Home" asp-action="Index" class="customer-site-brand">
+                    <span class="public-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 40 40" focusable="false">
+                            <rect x="2" y="2" width="36" height="36" rx="12" />
+                            <path d="M13 29V11h8a6 6 0 0 1 0 12h-8m8-12h6" />
+                        </svg>
+                    </span>
+                    <span>smartpark<small>Parking, made simple</small></span>
+                </a>
+                <div class="customer-auth-header-links">
+                    <a asp-controller="Home" asp-action="Index">Back to home</a>
+                    <a asp-controller="Account" asp-action="Login">Staff sign in</a>
+                </div>
+            </header>
+        }
+        else
+        {
+            <header class="guest-header">
+                <a asp-controller="Account" asp-action="Login" class="guest-brand">
+                    <span class="brand-icon">P</span>
+                    SmartPark
+                </a>
+            </header>
+        }
 
-            </a>
-
-        </header>
-
-        <main class="guest-content">
+        <main class="guest-content @(pageController == "Home" ? "guest-home-content" : "")">
             @RenderBody()
         </main>
 
-        <footer class="main-footer">
-            © @DateTime.Now.Year SmartPark. All rights reserved.
-        </footer>
+        @if (pageController != "Home")
+        {
+            <footer class="main-footer">
+                © @DateTime.Now.Year SmartPark. All rights reserved.
+            </footer>
+        }
 
     </div>
 }

@@ -431,6 +431,63 @@ public class MembershipService : IMembershipService
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<SelectListItem>> GetCustomerVehiclesAsync(
+        string email)
+    {
+        email = email.Trim();
+
+        return await _context.Vehicles
+            .Where(vehicleItem =>
+                vehicleItem.DeletedAt == null &&
+                vehicleItem.CustomerId != null &&
+                vehicleItem.Customer != null &&
+                vehicleItem.Customer.DeletedAt == null &&
+                vehicleItem.Customer.Email == email)
+            .OrderBy(vehicleItem => vehicleItem.PlateNumber)
+            .Select(vehicleItem => new SelectListItem
+            {
+                Value = vehicleItem.VehicleId.ToString(),
+                Text = vehicleItem.PlateNumber
+            })
+            .ToListAsync();
+    }
+
+    public async Task<List<MembershipViewModel>> GetCustomerMembershipsAsync(
+        string email)
+    {
+        email = email.Trim();
+
+        return await (
+            from membership in _context.Set<Membership>().AsNoTracking()
+            join vehicle in _context.Vehicles.AsNoTracking()
+                on membership.VehicleId equals vehicle.VehicleId
+            join plan in _context.MembershipPlans.AsNoTracking()
+                on membership.MembershipPlanId equals plan.MembershipPlanId
+            where vehicle.DeletedAt == null
+                && vehicle.CustomerId != null
+                && vehicle.Customer != null
+                && vehicle.Customer.DeletedAt == null
+                && vehicle.Customer.Email == email
+            orderby membership.CreatedAt descending
+            select new MembershipViewModel
+            {
+                ParkingMembershipId = membership.ParkingMembershipId,
+                VehicleId = membership.VehicleId,
+                MembershipPlanId = membership.MembershipPlanId,
+                ReservedParkingSpotId = membership.ReservedParkingSpotId,
+                PlateNumber = vehicle.PlateNumber,
+                PlanName = plan.PlanName,
+                MembershipType = plan.MembershipType,
+                AgreedFee = membership.AgreedFee,
+                AgreedFreeMinutes = membership.AgreedFreeMinutes,
+                AgreedDiscountPercent = membership.AgreedDiscountPercent,
+                StartDate = membership.StartDate,
+                ExpiryDate = membership.ExpiryDate,
+                MembershipStatus = membership.MembershipStatus
+            })
+            .ToListAsync();
+    }
+
     // 11. Membership Plan Dropdown
     public async Task<IEnumerable<SelectListItem>> GetPurchasePlansAsync()
     {
@@ -452,15 +509,48 @@ public class MembershipService : IMembershipService
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<SelectListItem>> GetCustomerPaymentMethodsAsync()
+    {
+        return await _context.PaymentMethods
+            .Where(method =>
+                method.MethodName == "Cash" &&
+                method.IsActive &&
+                method.DeletedAt == null)
+            .OrderBy(method => method.MethodName)
+            .Select(method => new SelectListItem
+            {
+                Value = method.PaymentMethodId.ToString(),
+                Text = method.MethodName
+            })
+            .ToListAsync();
+    }
+
     // 12. Create Membership
     public async Task<string?> CreateMembershipAsync(
         MembershipPurchaseViewModel model,
-        string userId)
+        string userId,
+        string? customerEmail = null)
     {
         // 1. Check logged-in user
         if (string.IsNullOrWhiteSpace(userId))
         {
             return "Invalid user.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(customerEmail) &&
+            model.PaymentMethodId is null)
+        {
+            return "Choose Cash to submit your membership request.";
+        }
+
+        if (model.PaymentMethodId.HasValue &&
+            !await _context.PaymentMethods.AnyAsync(method =>
+                method.PaymentMethodId == model.PaymentMethodId.Value &&
+                method.MethodName == "Cash" &&
+                method.IsActive &&
+                method.DeletedAt == null))
+        {
+            return "Cash is currently the only membership payment option. KBZ Pay will be enabled when the real merchant QR is configured.";
         }
 
         // 2. Find vehicle
@@ -472,6 +562,23 @@ public class MembershipService : IMembershipService
         if (vehicle == null)
         {
             return "Please select a valid vehicle.";
+        }
+
+        if (!string.IsNullOrWhiteSpace(customerEmail))
+        {
+            bool vehicleBelongsToCustomer = await _context.Vehicles
+                .AnyAsync(vehicleItem =>
+                    vehicleItem.VehicleId == model.VehicleId &&
+                    vehicleItem.DeletedAt == null &&
+                    vehicleItem.CustomerId != null &&
+                    vehicleItem.Customer != null &&
+                    vehicleItem.Customer.DeletedAt == null &&
+                    vehicleItem.Customer.Email == customerEmail.Trim());
+
+            if (!vehicleBelongsToCustomer)
+            {
+                return "Select a vehicle registered to your customer account.";
+            }
         }
 
         // 3. Check customer

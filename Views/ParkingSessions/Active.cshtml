@@ -1,7 +1,8 @@
 @model IReadOnlyList<Car_Parking_Project.ViewModels.ActiveParkingViewModel>
 @{ ViewData["Title"] = "Active parking"; }
 <div class="page-header"><div><span class="eyebrow">LIVE PARKING FLOOR</span><h1>Active parking</h1><p class="page-subtitle">A live working list of vehicles currently occupying a parking spot.</p></div>
-    @if (User.IsInRole("Staff")) { <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary px-4" asp-action="Entry">＋ Vehicle entry</a><a class="btn btn-light px-4" asp-action="Exit">Vehicle exit</a></div> }
+    @if (User.IsInRole("Staff") || User.IsInRole("Admin")) { <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary px-4" asp-action="Entry">＋ Vehicle entry</a></div> }
+    @if (User.IsInRole("Cashier") || User.IsInRole("Admin")) { <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary px-4" asp-action="Exit">Cashier exit desk</a></div> }
 </div>
 <div class="active-count-card mb-3"><div><strong>@Model.Count</strong><span>vehicle(s) currently parked</span></div><span class="active-count-icon"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM7 7V4h10v3M7 12h4M7 16h10" /></svg></span></div>
 <div class="panel directory-panel">
@@ -18,8 +19,8 @@
                 <td>@item.EntryTime.ToString("dd MMM yyyy · HH:mm")</td>
                 <td><span class="count-chip">@TimeSpan.FromMinutes(item.ParkedMinutes).ToString(@"d\.hh\:mm")</span></td>
                 <td class="text-end"><div class="table-actions">
-                    @if (User.IsInRole("Staff")) { <a class="btn btn-sm btn-light" asp-action="TransferSpot" asp-route-id="@item.ParkingSessionId">Move spot</a> }
-                    <a class="btn btn-sm btn-outline-primary" asp-action="TransferHistory" asp-route-id="@item.ParkingSessionId">History</a>
+                    @if (User.IsInRole("Admin")) { <a class="btn btn-sm btn-light" asp-action="TransferSpot" asp-route-id="@item.ParkingSessionId">Move spot</a> }
+                    @if (User.IsInRole("Admin")) { <a class="btn btn-sm btn-outline-primary" asp-action="TransferHistory" asp-route-id="@item.ParkingSessionId">Spot history</a> }
                 </div></td>
             </tr>
         }

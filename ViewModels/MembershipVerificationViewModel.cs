@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc.Rendering;
+
 namespace Car_Parking_Project.ViewModels;
 
 public class MembershipVerificationViewModel
@@ -8,4 +10,6 @@ public class MembershipVerificationViewModel
     public string Type { get; set; } = "Walk-in Rate";
     public string? CustomerName { get; set; }
     public string? VehicleDescription { get; set; }
+    public IReadOnlyList<SelectListItem> AvailableSpots { get; set; } = [];
+    public IReadOnlyList<ParkingSpotAvailabilityViewModel> SpotAvailability { get; set; } = [];
 }
