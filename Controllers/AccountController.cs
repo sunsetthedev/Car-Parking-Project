@@ -269,11 +269,16 @@ public class AccountController(
         else
         {
             var memberNumber = $"TMP-{Guid.NewGuid():N}"[..30];
-            customerId = await dbContext.Database.SqlQuery<int>($"""
+            await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO dbo.Customers
                     (MemberNumber, CustomerName, PhoneNumber, Email)
-                OUTPUT INSERTED.CustomerId AS [Value]
                 VALUES ({memberNumber}, {user.FullName}, {user.PhoneNumber}, {email})
+                """);
+
+            customerId = await dbContext.Database.SqlQuery<int>($"""
+                SELECT CustomerId AS [Value]
+                FROM dbo.Customers
+                WHERE MemberNumber = {memberNumber}
                 """).SingleAsync();
 
             await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
