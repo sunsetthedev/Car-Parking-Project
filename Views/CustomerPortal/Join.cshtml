@@ -69,7 +69,16 @@
                 </div>
 
                 <fieldset class="customer-field customer-payment-options">
-                    <legend>Payment method</legend>
+                    <legend>Membership request method</legend>
+                    <label class="customer-payment-option">
+                        <input asp-for="PaymentRequestMethod" type="radio" value="Cashier" />
+                        <span><strong>Pay at cashier</strong><small>The cashier confirms cash payment before activation.</small></span>
+                    </label>
+                    <label class="customer-payment-option">
+                        <input asp-for="PaymentRequestMethod" type="radio" value="Manual" />
+                        <span><strong>Manual request</strong><small>Submit now and wait for cashier confirmation.</small></span>
+                    </label>
+                    <div id="cashPaymentOptions">
                     @foreach (var method in paymentMethods)
                     {
                         <label class="customer-payment-option">
@@ -77,9 +86,6 @@
                             <span><strong>@method.Text</strong><small>Pay the cashier in person to activate your plan.</small></span>
                         </label>
                     }
-                    <div class="customer-payment-option customer-payment-option-disabled" aria-disabled="true">
-                        <span class="customer-payment-option-radio"></span>
-                        <span><strong>KBZ Pay <em>Coming soon</em></strong><small>Available after SmartPark configures its real merchant QR.</small></span>
                     </div>
                     <span asp-validation-for="PaymentMethodId" class="field-error"></span>
                 </fieldset>
@@ -126,6 +132,20 @@
 
             plan.addEventListener('change', updateSpot);
             updateSpot();
+
+            const requestMethods = document.querySelectorAll('input[name="PaymentRequestMethod"]');
+            const cashOptions = document.getElementById('cashPaymentOptions');
+            const submitButton = document.querySelector('#customerMembershipForm button[type="submit"]');
+            const updateRequestMethod = () => {
+                const selected = document.querySelector('input[name="PaymentRequestMethod"]:checked')?.value;
+                if (cashOptions) cashOptions.hidden = selected !== 'Cashier';
+                if (submitButton) submitButton.innerHTML =
+                    selected === 'Cashier'
+                        ? 'Continue with Cash <span aria-hidden="true">→</span>'
+                        : 'Submit Manual Request <span aria-hidden="true">→</span>';
+            };
+            requestMethods.forEach(option => option.addEventListener('change', updateRequestMethod));
+            updateRequestMethod();
         })();
     </script>
 }

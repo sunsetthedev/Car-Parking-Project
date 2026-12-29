@@ -1,6 +1,7 @@
 @model PaymentListViewModel
 @{
     ViewData["Title"] = "Payments";
+    var localToday = DateTime.UtcNow.AddMinutes(330).Date;
 }
 
 <section class="page-heading">
@@ -19,6 +20,64 @@
 {
     <div class="notice notice-success" role="status">@successMessage</div>
 }
+
+<section class="panel mb-4">
+    <div class="panel-heading">
+        <div>
+            <h2>Daily cash accounting</h2>
+            <p>Entry staff submits the work day's parking and membership income for cashier reconciliation.</p>
+        </div>
+    </div>
+    @if (User.HasClaim("Permission", "Parking.Entry"))
+    {
+        <form asp-action="SubmitDailyHandoff" method="post" class="d-flex align-items-end gap-2 p-3">
+            @Html.AntiForgeryToken()
+            <div>
+                <label class="form-label" for="handoffDate">Completed work date</label>
+                <input id="handoffDate" name="date" type="date"
+                       max="@localToday.ToString("yyyy-MM-dd")"
+                       value="@localToday.ToString("yyyy-MM-dd")"
+                       class="form-control" required />
+            </div>
+            <button type="submit" class="button button-primary">Send parking income to cashier</button>
+        </form>
+    }
+    @{
+        var handoffs = ViewBag.DailyHandoffs as IReadOnlyList<SmartPark.ViewModels.DailyCashHandoffViewModel>
+            ?? Array.Empty<SmartPark.ViewModels.DailyCashHandoffViewModel>();
+    }
+    @if (handoffs.Count > 0)
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Date</th><th>Parking</th><th>Membership</th><th>Total</th><th>Submitted by</th><th>Status</th><th class="numeric">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var handoff in handoffs)
+                    {
+                        <tr>
+                            <td>@handoff.HandoffDate.ToString("dd MMM yyyy")</td>
+                            <td class="numeric amount-cell">@handoff.ParkingIncome.ToString("N2") MMK</td>
+                            <td class="numeric amount-cell">@handoff.MembershipIncome.ToString("N2") MMK</td>
+                            <td class="numeric amount-cell">@handoff.TotalIncome.ToString("N2") MMK</td>
+                            <td>@handoff.SubmittedByName</td>
+                            <td><span class="status-pill status-@handoff.Status.ToLowerInvariant()">@handoff.Status</span></td>
+                            <td class="numeric">
+                                @if (handoff.Status != "Confirmed" && User.HasClaim("Permission", "Payment.Create"))
+                                {
+                                    <form asp-action="ConfirmDailyHandoff" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@handoff.DailyCashHandoffId" />
+                                        <button type="submit" class="button button-primary">Confirm cash</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
 
 <section class="panel mb-4">
     <div class="panel-heading">

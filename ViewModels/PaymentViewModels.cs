@@ -61,3 +61,15 @@ public sealed class PaymentTargetViewModel
     public string Description { get; set; } = string.Empty;
     public decimal Amount { get; set; }
 }
+
+public sealed class DailyCashHandoffViewModel
+{
+    public int DailyCashHandoffId { get; set; }
+    public DateTime HandoffDate { get; set; }
+    public decimal ParkingIncome { get; set; }
+    public decimal MembershipIncome { get; set; }
+    public decimal TotalIncome { get; set; }
+    public string SubmittedByName { get; set; } = string.Empty;
+    public DateTime SubmittedAt { get; set; }
+    public string Status { get; set; } = "Pending";
+}

@@ -1,81 +1,95 @@
 @model Car_Parking_Project.ViewModels.VehicleEntryViewModel
-@{ ViewData["Title"] = "Vehicle entry"; }
-<div class="page-header"><div><span class="eyebrow">PARKING OPERATIONS · STAFF</span><h1>Vehicle entry</h1><p class="page-subtitle">Verify a vehicle, confirm the driver and create a parking session with an automatically allocated spot.</p></div><a class="btn btn-light px-4" asp-action="Active">View active parking <span>→</span></a></div>
-<div class="workflow-grid">
-    <section class="panel panel-body">
-        <div class="workflow-panel-title"><span class="workflow-icon"><svg viewBox="0 0 24 24"><path d="m5 14 1.4-5h11.2L19 14M3.5 14h17v5h-17zM6 19v1.5M18 19v1.5M7 16.5h.01M17 16.5h.01" /></svg></span><div><h2>Start a vehicle entry</h2><p>Enter the number plate exactly as shown on the vehicle. The system checks registration and membership details.</p></div></div>
-        <div class="workflow-step-list mb-4">
-            <div class="workflow-step-item"><span class="workflow-step-no">1</span><div><strong>Find the vehicle</strong><span>Search by plate number to check whether it is registered.</span></div></div>
-            <div class="workflow-step-item"><span class="workflow-step-no">2</span><div><strong>Verify membership and driver</strong><span>Review the customer category and select an assigned driver when available.</span></div></div>
-            <div class="workflow-step-item"><span class="workflow-step-no">3</span><div><strong>Assign a parking spot</strong><span>Confirm entry. SmartPark records the session and generates a ticket.</span></div></div>
-        </div>
-        <form asp-action="Entry" method="get" class="entry-search-form">
-            <label class="form-label" for="entryPlate">Vehicle plate number</label>
-            <div class="input-group input-group-entry"><input id="entryPlate" name="plate" value="@Model.PlateNumber" class="form-control" placeholder="e.g. YGN-1A / 1234" maxlength="20" required autocomplete="off"/><button class="btn btn-primary px-4" type="submit">Find vehicle <span>→</span></button></div>
-        </form>
-        @if (ViewBag.LookupMessage != null) { <div class="status-note status-note-info mt-3">@ViewBag.LookupMessage</div> }
+@{ ViewData["Title"] = "Vehicle entry checking"; }
 
-        @if (!string.IsNullOrWhiteSpace(Model.MembershipStatus))
-        {
-            <div class="entry-verified-card mt-4">
-                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3"><div><span class="eyebrow">VEHICLE CHECK RESULT</span><h3 class="entry-plate-title">@Model.PlateNumber</h3></div><span class="@(Model.IsWalkIn ? "status-note status-note-warning" : "status-note status-note-success")">@(Model.IsWalkIn ? "Walk-in / standard rate" : "Membership recognised")</span></div>
-                <div class="row g-3">
-                    <div class="col-sm-6"><div class="ticket-detail"><span>Membership status</span><strong>@Model.MembershipStatus</strong></div></div>
-                    <div class="col-sm-6"><div class="ticket-detail"><span>Parking category</span><strong>@Model.MembershipType</strong></div></div>
-                    <div class="col-sm-6"><div class="ticket-detail"><span>Customer</span><strong>@(Model.CustomerName ?? "Walk-in / Unassigned")</strong></div></div>
-                    <div class="col-sm-6"><div class="ticket-detail"><span>Vehicle</span><strong>@(Model.VehicleDescription ?? "Not available")</strong></div></div>
+<div class="operations-page entry-workspace">
+    <div class="operations-header">
+        <div>
+            <span class="operations-eyebrow">PARKING OPERATIONS</span>
+            <h1>Vehicle entry checking</h1>
+            <p>Verify the vehicle, membership and parking eligibility before assigning a spot.</p>
+        </div>
+        <a class="operations-secondary-button" asp-action="Active">View active sessions</a>
+    </div>
+
+    <div class="operation-layout">
+        <section class="operation-main-card">
+            <div class="operation-card-heading">
+                <span class="operation-heading-icon">1</span>
+                <div><h2>Identify vehicle</h2><p>Search the vehicle plate to begin entry verification.</p></div>
+            </div>
+
+            <form asp-action="Entry" method="get" class="operation-search">
+                <label for="entryPlate">Vehicle plate number</label>
+                <div>
+                    <input id="entryPlate" name="plate" value="@Model.PlateNumber"
+                           placeholder="Example: YGN-1A / 1234" maxlength="20"
+                           required autocomplete="off" />
+                    <button type="submit">Check vehicle</button>
                 </div>
-                @if (Model.SpotAvailability.Count > 0)
-                {
-                    <div class="table-responsive mt-4">
-                        <table class="table table-sm align-middle">
-                            <thead><tr><th>Spot</th><th>Zone</th><th>Floor</th><th>Status</th></tr></thead>
-                            <tbody>
-                                @foreach (var spot in Model.SpotAvailability)
-                                {
-                                    <tr>
-                                        <td>@spot.SpotNumber</td>
-                                        <td>@spot.ZoneName</td>
-                                        <td>@spot.FloorName</td>
-                                        <td><span class="badge @(spot.IsAvailable ? "bg-success" : "bg-secondary")">@(spot.IsAvailable ? "Available" : spot.SpotStatus == "Occupied" ? "Occupied" : "Unavailable")</span></td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+            </form>
+
+            @if (ViewBag.LookupMessage != null)
+            {
+                <div class="operation-notice operation-notice-info">@ViewBag.LookupMessage</div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.MembershipStatus))
+            {
+                <div class="verification-result">
+                    <div class="verification-title">
+                        <div><span>VERIFICATION RESULT</span><h3>@Model.PlateNumber</h3></div>
+                        <span class="verification-state @(Model.IsWalkIn ? "state-warning" : "state-success")">
+                            @(Model.IsWalkIn ? "Walk-in" : "Membership recognised")
+                        </span>
                     </div>
-                }
-                <div class="entry-confirm-block mt-3">
-                    <h3>Confirm entry details</h3>
-                    <p>Confirm the license plate, select an assigned driver if available, then choose a compatible free spot or let SmartPark assign one.</p>
-                    <form asp-action="Entry" method="post">
+
+                    <div class="verification-facts">
+                        <div><span>Membership status</span><strong>@Model.MembershipStatus</strong></div>
+                        <div><span>Parking category</span><strong>@Model.MembershipType</strong></div>
+                        <div><span>Customer</span><strong>@(Model.CustomerName ?? "Walk-in / Unassigned")</strong></div>
+                        <div><span>Vehicle</span><strong>@(Model.VehicleDescription ?? "Not available")</strong></div>
+                    </div>
+
+                    <form asp-action="Entry" method="post" class="entry-confirmation">
+                        @Html.AntiForgeryToken()
                         <input asp-for="PlateNumber" type="hidden" />
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-                        <label asp-for="DriverId" class="form-label"></label>
-                        <select asp-for="DriverId" asp-items="Model.Drivers" class="form-select"><option value="">No driver selected / Walk-in</option></select>
-                        <span asp-validation-for="DriverId" class="text-danger"></span>
-                        <label asp-for="ParkingSpotId" class="form-label mt-3"></label>
-                        <select asp-for="ParkingSpotId" asp-items="Model.AvailableSpots" class="form-select">
-                            <option value="">Automatic assignment</option>
-                        </select>
-                        <span class="form-text">@Model.AvailableSpots.Count() compatible spot(s) currently available. Only available spots for this vehicle category are listed.</span>
-                        <span asp-validation-for="ParkingSpotId" class="text-danger"></span>
-                        <button class="btn btn-primary w-100 mt-3" type="submit">Confirm entry and allocate spot <span>→</span></button>
+                        <div asp-validation-summary="ModelOnly" class="operation-validation"></div>
+                        <div class="operation-card-heading">
+                            <span class="operation-heading-icon">2</span>
+                            <div><h2>Complete entry</h2><p>Select an assigned driver and available spot, or allow automatic assignment.</p></div>
+                        </div>
+                        <div class="operation-form-grid">
+                            <div>
+                                <label asp-for="DriverId">Assigned driver</label>
+                                <select asp-for="DriverId" asp-items="Model.Drivers">
+                                    <option value="">No driver selected</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label asp-for="ParkingSpotId">Parking spot</label>
+                                <select asp-for="ParkingSpotId" asp-items="Model.AvailableSpots">
+                                    <option value="">Automatic assignment</option>
+                                </select>
+                            </div>
+                        </div>
+                        <span class="operation-help">@Model.AvailableSpots.Count() compatible spot(s) currently available.</span>
+                        <button type="submit" class="operation-primary-button">Confirm entry and allocate spot</button>
                     </form>
                 </div>
-            </div>
-        }
-    </section>
-    <aside>
-        <div class="panel panel-body mb-3">
-            <div class="workflow-panel-title"><span class="workflow-icon"><svg viewBox="0 0 24 24"><path d="M12 3 3 7v5c0 5 3.8 8 9 9 5.2-1 9-4 9-9V7l-9-4Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></span><div><h2>Entry checklist</h2><p>What SmartPark verifies during entry.</p></div></div>
-            <ul class="workflow-step-list">
-                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Vehicle record</strong><span>Registered plates are matched. New walk-in vehicles can be added during entry.</span></div></li>
-                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Driver relationship</strong><span>Only drivers assigned to the selected vehicle are offered.</span></div></li>
-                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Membership rules</strong><span>Active membership determines the parking category and eligible spot type.</span></div></li>
-                <li class="workflow-step-item"><span class="workflow-step-no">✓</span><div><strong>Spot availability</strong><span>A suitable available spot is allocated by the parking service.</span></div></li>
-            </ul>
-        </div>
-        <div class="info-note"><strong>Note</strong><span>An active parking rate and suitable spots must be configured. Walk-in and expired memberships use the Walk-in zone. Cashiers calculate fees and handle payment at exit.</span></div>
-    </aside>
+            }
+        </section>
+
+        <aside class="operation-side">
+            <section class="operation-info-card">
+                <span class="operations-eyebrow">ENTRY CHECKLIST</span>
+                <h2>Before confirmation</h2>
+                <div class="checklist">
+                    <div><span>✓</span><p><strong>Vehicle record</strong>Registered plates are matched; walk-in vehicles can be recorded.</p></div>
+                    <div><span>✓</span><p><strong>Membership status</strong>Active plans determine eligibility and benefits.</p></div>
+                    <div><span>✓</span><p><strong>Spot compatibility</strong>The system lists only suitable available spots.</p></div>
+                </div>
+            </section>
+        </aside>
+    </div>
 </div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

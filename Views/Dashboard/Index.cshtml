@@ -1,2 +1,147 @@
-@{ ViewData["Title"] = "Dashboard"; }
-<!-- Empty view scaffold: implement the Dashboard list page. -->
+@model SmartPark.ViewModels.DashboardViewModel
+
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+
+<div class="role-dashboard">
+    <section class="dashboard-hero">
+        <div>
+            <span class="dashboard-eyebrow">SMARTPARK OPERATIONS</span>
+            <h1>@(Model.Role == "Admin"
+                ? "Administration overview"
+                : Model.Role == "Cashier"
+                    ? "Cashier workspace"
+                    : "Entry operations")</h1>
+            <p>@(Model.Role == "Admin"
+                ? "Monitor the parking operation, users, memberships and system activity."
+                : Model.Role == "Cashier"
+                    ? "Confirm membership payments, collect parking fees and manage exits."
+                    : "Check vehicles, verify memberships and keep the active parking floor moving.")</p>
+        </div>
+        <div class="dashboard-date">
+            <span>System date</span>
+            <strong>@DateTime.UtcNow.ToString("dd MMM yyyy")</strong>
+        </div>
+    </section>
+
+    @if (Model.Role == "Admin")
+    {
+        <section class="dashboard-metrics" aria-label="Administration summary">
+            <article><span class="metric-icon metric-blue">U</span><div><strong>@Model.ActiveSessions</strong><span>Active sessions</span></div></article>
+            <article><span class="metric-icon metric-green">S</span><div><strong>@Model.AvailableSpots</strong><span>Available spots</span></div></article>
+            <article><span class="metric-icon metric-amber">M</span><div><strong>@Model.PendingMemberships</strong><span>Pending memberships</span></div></article>
+            <article><span class="metric-icon metric-purple">A</span><div><strong>@Model.ActiveUsers</strong><span>Active users</span></div></article>
+        </section>
+
+        <section class="dashboard-grid dashboard-grid-admin">
+            <article class="dashboard-panel">
+                <div class="dashboard-panel-heading"><div><span class="panel-kicker">OPERATIONS</span><h2>Parking management</h2></div></div>
+                <div class="dashboard-actions">
+                    @if (User.HasClaim("Permission", "Parking.Active.View"))
+                    {
+                    <a asp-controller="ParkingSessions" asp-action="Active"><span>A</span><div><strong>Active sessions</strong><small>@Model.ActiveSessions vehicles currently parked</small></div><b>Open</b></a>
+                    }
+                    @if (User.HasClaim("Permission", "Parking.Entry"))
+                    {
+                    <a asp-controller="ParkingSessions" asp-action="Entry"><span>E</span><div><strong>Vehicle entry</strong><small>Check plates and assign parking</small></div><b>Open</b></a>
+                    }
+                    @if (User.HasClaim("Permission", "Parking.Exit"))
+                    {
+                    <a asp-controller="ParkingSessions" asp-action="Exit"><span>X</span><div><strong>Exit desk</strong><small>Calculate fees and complete exits</small></div><b>Open</b></a>
+                    }
+                </div>
+            </article>
+
+            <article class="dashboard-panel">
+                <div class="dashboard-panel-heading"><div><span class="panel-kicker">COMMERCIAL</span><h2>Membership and cash</h2></div></div>
+                <div class="dashboard-actions">
+                    @if (User.HasClaim("Permission", "Membership.View") || User.HasClaim("Permission", "Membership.Manage"))
+                    {
+                    <a asp-controller="Memberships" asp-action="Index"><span>M</span><div><strong>Memberships</strong><small>@Model.PendingMemberships awaiting confirmation</small></div><b>Open</b></a>
+                    }
+                    @if (User.HasClaim("Permission", "Payment.View") || User.HasClaim("Permission", "Payment.Create"))
+                    {
+                    <a asp-controller="Payments" asp-action="Index"><span>$</span><div><strong>Payments</strong><small>@Model.PaymentsToday.ToString("N2") MMK received today</small></div><b>Open</b></a>
+                    }
+                    @if (User.HasClaim("Permission", "Membership.Manage"))
+                    {
+                    <a asp-controller="MembershipPlans" asp-action="Index"><span>P</span><div><strong>Membership plans</strong><small>Configure plans and benefits</small></div><b>Open</b></a>
+                    }
+                </div>
+            </article>
+
+            <article class="dashboard-panel dashboard-panel-wide">
+                <div class="dashboard-panel-heading"><div><span class="panel-kicker">SYSTEM</span><h2>Administration</h2></div></div>
+                <div class="dashboard-link-grid">
+                    @if (User.HasClaim("Permission", "User.Manage"))
+                    {
+                        <a asp-controller="Users" asp-action="Index"><strong>Users</strong><span>@Model.TotalUsers total accounts</span></a>
+                    }
+                    @if (User.HasClaim("Permission", "Role.Manage"))
+                    {
+                        <a asp-controller="Roles" asp-action="Index"><strong>Roles &amp; permissions</strong><span>Control access</span></a>
+                    }
+                    @if (User.HasClaim("Permission", "ParkingLayout.Manage"))
+                    {
+                        <a asp-controller="ParkingSlots" asp-action="Index"><strong>Parking inventory</strong><span>Floors, zones and spots</span></a>
+                    }
+                    @if (User.HasClaim("Permission", "SecurityLog.View"))
+                    {
+                        <a asp-controller="SecurityLogs" asp-action="Index"><strong>Security logs</strong><span>@Model.TotalSecurityLogs recorded events</span></a>
+                    }
+                </div>
+            </article>
+        </section>
+    }
+    else if (Model.Role == "Cashier")
+    {
+        <section class="dashboard-metrics" aria-label="Cashier summary">
+            <article><span class="metric-icon metric-amber">M</span><div><strong>@Model.PendingMemberships</strong><span>Membership payments</span></div></article>
+            <article><span class="metric-icon metric-blue">$</span><div><strong>@Model.UnpaidParkingSessions</strong><span>Unpaid parking fees</span></div></article>
+            <article><span class="metric-icon metric-green">$</span><div><strong>@Model.PaymentsToday.ToString("N0")</strong><span>MMK received today</span></div></article>
+            <article><span class="metric-icon metric-purple">X</span><div><strong>@Model.ExitsToday</strong><span>Completed exits today</span></div></article>
+        </section>
+
+        <section class="dashboard-grid dashboard-grid-operational">
+            <article class="dashboard-panel">
+                <div class="dashboard-panel-heading"><div><span class="panel-kicker">NEXT TASK</span><h2>Collect and confirm payments</h2></div></div>
+                <div class="dashboard-actions">
+                    <a asp-controller="Payments" asp-action="Index"><span>$</span><div><strong>Payment desk</strong><small>Membership and parking transactions</small></div><b>@Model.PendingMemberships pending</b></a>
+                    <a asp-controller="Payments" asp-action="Create"><span>+</span><div><strong>Record cash payment</strong><small>Create a payment receipt</small></div><b>Record</b></a>
+                </div>
+            </article>
+            <article class="dashboard-panel">
+                <div class="dashboard-panel-heading"><div><span class="panel-kicker">VEHICLE EXIT</span><h2>Complete parking exits</h2></div></div>
+                <div class="dashboard-actions">
+                    <a asp-controller="ParkingSessions" asp-action="Exit"><span>X</span><div><strong>Cashier exit desk</strong><small>Calculate and collect the session fee</small></div><b>Open desk</b></a>
+                    <a asp-controller="ParkingSessions" asp-action="Active"><span>A</span><div><strong>Active sessions</strong><small>@Model.ActiveSessions vehicles still parked</small></div><b>View</b></a>
+                </div>
+            </article>
+        </section>
+    }
+    else
+    {
+        <section class="dashboard-metrics" aria-label="Entry operations summary">
+            <article><span class="metric-icon metric-blue">A</span><div><strong>@Model.ActiveSessions</strong><span>Active sessions</span></div></article>
+            <article><span class="metric-icon metric-green">S</span><div><strong>@Model.AvailableSpots</strong><span>Available spots</span></div></article>
+            <article><span class="metric-icon metric-amber">E</span><div><strong>@Model.EntriesToday</strong><span>Entries today</span></div></article>
+            <article><span class="metric-icon metric-purple">P</span><div><strong>@Model.PendingMemberships</strong><span>Memberships in system</span></div></article>
+        </section>
+
+        <section class="dashboard-grid dashboard-grid-operational">
+            <article class="dashboard-panel">
+                <div class="dashboard-panel-heading"><div><span class="panel-kicker">ENTRY DESK</span><h2>Vehicle processing</h2></div></div>
+                <div class="dashboard-actions">
+                    <a asp-controller="ParkingSessions" asp-action="Entry"><span>+</span><div><strong>Check vehicle entry</strong><small>Verify plate and membership status</small></div><b>Start entry</b></a>
+                    <a asp-controller="ParkingSessions" asp-action="Active"><span>A</span><div><strong>Active parking sessions</strong><small>Monitor the live parking floor</small></div><b>@Model.ActiveSessions live</b></a>
+                </div>
+            </article>
+            <article class="dashboard-panel">
+                <div class="dashboard-panel-heading"><div><span class="panel-kicker">ACCOUNT</span><h2>My workspace</h2></div></div>
+                <div class="dashboard-actions">
+                    <a asp-controller="Notifications" asp-action="Index"><span>N</span><div><strong>Notifications</strong><small>View assigned updates</small></div><b>Open</b></a>
+                    <a asp-controller="Account" asp-action="Profile"><span>P</span><div><strong>My profile</strong><small>Account and security details</small></div><b>Open</b></a>
+                </div>
+            </article>
+        </section>
+    }
+</div>

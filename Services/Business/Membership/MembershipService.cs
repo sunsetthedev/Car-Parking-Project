@@ -537,7 +537,12 @@ public class MembershipService : IMembershipService
             return "Invalid user.";
         }
 
-        if (!string.IsNullOrWhiteSpace(customerEmail) &&
+        if (model.PaymentRequestMethod is not ("Cashier" or "Manual"))
+        {
+            return "Choose a valid membership request method.";
+        }
+
+        if (model.PaymentRequestMethod == "Cashier" &&
             model.PaymentMethodId is null)
         {
             return "Choose Cash to submit your membership request.";

@@ -1173,6 +1173,134 @@ button,
 /* =====================================
    RESPONSIVE DESIGN
 ===================================== */
+/* Compact work pages and optional pagination */
+.page-content {
+    padding-top: 18px;
+    padding-bottom: 24px;
+}
+
+.page-header {
+    margin-bottom: 16px;
+}
+
+.page-header h1 {
+    margin-bottom: 4px;
+}
+
+.panel-body,
+.directory-toolbar {
+    padding: 16px 18px;
+}
+
+.directory-summary {
+    margin-bottom: 12px;
+}
+
+.summary-card {
+    min-height: 72px;
+    padding: 12px 14px;
+}
+
+.table > :not(caption) > * > * {
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+
+.sidebar-section {
+    display: block;
+}
+
+.sidebar-section-toggle {
+    width: 100%;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    color: #94A3B8;
+    background: transparent;
+    border: 0;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.sidebar-section-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.sidebar-section-toggle::after {
+    content: "⌄";
+    margin-left: auto;
+    transition: transform .16s ease;
+}
+
+.sidebar-section:not([open]) .sidebar-section-toggle::after {
+    transform: rotate(-90deg);
+}
+
+.sidebar-section.open .sidebar-section-toggle > span:last-child {
+    transform: rotate(180deg);
+}
+
+.sidebar-section-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pagination-bar {
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    color: #8794a6;
+    border-top: 1px solid #edf1f6;
+    font-size: 10px;
+}
+
+.pagination-bar > div {
+    display: flex;
+    gap: 5px;
+}
+
+.pagination-link,
+.pagination-bar button {
+    min-width: 34px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 9px;
+    color: #5d6d83;
+    background: #fff;
+    border: 1px solid #dde5ef;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.pagination-link.active,
+.pagination-bar button.active {
+    color: #fff;
+    background: #316bd1;
+    border-color: #316bd1;
+}
+
+.pagination-link.disabled {
+    pointer-events: none;
+    opacity: .45;
+}
+
+.pagination-bar button:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+}
 
 @media (max-width: 1000px) {
     .summary-grid {
@@ -1534,8 +1662,11 @@ hr {
 }
 
 .sidebar {
-    position: sticky;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
     top: 0;
+    left: 0;
     height: 100vh;
     flex: 0 0 255px;
     align-self: flex-start;
@@ -1550,6 +1681,13 @@ hr {
 
 .main-area {
     min-width: 0;
+    width: calc(100% - 255px);
+    margin-left: 255px;
+}
+
+body.sidebar-collapsed .main-area {
+    width: calc(100% - 76px);
+    margin-left: 76px;
 }
 
 .topbar-title-group {
@@ -1560,7 +1698,7 @@ hr {
 }
 
 .sidebar-toggle {
-    display: none;
+    display: inline-flex;
     width: 40px;
     height: 40px;
     flex: 0 0 40px;
@@ -1586,6 +1724,43 @@ hr {
     display: none;
 }
 
+/* Optional desktop sidebar */
+body.sidebar-collapsed .sidebar {
+    width: 76px;
+    min-width: 76px;
+    padding-inline: 10px;
+}
+
+body.sidebar-collapsed .sidebar-brand {
+    justify-content: center;
+    padding-inline: 0;
+}
+
+body.sidebar-collapsed .sidebar-brand > span:last-child,
+body.sidebar-collapsed .sidebar-label,
+body.sidebar-collapsed .sidebar-text,
+body.sidebar-collapsed .sidebar-bottom {
+    display: none;
+}
+
+body.sidebar-collapsed .sidebar-section-toggle {
+    display: none;
+}
+
+body.sidebar-collapsed .sidebar-nav {
+    align-items: center;
+}
+
+body.sidebar-collapsed .sidebar-link {
+    justify-content: center;
+    width: 48px;
+    padding-inline: 0;
+}
+
+body.sidebar-collapsed .sidebar-link .sidebar-icon {
+    margin: 0;
+}
+
 @media (min-width: 576px) {
     .col-sm-6 { grid-column: span 6 !important; }
 }
@@ -1607,6 +1782,11 @@ hr {
 }
 
 @media (max-width: 760px) {
+    .main-area,
+    body.sidebar-collapsed .main-area {
+        width: 100%;
+        margin-left: 0;
+    }
     .sidebar {
         position: fixed;
         inset: 0 auto 0 0;
@@ -1720,5 +1900,43 @@ hr {
     *::after {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+@media (min-width: 761px) {
+    .sidebar {
+        position: fixed !important;
+        inset: 0 auto 0 0 !important;
+        z-index: 40;
+        width: 255px;
+        min-width: 255px;
+        height: 100vh;
+        transform: none !important;
+        visibility: visible !important;
+        transition: width .22s ease, transform .22s ease;
+    }
+
+    .main-area {
+        width: calc(100% - 255px) !important;
+        margin-left: 255px !important;
+    }
+
+    body.sidebar-collapsed .sidebar {
+        width: 0 !important;
+        min-width: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        overflow: hidden;
+        transform: translateX(-100%) !important;
+        border-right: 0;
+    }
+
+    body.sidebar-collapsed .main-area {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    .sidebar-backdrop {
+        display: none !important;
     }
 }

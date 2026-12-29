@@ -84,6 +84,27 @@ public static class DatabaseInitializer
                 );
             END;
 
+            IF OBJECT_ID(N'dbo.DailyCashHandoffs', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.DailyCashHandoffs
+                (
+                    DailyCashHandoffId int IDENTITY(1,1) NOT NULL,
+                    HandoffDate datetime2(0) NOT NULL,
+                    ParkingIncome decimal(18,2) NOT NULL,
+                    MembershipIncome decimal(18,2) NOT NULL,
+                    TotalIncome decimal(18,2) NOT NULL,
+                    SubmittedByUserId nvarchar(450) NOT NULL,
+                    SubmittedByName nvarchar(100) NOT NULL,
+                    SubmittedAt datetime2(0) NOT NULL,
+                    Status nvarchar(20) NOT NULL,
+                    ConfirmedByUserId nvarchar(450) NULL,
+                    ConfirmedByName nvarchar(100) NULL,
+                    ConfirmedAt datetime2(0) NULL,
+                    CONSTRAINT PK_DailyCashHandoffs PRIMARY KEY (DailyCashHandoffId),
+                    CONSTRAINT UX_DailyCashHandoffs_Date UNIQUE (HandoffDate)
+                );
+            END;
+
             IF OBJECT_ID(N'dbo.ParkingSessions', N'U') IS NULL
                OR OBJECT_ID(N'dbo.Drivers', N'U') IS NULL
             BEGIN

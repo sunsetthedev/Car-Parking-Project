@@ -8,7 +8,7 @@ using SmartPark.Models;
 
 namespace Car_Parking_Project.Controllers;
 
-[Authorize(Roles = "Admin,Staff,Cashier")]
+[Authorize]
 public class ParkingSessionsController : Controller
 {
     private readonly IParkingSessionService _sessions;
@@ -20,7 +20,7 @@ public class ParkingSessionsController : Controller
         _userManager = userManager;
     }
 
-    [HttpGet, Authorize(Roles = "Admin,Staff")]
+    [HttpGet, Authorize(Policy = PermissionCatalog.ParkingEntry)]
     public async Task<IActionResult> Entry(string? plate)
     {
         var model = new VehicleEntryViewModel { PlateNumber = plate?.Trim().ToUpperInvariant() ?? string.Empty };
@@ -44,7 +44,7 @@ public class ParkingSessionsController : Controller
         return View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Admin,Staff"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = PermissionCatalog.ParkingEntry), ValidateAntiForgeryToken]
     public async Task<IActionResult> Entry(VehicleEntryViewModel model)
     {
         model.PlateNumber = (model.PlateNumber ?? string.Empty).Trim().ToUpperInvariant();
@@ -88,20 +88,20 @@ public class ParkingSessionsController : Controller
         model.SpotAvailability = verification.SpotAvailability;
     }
 
-    [Authorize(Roles = "Admin,Staff,Cashier")]
+    [Authorize]
     public async Task<IActionResult> Ticket(int id)
     {
         var ticket = await _sessions.GetTicketAsync(id);
         return ticket == null ? NotFound() : View(ticket);
     }
 
-    [Authorize(Roles = "Admin,Staff,Cashier")]
+    [Authorize(Policy = PermissionCatalog.ParkingActiveView)]
     public async Task<IActionResult> Active()
     {
         return View(await _sessions.GetActiveParkingAsync());
     }
 
-    [HttpGet, Authorize(Roles = "Admin,Cashier")]
+    [HttpGet, Authorize(Policy = PermissionCatalog.ParkingExit)]
     public async Task<IActionResult> Exit(string? search)
     {
         ViewBag.Search = search;
@@ -111,7 +111,7 @@ public class ParkingSessionsController : Controller
         return View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Admin,Cashier"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = PermissionCatalog.ParkingExit), ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmExit(int sessionId)
     {
         var userId = _userManager.GetUserId(User);
@@ -147,7 +147,7 @@ public class ParkingSessionsController : Controller
         return RedirectToAction(nameof(History));
     }
 
-    [HttpPost, Authorize(Roles = "Admin,Cashier"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = PermissionCatalog.ParkingExit), ValidateAntiForgeryToken]
     public async Task<IActionResult> CalculateFee(int sessionId)
     {
         try
@@ -168,21 +168,21 @@ public class ParkingSessionsController : Controller
             : RedirectToAction(nameof(Exit), new { search = session.TicketNumber });
     }
 
-    [Authorize(Roles = "Admin,Cashier")]
+    [Authorize(Policy = PermissionCatalog.ParkingHistoryView)]
     public async Task<IActionResult> History(string? search)
     {
         ViewData["Search"] = search;
         return View(await _sessions.GetHistoryAsync(search));
     }
 
-    [HttpGet, Authorize(Roles = "Admin")]
+    [HttpGet, Authorize(Policy = PermissionCatalog.ParkingLayoutManage)]
     public async Task<IActionResult> TransferSpot(int id)
     {
         var model = await _sessions.GetTransferFormAsync(id);
         return model == null ? NotFound() : View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Admin"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = PermissionCatalog.ParkingLayoutManage), ValidateAntiForgeryToken]
     public async Task<IActionResult> TransferSpot(SpotTransferViewModel model)
     {
         if (!ModelState.IsValid)
@@ -209,14 +209,14 @@ public class ParkingSessionsController : Controller
         return RedirectToAction(nameof(Active));
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = PermissionCatalog.ParkingLayoutManage)]
     public async Task<IActionResult> TransferHistory(int id)
     {
         ViewBag.SessionId = id;
         return View(await _sessions.GetTransferHistoryAsync(id));
     }
 
-    [HttpGet, Authorize(Roles = "Admin,Cashier")]
+    [HttpGet, Authorize(Policy = PermissionCatalog.ParkingExit)]
     public async Task<IActionResult> LostTicket(string? search)
     {
         ViewBag.Search = search;
@@ -226,7 +226,7 @@ public class ParkingSessionsController : Controller
         return View(model);
     }
 
-    [HttpPost, Authorize(Roles = "Admin,Cashier"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = PermissionCatalog.ParkingExit), ValidateAntiForgeryToken]
     public async Task<IActionResult> ReportLostTicket(string identifier)
     {
         if (!await _sessions.ReportLostTicketAsync(identifier))
@@ -240,7 +240,7 @@ public class ParkingSessionsController : Controller
         return RedirectToAction(nameof(LostTicket), new { search = identifier });
     }
 
-    [HttpPost, Authorize(Roles = "Admin"), ValidateAntiForgeryToken]
+    [HttpPost, Authorize(Policy = PermissionCatalog.ParkingLayoutManage), ValidateAntiForgeryToken]
     public async Task<IActionResult> ApproveLostTicket(int sessionId)
     {
         var userId = _userManager.GetUserId(User);

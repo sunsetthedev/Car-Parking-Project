@@ -28,31 +28,7 @@ namespace SmartPark.Controllers;
             return RedirectToAction("Index", "CustomerPortal");
         }
 
-        if (!User.IsInRole("Admin") && User.IsInRole("Staff"))
-        {
-            return RedirectToAction("Entry", "ParkingSessions");
-        }
-
-        if (!User.IsInRole("Admin") && User.IsInRole("Cashier"))
-        {
-            return RedirectToAction("Index", "Payments");
-        }
-
-        var dashboard = new DashboardViewModel
-        {
-            TotalUsers = await _context.Users.CountAsync(),
-
-            ActiveUsers = await _context.Users
-                .CountAsync(u => u.IsActive),
-
-            TotalNotifications = await _context.Notifications
-                .CountAsync(),
-
-            TotalSecurityLogs = await _context.SecurityLogs
-                .CountAsync()
-        };
-
-        return View(dashboard);
+        return RedirectToAction("Index", "Dashboard");
     }
 
     public IActionResult Error()

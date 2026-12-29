@@ -1,4 +1,4 @@
-@model IEnumerable<SmartPark.ViewModels.EditUserViewModel>
+@model SmartPark.ViewModels.PagedResult<SmartPark.ViewModels.EditUserViewModel>
 
 @{
     ViewData["Title"] = "User Management";
@@ -39,10 +39,17 @@
                 <p>View and manage registered users.</p>
             </div>
 
-            <input type="text"
-                   id="userSearch"
-                   class="user-search"
-                   placeholder="Search users..." />
+            <form method="get" class="directory-search">
+                <input name="search" value="@(ViewData["Search"])" class="user-search" placeholder="Search users..." />
+                <select name="pageSize" class="user-search" aria-label="Rows per page" style="max-width:110px">
+                    @foreach (var size in new[] { 10, 25, 50 })
+                    {
+                        <option value="@size" selected="@(((int)(ViewData["PageSize"] ?? 10)) == size)">@size / page</option>
+                    }
+                </select>
+                <button class="action-btn details-btn" type="submit">Search</button>
+                <a class="action-btn edit-btn" asp-action="Index">Clear</a>
+            </form>
         </div>
 
         <div class="users-table-wrapper">
@@ -61,7 +68,7 @@
                 </thead>
 
                 <tbody>
-                    @foreach (var user in Model)
+                    @foreach (var user in Model.Items)
                     {
                         <tr>
                             <td class="user-fullname">
@@ -131,6 +138,16 @@
                                         }
 
                                     </form>
+                                    <form asp-action="Delete"
+                                          asp-route-id="@user.Id"
+                                          method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit"
+                                                class="action-btn deactivate-btn"
+                                                onclick="return confirm('Delete this user permanently from active management?');">
+                                            Delete
+                                        </button>
+                                    </form>
 
                                 </div>
                             </td>
@@ -140,9 +157,7 @@
 
             </table>
 
-            <div id="noUsersFound" class="no-users-found" hidden>
-                No matching users found.
-            </div>
+            <partial name="_Pagination" model="Model" />
 
         </div>
 
@@ -150,36 +165,3 @@
 
 </div>
 
-@section Scripts {
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-
-            const searchInput = document.getElementById("userSearch");
-            const table = document.getElementById("usersTable");
-            const rows = table.querySelectorAll("tbody tr");
-            const noResults = document.getElementById("noUsersFound");
-
-            searchInput.addEventListener("input", function() {
-
-                const searchText = this.value.toLowerCase().trim();
-                let visibleCount = 0;
-
-                rows.forEach(function(row) {
-
-                    const rowText = row.textContent.toLowerCase();
-                    const matched = rowText.includes(searchText);
-
-                    row.style.display = matched ? "" : "none";
-
-                    if (matched) {
-                        visibleCount++;
-                    }
-                });
-
-                noResults.hidden = visibleCount !== 0;
-
-            });
-
-        });
-    </script>
-}

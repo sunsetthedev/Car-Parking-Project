@@ -4,10 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using SmartPark.Services.Business;
 using SmartPark.ViewModels;
+using SmartPark.Models;
 
 namespace SmartPark.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.MembershipView)]
 public class MembershipsController : Controller
 {
     private readonly IMembershipService _service;

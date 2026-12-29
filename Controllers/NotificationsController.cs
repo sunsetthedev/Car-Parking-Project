@@ -74,7 +74,7 @@ public class NotificationsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = PermissionCatalog.NotificationManage)]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -83,7 +83,7 @@ public class NotificationsController : Controller
         return View();
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = PermissionCatalog.NotificationManage)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -164,7 +164,7 @@ public class NotificationsController : Controller
         );
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Policy = PermissionCatalog.NotificationManage)]
     [HttpGet]
     public async Task<IActionResult> History()
     {

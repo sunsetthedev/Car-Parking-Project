@@ -3,10 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using SmartPark.Services.Business;
 using SmartPark.ViewModels;
+using SmartPark.Models;
 
 namespace SmartPark.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.ParkingLayoutManage)]
 public class ParkingZonesController : Controller
 {
     private readonly IParkingZoneService _service;
