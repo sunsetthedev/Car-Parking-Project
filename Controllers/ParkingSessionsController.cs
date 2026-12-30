@@ -104,6 +104,9 @@ public class ParkingSessionsController : Controller
     [HttpGet, Authorize(Policy = PermissionCatalog.ParkingExit)]
     public async Task<IActionResult> Exit(string? search)
     {
+        if (!User.IsInRole("Staff"))
+            return Forbid();
+
         ViewBag.Search = search;
         if (string.IsNullOrWhiteSpace(search)) return View(model: null);
         var model = await _sessions.FindActiveAsync(search);
@@ -114,6 +117,9 @@ public class ParkingSessionsController : Controller
     [HttpPost, Authorize(Policy = PermissionCatalog.ParkingExit), ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmExit(int sessionId)
     {
+        if (!User.IsInRole("Staff"))
+            return Forbid();
+
         var userId = _userManager.GetUserId(User);
         if (string.IsNullOrWhiteSpace(userId)) return Challenge();
         var session = await _sessions.GetTicketAsync(sessionId);
@@ -150,6 +156,9 @@ public class ParkingSessionsController : Controller
     [HttpPost, Authorize(Policy = PermissionCatalog.ParkingExit), ValidateAntiForgeryToken]
     public async Task<IActionResult> CalculateFee(int sessionId)
     {
+        if (!User.IsInRole("Staff"))
+            return Forbid();
+
         try
         {
             if (!await _sessions.CalculateFeeAsync(sessionId))

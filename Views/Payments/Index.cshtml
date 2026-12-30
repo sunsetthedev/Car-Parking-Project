@@ -6,29 +6,44 @@
 
 <section class="page-heading">
     <div>
-        <p class="eyebrow">CASHIER DESK</p>
-        <h1>Payments and activation</h1>
-        <p class="page-intro">Collect cash, confirm membership payments, and settle parking fees at vehicle exit.</p>
+        <p class="eyebrow">PAYMENT OFFICE</p>
+        <h1>Cash accounting and payments</h1>
+        <p class="page-intro">Staff submits daily totals; Cashiers reconcile, collect payments, and activate memberships.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a class="button button-secondary" asp-controller="ParkingSessions" asp-action="Exit">Open exit desk</a>
-        <a class="button button-primary" asp-action="Create">Record cash payment</a>
+        @if (User.IsInRole("Cashier"))
+        {
+            <a class="button button-secondary" asp-controller="ParkingSessions" asp-action="Exit">Open exit desk</a>
+            <a class="button button-primary" asp-action="Create">Record cash payment</a>
+        }
     </div>
 </section>
+
+<nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Payment workspace sections">
+    <a class="button button-secondary" href="#daily-cash">Daily cash</a>
+    @if (User.HasClaim("Permission", "CashHandoff.Monthly.View"))
+    {
+        <a class="button button-secondary" href="#monthly-cash">Monthly cash</a>
+    }
+    @if (User.HasClaim("Permission", "Payment.View"))
+    {
+        <a class="button button-secondary" href="#payments">Payments</a>
+    }
+</nav>
 
 @if (TempData["SuccessMessage"] is string successMessage)
 {
     <div class="notice notice-success" role="status">@successMessage</div>
 }
 
-<section class="panel mb-4">
+<section id="daily-cash" class="panel mb-4">
     <div class="panel-heading">
         <div>
             <h2>Daily cash accounting</h2>
             <p>Entry staff submits the work day's parking and membership income for cashier reconciliation.</p>
         </div>
     </div>
-    @if (User.HasClaim("Permission", "Parking.Entry"))
+    @if (User.IsInRole("Staff") && User.HasClaim("Permission", "CashHandoff.Submit"))
     {
         <form asp-action="SubmitDailyHandoff" method="post" class="d-flex align-items-end gap-2 p-3">
             @Html.AntiForgeryToken()
@@ -62,7 +77,9 @@
                             <td>@handoff.SubmittedByName</td>
                             <td><span class="status-pill status-@handoff.Status.ToLowerInvariant()">@handoff.Status</span></td>
                             <td class="numeric">
-                                @if (handoff.Status != "Confirmed" && User.HasClaim("Permission", "Payment.Create"))
+                                @if (handoff.Status != "Confirmed"
+                                    && User.IsInRole("Cashier")
+                                    && User.HasClaim("Permission", "CashHandoff.Confirm"))
                                 {
                                     <form asp-action="ConfirmDailyHandoff" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
@@ -79,7 +96,47 @@
     }
 </section>
 
-<section class="panel mb-4">
+@if (User.HasClaim("Permission", "CashHandoff.Monthly.View"))
+{
+    var monthlyCash = ViewBag.MonthlyCash as IReadOnlyList<SmartPark.ViewModels.MonthlyCashViewModel>
+        ?? Array.Empty<SmartPark.ViewModels.MonthlyCashViewModel>();
+    <section id="monthly-cash" class="panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <h2>Monthly cash report</h2>
+                <p>Confirmed daily handoffs grouped by month.</p>
+            </div>
+        </div>
+        @if (monthlyCash.Count == 0)
+        {
+            <div class="empty-state"><p>No confirmed cash accounting for a monthly report yet.</p></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Month</th><th class="numeric">Parking</th><th class="numeric">Membership</th><th class="numeric">Total</th><th class="numeric">Handoffs</th></tr></thead>
+                    <tbody>
+                        @foreach (var month in monthlyCash)
+                        {
+                            <tr>
+                                <td>@(new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy"))</td>
+                                <td class="numeric amount-cell">@month.ParkingIncome.ToString("N2") MMK</td>
+                                <td class="numeric amount-cell">@month.MembershipIncome.ToString("N2") MMK</td>
+                                <td class="numeric amount-cell">@month.TotalIncome.ToString("N2") MMK</td>
+                                <td class="numeric">@month.ConfirmedHandoffs</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@if (User.HasClaim("Permission", "Payment.View"))
+{
+<section id="payments" class="panel mb-4">
     <div class="panel-heading">
         <div>
             <h2>Memberships waiting for payment</h2>
@@ -103,7 +160,10 @@
                             <td>@membership.Description</td>
                             <td class="numeric amount-cell">@membership.Amount.ToString("N2") MMK</td>
                             <td class="numeric">
+                                @if (User.IsInRole("Cashier") && User.HasClaim("Permission", "Payment.Create"))
+                                {
                                 <a class="button button-primary" asp-action="Create" asp-route-paymentType="Membership" asp-route-parkingMembershipId="@membership.Id">Collect cash &amp; activate</a>
+                                }
                             </td>
                         </tr>
                     }
@@ -137,7 +197,10 @@
                             <td>@session.Description</td>
                             <td class="numeric amount-cell">@session.Amount.ToString("N2") MMK</td>
                             <td class="numeric">
+                                @if (User.IsInRole("Cashier") && User.HasClaim("Permission", "Payment.Create"))
+                                {
                                 <a class="button button-primary" asp-action="Create" asp-route-paymentType="Parking" asp-route-parkingSessionId="@session.Id">Collect cash</a>
+                                }
                             </td>
                         </tr>
                     }
@@ -205,3 +268,4 @@
         </div>
     }
 </section>
+}

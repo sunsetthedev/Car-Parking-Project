@@ -13,7 +13,7 @@ SmartPark is a four-member ASP.NET Core MVC project for supermarket parking oper
 - 22 business tables represented in the ERD.
 - 4 additional ASP.NET Core Identity support tables: `UserClaims`, `UserLogins`, `RoleClaims`, `UserTokens`.
 - `SecurityLogs` for the integrated security event log.
-- 27 tables expected in total.
+- 28 tables expected in total, including `DailyCashHandoffs`.
 - The parking-area relationship is `ParkingFloors -> ParkingZones -> ParkingSpots`.
 - `ParkingSpots` stores `ParkingZoneId`; it does not duplicate `ParkingFloorId`.
 - `ParkingRates` is the global parking rate table and has no `ParkingZoneId`.
@@ -76,7 +76,24 @@ dotnet user-secrets remove "BootstrapAdmin:Email"
 dotnet user-secrets remove "BootstrapAdmin:FullName"
 ```
 
-See [USAGE.md](USAGE.md) for the application workflow and role capabilities.
+From the project directory, run `dotnet run --project Car-Parking-Project.csproj` and open the HTTPS URL printed by ASP.NET Core.
+
+## Application workflows
+
+- **Admin:** Maintain customers, drivers, vehicles, membership plans and memberships, parking floors/zones/spots, parking rates, staff accounts and roles. Admin users can also review security logs, notifications and email logs.
+- **Staff:** Use vehicle entry, active parking sessions and session history for parking operations, and submit completed work-day income through daily cash accounting. Staff accounts cannot record payments or confirm a handoff.
+- **Cashier:** Use the Payments workspace to record parking and membership payments and confirm staff-submitted daily cash handoffs. Cashier accounts require the `Cashier` role.
+- **Signed-in users:** The account menu provides profile editing, password changes and notifications. Use logout when finished.
+
+Before testing parking entry, configure:
+- At least one active parking-rate row.
+- A walk-in zone containing `Walk-in`, `Walkin` or `Walk In` in its name, with available standard spots.
+- A standard zone for active normal memberships.
+- VIP spots for VIP memberships.
+- Reserved spots for owned memberships.
+- Membership plans and memberships, including the agreed free-minutes value.
+
+The allocator prefers VIP spots for VIP memberships and falls back to standard spots when needed. Walk-in vehicles use the walk-in zone. A lost-ticket session cannot exit until an Admin approves it.
 
 ## Important: existing SmartParkDB from the previous SQL file
 The earlier SQL file created a different schema. This updated clean installer will not alter, drop or overwrite that existing database. If `SmartParkDB` already contains tables without the expected schema marker, the application stops with a clear error rather than silently using the wrong schema.
@@ -144,3 +161,35 @@ The Cashier desk lists pending membership activations and parking sessions await
 Anonymous requests to `/Payments` are redirected to the staff login page; signed-in users without the Admin or Cashier role see an Access Denied page. The clean-install SQL seed includes Cashier. Existing schema-versioned databases are not automatically altered, so add the role through the approved database process if needed. The cashier handles exit fees and manually received cash; payment provider verification remains unavailable.
 
 The project builds with the installed .NET SDK. The SQL Server schema was not initialized or modified during implementation, so verify database connectivity and the payment workflows against a disposable/test database after the teammate-owned dependencies are integrated.
+
+## Payment and cash accountability permissions
+
+- `Staff` handles vehicle entry and exit, calculates parking fees, and submits completed work-day cash totals.
+- `Cashier` reconciles and confirms daily handoffs, records parking and membership payments, manages memberships, and creates vehicle/customer accounts for VIP and owned parking customers.
+- `Staff` cannot record payments or confirm daily handoffs.
+- `Cashier` cannot perform parking entry or vehicle exit.
+- Daily handoffs support pending/confirmed reconciliation; confirmed handoffs are grouped into monthly cash reports.
+- Cashier payment, handoff confirmation, and Staff handoff submission permissions cannot be assigned to custom roles.
+- Built-in `Admin`, `Staff`, `Cashier`, and `Customer` role permissions are fixed and cannot be renamed or deactivated.
+
+## UI and integration conventions
+
+The shared workspace shell uses role-aware navigation, a responsive/mobile sidebar, account controls and the shared refresh assets:
+- `wwwroot/css/smartpark-refresh.css`
+- `wwwroot/js/smartpark-refresh.js`
+- `Views/Shared/_Layout.cshtml`
+
+Coordinate changes to shared layout or database context files with Member 1. UI refreshes should preserve existing controller, service, entity and view-model ownership; other members' module UI should not be redesigned or replaced as part of an unrelated integration.
+
+## Development and integration rules
+
+- Inspect existing models, view models, controllers, services and SQL scripts before editing.
+- Preserve existing module boundaries and teammate-owned work. Integrate against confirmed interfaces rather than creating duplicate entities or tables.
+- Work on a feature branch, keep commits focused and submit a Pull Request to the agreed target branch.
+- Do not modify package versions or framework targets without approval.
+- Use `decimal` and fixed-precision SQL types for money. Validate payment amounts and identifiers on the server.
+- Use database transactions for related writes and avoid silently correcting or deleting financial records.
+- Never commit passwords, connection strings, API keys or local database files.
+- Use database scripts for schema changes; do not run EF migrations as an ad-hoc database reset. Do not drop or recreate `SmartParkDB` routinely.
+- Preserve role authorization on the server. Hiding a navigation item is not sufficient access control.
+- Test a change independently and with the related module, then build and run the application. Database and browser testing require the .NET 10 SDK and SQL Server/LocalDB.

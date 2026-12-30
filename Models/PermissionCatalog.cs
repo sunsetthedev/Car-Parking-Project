@@ -13,6 +13,10 @@ public static class PermissionCatalog
     public const string MembershipManage = "Membership.Manage";
     public const string PaymentView = "Payment.View";
     public const string PaymentCreate = "Payment.Create";
+    public const string CashHandoffView = "CashHandoff.View";
+    public const string CashHandoffSubmit = "CashHandoff.Submit";
+    public const string CashHandoffConfirm = "CashHandoff.Confirm";
+    public const string CashMonthlyView = "CashHandoff.Monthly.View";
     public const string CustomerManage = "Customer.Manage";
     public const string VehicleManage = "Vehicle.Manage";
     public const string ParkingLayoutManage = "ParkingLayout.Manage";
@@ -33,6 +37,10 @@ public static class PermissionCatalog
         new(MembershipManage, "Membership", "Create, renew, and manage memberships"),
         new(PaymentView, "Payments", "View payments"),
         new(PaymentCreate, "Payments", "Record payments"),
+        new(CashHandoffView, "Payments", "View daily cash accounting"),
+        new(CashHandoffSubmit, "Payments", "Submit daily cash accounting"),
+        new(CashHandoffConfirm, "Payments", "Confirm submitted daily cash"),
+        new(CashMonthlyView, "Payments", "View monthly cash reports"),
         new(CustomerManage, "Management", "Manage customers"),
         new(VehicleManage, "Management", "Manage vehicles"),
         new(ParkingLayoutManage, "Management", "Manage floors, zones, spots, and rates"),
@@ -45,7 +53,26 @@ public static class PermissionCatalog
 
     public static IReadOnlyCollection<string> ForRole(string roleName) => roleName switch
     {
-        "Admin" => All.Select(permission => permission.Name).ToArray(),
+        "Admin" =>
+        [
+            DashboardView,
+            ParkingEntry,
+            ParkingActiveView,
+            ParkingHistoryView,
+            MembershipView,
+            MembershipManage,
+            PaymentView,
+            CashHandoffView,
+            CashMonthlyView,
+            CustomerManage,
+            VehicleManage,
+            ParkingLayoutManage,
+            UserManage,
+            RoleManage,
+            SecurityLogView,
+            NotificationManage,
+            EmailLogView
+        ],
         "Staff" =>
         [
             DashboardView,
@@ -53,8 +80,8 @@ public static class PermissionCatalog
             ParkingActiveView,
             ParkingHistoryView,
             ParkingExit,
-            PaymentView,
-            PaymentCreate
+            CashHandoffView,
+            CashHandoffSubmit
         ],
         "Cashier" =>
         [
@@ -63,12 +90,34 @@ public static class PermissionCatalog
             MembershipManage,
             PaymentView,
             PaymentCreate,
-            ParkingActiveView,
-            ParkingExit
+            CashHandoffView,
+            CashHandoffConfirm,
+            CashMonthlyView,
+            CustomerManage,
+            VehicleManage,
+            ParkingActiveView
         ],
         "Customer" => [],
         _ => []
     };
+
+    public static bool IsRestrictedOperationalPermission(string permission) =>
+        permission is PaymentCreate
+            or CashHandoffSubmit
+            or CashHandoffConfirm
+            or CashMonthlyView;
+
+    public static bool CanAssignOperationalPermission(
+        string roleName,
+        string permission) =>
+        permission switch
+        {
+            PaymentCreate => roleName == "Cashier",
+            CashHandoffSubmit => roleName == "Staff",
+            CashHandoffConfirm => roleName == "Cashier",
+            CashMonthlyView => roleName is "Admin" or "Cashier",
+            _ => true
+        };
 }
 
 public sealed record PermissionOption(string Name, string Group, string Description);

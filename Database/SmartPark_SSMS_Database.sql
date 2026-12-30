@@ -7,7 +7,7 @@
       - 22 ERD business tables, with the ERD column names, keys and relationships.
       - 4 additional ASP.NET Core Identity support tables:
             UserClaims, UserLogins, RoleClaims, UserTokens.
-      - Total expected tables: 27, including SecurityLogs.
+      - Total expected tables: 28, including SecurityLogs and DailyCashHandoffs.
       - ParkingFloors -> ParkingZones -> ParkingSpots.
       - ParkingRates is a global hourly rate table (not linked to ParkingZones).
       - No Expenses / ExpenseCategories tables.
@@ -500,6 +500,28 @@ BEGIN TRY
     CREATE UNIQUE INDEX UX_ParkingPayments_SessionId ON dbo.ParkingPayments(ParkingSessionId);
     CREATE INDEX IX_ParkingPayments_PaymentDate ON dbo.ParkingPayments(PaymentDate);
 
+    CREATE TABLE dbo.DailyCashHandoffs
+    (
+        DailyCashHandoffId int IDENTITY(1,1) NOT NULL,
+        HandoffDate        datetime2(0) NOT NULL,
+        ParkingIncome      decimal(18,2) NOT NULL CONSTRAINT DF_DailyCashHandoffs_ParkingIncome DEFAULT (0),
+        MembershipIncome   decimal(18,2) NOT NULL CONSTRAINT DF_DailyCashHandoffs_MembershipIncome DEFAULT (0),
+        TotalIncome        decimal(18,2) NOT NULL CONSTRAINT DF_DailyCashHandoffs_TotalIncome DEFAULT (0),
+        SubmittedByUserId  nvarchar(450) NOT NULL,
+        SubmittedByName    nvarchar(100) NOT NULL,
+        SubmittedAt        datetime2(0) NOT NULL CONSTRAINT DF_DailyCashHandoffs_SubmittedAt DEFAULT (SYSUTCDATETIME()),
+        Status             nvarchar(20) NOT NULL,
+        ConfirmedByUserId  nvarchar(450) NULL,
+        ConfirmedByName    nvarchar(100) NULL,
+        ConfirmedAt        datetime2(0) NULL,
+        CONSTRAINT PK_DailyCashHandoffs PRIMARY KEY (DailyCashHandoffId),
+        CONSTRAINT FK_DailyCashHandoffs_SubmittedByUsers FOREIGN KEY (SubmittedByUserId) REFERENCES dbo.Users(Id),
+        CONSTRAINT FK_DailyCashHandoffs_ConfirmedByUsers FOREIGN KEY (ConfirmedByUserId) REFERENCES dbo.Users(Id),
+        CONSTRAINT CK_DailyCashHandoffs_Amounts CHECK (ParkingIncome >= 0 AND MembershipIncome >= 0 AND TotalIncome >= 0),
+        CONSTRAINT CK_DailyCashHandoffs_Status CHECK (Status IN (N'Pending',N'Confirmed'))
+    );
+    CREATE UNIQUE INDEX UX_DailyCashHandoffs_HandoffDate ON dbo.DailyCashHandoffs(HandoffDate);
+
     CREATE TABLE dbo.ParkingRefunds
     (
         ParkingRefundId      int IDENTITY(1,1) NOT NULL,
@@ -631,7 +653,7 @@ BEGIN TRY
     COMMIT TRANSACTION;
 
     PRINT N'SmartParkDB ERD-aligned schema installed successfully.';
-    PRINT N'Expected tables: 22 ERD business tables + 4 Identity support tables + SecurityLogs = 27.';
+    PRINT N'Expected tables: 22 ERD business tables + 4 Identity support tables + SecurityLogs + DailyCashHandoffs = 28.';
 END TRY
 BEGIN CATCH
     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;

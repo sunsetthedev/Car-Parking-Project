@@ -118,6 +118,7 @@ public class RolesController : Controller
             Id = role.Id,
             Name = role.Name!,
             IsActive = role.IsActive,
+            IsSystemRole = role.Name is "Admin" or "Staff" or "Cashier" or "Customer",
             AvailablePermissions = PermissionCatalog.All.ToList(),
             SelectedPermissions = (await _roleManager.GetClaimsAsync(role))
                 .Where(claim => claim.Type == PermissionCatalog.Type)
@@ -145,13 +146,13 @@ public class RolesController : Controller
         var oldStatus = role.IsActive;
         var newName = model.Name.Trim();
 
-        if (role.Name == "Admin" || role.Name == "Staff")
+        if (role.Name is "Admin" or "Staff" or "Cashier" or "Customer")
         {
             if (newName != role.Name || !model.IsActive)
             {
                 ModelState.AddModelError(
                     "",
-                    "Admin and Staff system roles cannot be renamed or deactivated.");
+                    "Built-in system roles cannot be renamed or deactivated.");
 
                 return View(model);
             }
@@ -202,8 +203,12 @@ public class RolesController : Controller
 
     private async Task ReplaceRolePermissionsAsync(Role role, IEnumerable<string> permissions)
     {
-        var selectedPermissions = (permissions ?? [])
-            .Where(permission => PermissionCatalog.All.Any(option => option.Name == permission))
+        var selectedPermissions = role.Name is "Admin" or "Staff" or "Cashier"
+            ? PermissionCatalog.ForRole(role.Name!).ToList()
+            : (permissions ?? [])
+            .Where(permission =>
+                PermissionCatalog.All.Any(option => option.Name == permission)
+                && PermissionCatalog.CanAssignOperationalPermission(role.Name!, permission))
             .Distinct()
             .ToList();
 
@@ -277,10 +282,10 @@ public class RolesController : Controller
         if (role == null || role.DeletedAt != null)
             return NotFound();
 
-        if (role.Name == "Admin" || role.Name == "Staff")
+        if (role.Name is "Admin" or "Staff" or "Cashier" or "Customer")
         {
             TempData["Error"] =
-                "Admin and Staff system roles cannot be deactivated.";
+                "Built-in system roles cannot be deactivated.";
 
             return RedirectToAction(nameof(Index));
         }

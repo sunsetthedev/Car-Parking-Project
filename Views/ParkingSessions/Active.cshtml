@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Active parking"; }
 <div class="page-header"><div><span class="eyebrow">LIVE PARKING FLOOR</span><h1>Active parking</h1><p class="page-subtitle">A live working list of vehicles currently occupying a parking spot.</p></div>
     @if (User.HasClaim("Permission", "Parking.Entry")) { <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary px-4" asp-action="Entry">＋ Vehicle entry</a></div> }
-    @if (User.HasClaim("Permission", "Parking.Exit")) { <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary px-4" asp-action="Exit">Cashier exit desk</a></div> }
+    @if (User.HasClaim("Permission", "Parking.Exit")) { <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary px-4" asp-action="Exit">Vehicle exit desk</a></div> }
 </div>
 <div class="active-count-card mb-3"><div><strong>@Model.Count</strong><span>vehicle(s) currently parked</span></div><span class="active-count-icon"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM7 7V4h10v3M7 12h4M7 16h10" /></svg></span></div>
 <div class="panel directory-panel">
