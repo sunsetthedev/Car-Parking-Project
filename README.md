@@ -13,7 +13,7 @@ SmartPark is a four-member ASP.NET Core MVC project for supermarket parking oper
 - 22 business tables represented in the ERD.
 - 4 additional ASP.NET Core Identity support tables: `UserClaims`, `UserLogins`, `RoleClaims`, `UserTokens`.
 - `SecurityLogs` for the integrated security event log.
-- 27 tables expected in total.
+- 28 tables expected in total, including `DailyCashHandoffs`.
 - The parking-area relationship is `ParkingFloors -> ParkingZones -> ParkingSpots`.
 - `ParkingSpots` stores `ParkingZoneId`; it does not duplicate `ParkingFloorId`.
 - `ParkingRates` is the global parking rate table and has no `ParkingZoneId`.
@@ -81,8 +81,8 @@ From the project directory, run `dotnet run --project Car-Parking-Project.csproj
 ## Application workflows
 
 - **Admin:** Maintain customers, drivers, vehicles, membership plans and memberships, parking floors/zones/spots, parking rates, staff accounts and roles. Admin users can also review security logs, notifications and email logs.
-- **Staff:** Use vehicle entry, active parking sessions and session history for parking operations. Staff accounts require the `Staff` role.
-- **Cashier:** Use the Payments workspace to record parking and membership payments. Cashier accounts require the `Cashier` role.
+- **Staff:** Use vehicle entry, active parking sessions and session history for parking operations, and submit completed work-day income through daily cash accounting. Staff accounts cannot record payments or confirm a handoff.
+- **Cashier:** Use the Payments workspace to record parking and membership payments and confirm staff-submitted daily cash handoffs. Cashier accounts require the `Cashier` role.
 - **Signed-in users:** The account menu provides profile editing, password changes and notifications. Use logout when finished.
 
 Before testing parking entry, configure:
@@ -161,6 +161,16 @@ The Cashier desk lists pending membership activations and parking sessions await
 Anonymous requests to `/Payments` are redirected to the staff login page; signed-in users without the Admin or Cashier role see an Access Denied page. The clean-install SQL seed includes Cashier. Existing schema-versioned databases are not automatically altered, so add the role through the approved database process if needed. The cashier handles exit fees and manually received cash; payment provider verification remains unavailable.
 
 The project builds with the installed .NET SDK. The SQL Server schema was not initialized or modified during implementation, so verify database connectivity and the payment workflows against a disposable/test database after the teammate-owned dependencies are integrated.
+
+## Payment and cash accountability permissions
+
+- `Staff` handles vehicle entry and exit, calculates parking fees, and submits completed work-day cash totals.
+- `Cashier` reconciles and confirms daily handoffs, records parking and membership payments, manages memberships, and creates vehicle/customer accounts for VIP and owned parking customers.
+- `Staff` cannot record payments or confirm daily handoffs.
+- `Cashier` cannot perform parking entry or vehicle exit.
+- Daily handoffs support pending/confirmed reconciliation; confirmed handoffs are grouped into monthly cash reports.
+- Cashier payment, handoff confirmation, and Staff handoff submission permissions cannot be assigned to custom roles.
+- Built-in `Admin`, `Staff`, `Cashier`, and `Customer` role permissions are fixed and cannot be renamed or deactivated.
 
 ## UI and integration conventions
 

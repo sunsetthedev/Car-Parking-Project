@@ -125,25 +125,24 @@ await using (var scope = app.Services.CreateAsyncScope())
             }
         }
 
-        var desiredPermissions = PermissionCatalog.ForRole(roleName).ToHashSet(StringComparer.Ordinal);
         var existingClaims = await roleManager.GetClaimsAsync(role);
         var existingPermissions = existingClaims
             .Where(claim => claim.Type == PermissionCatalog.Type)
-            .ToList();
+            .Select(claim => claim.Value)
+            .ToHashSet(StringComparer.Ordinal);
 
-        foreach (var claim in existingPermissions)
+        if (!roleName.Equals("Customer", StringComparison.Ordinal))
         {
-            if (!desiredPermissions.Remove(claim.Value))
+            var desiredPermissions = PermissionCatalog.ForRole(roleName);
+            foreach (var permission in desiredPermissions)
             {
-                await roleManager.RemoveClaimAsync(role, claim);
+                if (!existingPermissions.Contains(permission))
+                {
+                    await roleManager.AddClaimAsync(
+                        role,
+                        new System.Security.Claims.Claim(PermissionCatalog.Type, permission));
+                }
             }
-        }
-
-        foreach (var permission in desiredPermissions)
-        {
-            await roleManager.AddClaimAsync(
-                role,
-                new System.Security.Claims.Claim(PermissionCatalog.Type, permission));
         }
     }
 

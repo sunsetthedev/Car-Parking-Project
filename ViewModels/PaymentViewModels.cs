@@ -73,3 +73,13 @@ public sealed class DailyCashHandoffViewModel
     public DateTime SubmittedAt { get; set; }
     public string Status { get; set; } = "Pending";
 }
+
+public sealed class MonthlyCashViewModel
+{
+    public int Year { get; set; }
+    public int Month { get; set; }
+    public decimal ParkingIncome { get; set; }
+    public decimal MembershipIncome { get; set; }
+    public decimal TotalIncome { get; set; }
+    public int ConfirmedHandoffs { get; set; }
+}

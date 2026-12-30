@@ -33,8 +33,12 @@ public class MembershipsController : Controller
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionCatalog.MembershipManage)]
     public async Task<IActionResult> Purchase()
     {
+        if (!User.IsInRole("Cashier"))
+            return Forbid();
+
         await LoadPurchaseDataAsync();
 
         return View("Form",
@@ -42,10 +46,14 @@ public class MembershipsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCatalog.MembershipManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Purchase(
         MembershipPurchaseViewModel model)
     {
+        if (!User.IsInRole("Cashier"))
+            return Forbid();
+
         string? userId =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -142,9 +150,13 @@ public class MembershipsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCatalog.MembershipManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Renew(int id)
     {
+        if (!User.IsInRole("Cashier"))
+            return Forbid();
+
         string? userId =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -171,10 +183,14 @@ public class MembershipsController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionCatalog.MembershipManage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(
         int id, string reason)
     {
+        if (!User.IsInRole("Cashier"))
+            return Forbid();
+
         string? userId =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 

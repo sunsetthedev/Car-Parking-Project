@@ -16,4 +16,5 @@ public class RoleViewModel
     public List<string> SelectedPermissions { get; set; } = [];
 
     public List<SmartPark.Models.PermissionOption> AvailablePermissions { get; set; } = [];
+    public bool IsSystemRole { get; set; }
 }

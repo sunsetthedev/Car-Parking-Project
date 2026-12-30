@@ -16,7 +16,7 @@ public sealed class PaymentsController(
     ILogger<PaymentsController> logger) : Controller
 {
     [HttpGet]
-    [Authorize(Policy = PermissionCatalog.PaymentView)]
+    [Authorize(Policy = PermissionCatalog.CashHandoffView)]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var payments = await paymentService.GetRecentPaymentsAsync(cancellationToken);
@@ -38,6 +38,41 @@ public sealed class PaymentsController(
                 Status = handoff.Status
             })
             .ToListAsync(cancellationToken);
+        if (User.HasClaim(PermissionCatalog.Type, PermissionCatalog.CashMonthlyView))
+        {
+            var confirmedMonthly = await businessContext.DailyCashHandoffs
+                .AsNoTracking()
+                .Where(handoff => handoff.Status == "Confirmed")
+                .OrderByDescending(handoff => handoff.HandoffDate)
+                .Select(handoff => new
+                {
+                    handoff.HandoffDate,
+                    handoff.ParkingIncome,
+                    handoff.MembershipIncome,
+                    handoff.TotalIncome
+                })
+                .ToListAsync(cancellationToken);
+
+            ViewBag.MonthlyCash = confirmedMonthly
+                .GroupBy(handoff => new
+                {
+                    handoff.HandoffDate.Year,
+                    handoff.HandoffDate.Month
+                })
+                .Select(group => new MonthlyCashViewModel
+                {
+                    Year = group.Key.Year,
+                    Month = group.Key.Month,
+                    ParkingIncome = group.Sum(item => item.ParkingIncome),
+                    MembershipIncome = group.Sum(item => item.MembershipIncome),
+                    TotalIncome = group.Sum(item => item.TotalIncome),
+                    ConfirmedHandoffs = group.Count()
+                })
+                .OrderByDescending(item => item.Year)
+                .ThenByDescending(item => item.Month)
+                .Take(24)
+                .ToList();
+        }
         return View(new PaymentListViewModel(payments, pendingMemberships, unpaidParkingSessions));
     }
 
@@ -49,6 +84,9 @@ public sealed class PaymentsController(
         int? parkingMembershipId,
         CancellationToken cancellationToken)
     {
+        if (!User.IsInRole("Cashier"))
+            return Forbid();
+
         var viewModel = new PaymentCreateViewModel
         {
             PaymentType = paymentType is "Parking" or "Membership" ? paymentType : string.Empty,
@@ -67,6 +105,9 @@ public sealed class PaymentsController(
         PaymentCreateViewModel viewModel,
         CancellationToken cancellationToken)
     {
+        if (!User.IsInRole("Cashier"))
+            return Forbid();
+
         if (!ModelState.IsValid)
         {
             await PopulateMethodsAsync(viewModel, cancellationToken);
@@ -115,10 +156,13 @@ public sealed class PaymentsController(
     }
 
     [HttpPost]
-    [Authorize(Policy = PermissionCatalog.ParkingEntry)]
+    [Authorize(Policy = PermissionCatalog.CashHandoffSubmit)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitDailyHandoff(DateTime date, CancellationToken cancellationToken)
     {
+        if (!User.IsInRole("Staff"))
+            return Forbid();
+
         var handoffDate = DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
         var localToday = DateTime.UtcNow.AddMinutes(330).Date;
         if (date.Date > localToday)
@@ -172,10 +216,13 @@ public sealed class PaymentsController(
     }
 
     [HttpPost]
-    [Authorize(Policy = PermissionCatalog.PaymentCreate)]
+    [Authorize(Policy = PermissionCatalog.CashHandoffConfirm)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmDailyHandoff(int id, CancellationToken cancellationToken)
     {
+        if (!User.IsInRole("Cashier"))
+            return Forbid();
+
         var handoff = await businessContext.DailyCashHandoffs
             .FirstOrDefaultAsync(item => item.DailyCashHandoffId == id, cancellationToken);
         if (handoff is null)
@@ -189,6 +236,11 @@ public sealed class PaymentsController(
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
             return Unauthorized();
+        if (string.Equals(handoff.SubmittedByUserId, userId, StringComparison.Ordinal))
+        {
+            TempData["Error"] = "The submitting staff account cannot confirm this handoff.";
+            return RedirectToAction(nameof(Index));
+        }
 
         handoff.Status = "Confirmed";
         handoff.ConfirmedByUserId = userId;
