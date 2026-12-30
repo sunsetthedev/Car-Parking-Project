@@ -1,11 +1,12 @@
 ﻿
 using Microsoft.AspNetCore.Authorization;
+using SmartPark.Models;
 using Microsoft.AspNetCore.Mvc;
 using SmartPark.Services;
 
 namespace SmartPark.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.EmailLogView)]
 public class EmailTestController : Controller
 {
     private readonly EmailService _emailService;

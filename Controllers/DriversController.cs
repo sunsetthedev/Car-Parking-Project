@@ -6,10 +6,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
+using SmartPark.Models;
 
 namespace Car_Parking_Project.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.CustomerManage)]
 public class DriversController : Controller
 {
     private readonly IDriverService _drivers;

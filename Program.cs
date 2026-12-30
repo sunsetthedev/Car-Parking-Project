@@ -14,6 +14,15 @@ var connectionString = builder.Configuration.GetConnectionString("SmartPark")
     ?? throw new InvalidOperationException("ConnectionStrings:SmartPark is missing.");
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in PermissionCatalog.All)
+    {
+        options.AddPolicy(permission.Name, policy =>
+            policy.RequireAuthenticatedUser()
+                .RequireClaim(PermissionCatalog.Type, permission.Name));
+    }
+});
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDbContext<SmartParkBusinessDbContext>(options =>
@@ -34,7 +43,7 @@ builder.Services.AddIdentity<User, Role>(options =>
     .AddDefaultTokenProviders();
 
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
-    options.ValidationInterval = TimeSpan.FromMinutes(1));
+    options.ValidationInterval = TimeSpan.FromSeconds(30));
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
@@ -100,6 +109,42 @@ await using (var scope = app.Services.CreateAsyncScope())
     else if (!customerRole.IsActive || customerRole.DeletedAt is not null)
     {
         throw new InvalidOperationException("The Customer role exists but is inactive or deleted.");
+    }
+
+    foreach (var roleName in new[] { "Admin", "Staff", "Cashier", "Customer" })
+    {
+        var role = await roleManager.FindByNameAsync(roleName);
+        if (role is null)
+        {
+            role = new Role { Name = roleName, IsActive = true };
+            var createResult = await roleManager.CreateAsync(role);
+            if (!createResult.Succeeded)
+            {
+                var errors = string.Join("; ", createResult.Errors.Select(error => error.Description));
+                throw new InvalidOperationException($"Could not create the {roleName} role: {errors}");
+            }
+        }
+
+        var desiredPermissions = PermissionCatalog.ForRole(roleName).ToHashSet(StringComparer.Ordinal);
+        var existingClaims = await roleManager.GetClaimsAsync(role);
+        var existingPermissions = existingClaims
+            .Where(claim => claim.Type == PermissionCatalog.Type)
+            .ToList();
+
+        foreach (var claim in existingPermissions)
+        {
+            if (!desiredPermissions.Remove(claim.Value))
+            {
+                await roleManager.RemoveClaimAsync(role, claim);
+            }
+        }
+
+        foreach (var permission in desiredPermissions)
+        {
+            await roleManager.AddClaimAsync(
+                role,
+                new System.Security.Claims.Claim(PermissionCatalog.Type, permission));
+        }
     }
 
     await scope.ServiceProvider

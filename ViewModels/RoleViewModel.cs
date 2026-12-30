@@ -12,4 +12,8 @@ public class RoleViewModel
     public string Name { get; set; } = string.Empty;
 
     public bool IsActive { get; set; } = true;
+
+    public List<string> SelectedPermissions { get; set; } = [];
+
+    public List<SmartPark.Models.PermissionOption> AvailablePermissions { get; set; } = [];
 }

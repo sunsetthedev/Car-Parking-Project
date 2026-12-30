@@ -68,6 +68,11 @@
         new { Id = 3, Name = "Owned" }
     };
 
+    var floorNames = Model
+        .Select(item => item.FloorName ?? "Unknown Floor")
+        .Distinct()
+        .OrderBy(name => name);
+
     double offset = 0;
 }
 
@@ -585,37 +590,17 @@
         <div class="m3-toolbar m3-spot-toolbar">
 
 
-            <!-- Search: Left Side -->
-
-            <div class="m3-search">
-
-                <svg class="m3-search-icon"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2">
-
-                    <circle cx="11"
-                            cy="11"
-                            r="7" />
-
-                    <path d="m16 16 5 5" />
-
-                </svg>
-
-                <input type="search"
-                       class="m3-search-input"
-                       placeholder="Search parking spots..."
-                       aria-label="Search parking spots"
-                       data-spot-search />
-
-            </div>
-
-
-            <!-- Dropdowns: Right Side -->
-
             <div class="m3-spot-filter-group">
 
+                <select class="m3-filter-select"
+                        aria-label="Filter by floor"
+                        data-spot-floor>
+                    <option value="">All Floors</option>
+                    @foreach (var floorName in floorNames)
+                    {
+                        <option value="@floorName">@floorName</option>
+                    }
+                </select>
 
                 <!-- Parking Type Filter -->
 
@@ -678,6 +663,77 @@
 
         </div>
 
+        <div class="parking-matrix">
+            @{
+                var floorGroups = Model
+                    .GroupBy(item => item.FloorName ?? "Unknown Floor")
+                    .OrderBy(group => group.Key);
+            }
+            @foreach (var floorGroup in floorGroups)
+            {
+                <section class="parking-floor-group" data-floor-name="@floorGroup.Key">
+                    <div class="parking-floor-heading">
+                        <strong>@floorGroup.Key</strong>
+                        <span>@floorGroup.Count() spots</span>
+                    </div>
+                    @foreach (var zoneGroup in floorGroup
+                        .GroupBy(item => item.ZoneName ?? "Unknown Zone")
+                        .OrderBy(group => group.Key))
+                    {
+                        var zoneType = zoneGroup.First().SpotType;
+                        var zoneTypeClass = zoneType switch
+                        {
+                            1 => "walkin",
+                            2 => "vip",
+                            3 => "owned",
+                            _ => "walkin"
+                        };
+                        <section class="parking-zone-group parking-zone-@zoneTypeClass" data-zone-name="@zoneGroup.Key">
+                            <div class="parking-zone-heading">
+                                <strong>@zoneGroup.Key</strong>
+                                <span>@zoneGroup.First().SpotTypeName</span>
+                            </div>
+                            <div class="parking-slot-grid">
+                                @foreach (var item in zoneGroup.OrderBy(item => item.SpotNumber))
+                                {
+                                    var statusClass = item.DisplayStatus switch
+                                    {
+                                        "Available" => "available",
+                                        "Occupied" => "occupied",
+                                        "Reserved" => "reserved",
+                                        "Maintenance" => "maintenance",
+                                        _ => "disabled"
+                                    };
+                                    <div class="parking-slot parking-slot-@statusClass"
+                                         data-spot-row
+                                         data-name="@($"{item.SpotNumber} {item.FloorName} {item.ZoneName}")"
+                                         data-type="@item.SpotType"
+                                         data-status="@item.DisplayStatus"
+                                         title="@item.SpotNumber - @item.DisplayStatus">
+                                        <span class="parking-slot-number">@item.SpotNumber</span>
+                                        <span class="parking-slot-status">@item.DisplayStatus</span>
+                                        <div class="parking-slot-actions">
+                                            <button type="button"
+                                                    data-m3-open="editSpotDialog-@item.ParkingSpotId"
+                                                    title="Edit spot"
+                                                    aria-label="Edit @item.SpotNumber">
+                                                Edit
+                                            </button>
+                                            <button type="button"
+                                                    data-m3-open="deleteSpotDialog-@item.ParkingSpotId"
+                                                    title="Delete spot"
+                                                    aria-label="Delete @item.SpotNumber">
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+                </section>
+            }
+        </div>
 
         <!-- Table -->
 

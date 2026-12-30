@@ -85,6 +85,10 @@ public class MembershipPurchaseViewModel
 
     [Range(1, int.MaxValue, ErrorMessage = "Choose a payment method.")]
     public int? PaymentMethodId { get; set; }
+
+    [Required(ErrorMessage = "Choose how to submit the membership request.")]
+    [StringLength(20)]
+    public string PaymentRequestMethod { get; set; } = "Cashier";
 }
 
 // Lesson 7 - Reserved Parking Spot Management

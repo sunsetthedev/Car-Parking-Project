@@ -1,0 +1,24 @@
+@model dynamic
+@{
+    var currentUrl = Context.Request.Path;
+    var query = Context.Request.Query
+        .Where(item => item.Key != "page")
+        .SelectMany(item => item.Value.Where(value => value != null).Select(value => $"{item.Key}={Uri.EscapeDataString(value!)}"));
+    var queryString = query.Any() ? "&" + string.Join("&", query) : "";
+}
+<nav class="pagination-bar" aria-label="Table pagination">
+    <span>Page @Model.Page of @Model.TotalPages · @Model.TotalCount record(s)</span>
+    <div>
+        <a class="pagination-link @(Model.HasPrevious ? "" : "disabled")"
+           href="@(Model.HasPrevious ? $"{currentUrl}?page={Model.Page - 1}{queryString}" : "javascript:void(0)")"
+           aria-disabled="@(!Model.HasPrevious)">Previous</a>
+        @for (var pageNumber = Math.Max(1, Model.Page - 2); pageNumber <= Math.Min(Model.TotalPages, Model.Page + 2); pageNumber++)
+        {
+            <a class="pagination-link @(pageNumber == Model.Page ? "active" : "")"
+               href="@($"{currentUrl}?page={pageNumber}{queryString}")">@pageNumber</a>
+        }
+        <a class="pagination-link @(Model.HasNext ? "" : "disabled")"
+           href="@(Model.HasNext ? $"{currentUrl}?page={Model.Page + 1}{queryString}" : "javascript:void(0)")"
+           aria-disabled="@(!Model.HasNext)">Next</a>
+    </div>
+</nav>

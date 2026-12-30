@@ -1,13 +1,122 @@
 @model SmartPark.ViewModels.RoleViewModel
 @{ ViewData["Title"] = "Edit Role"; }
-<div class="form-page">
-    <div class="page-heading"><div><span class="eyebrow">ACCESS CONTROL</span><h1>Edit Role</h1><p>Update role details and availability.</p></div><a asp-action="Index" class="text-link">← Back to Roles</a></div>
-    <section class="form-panel"><div class="form-panel-heading"><span class="panel-icon">✎</span><div><h2>Role Information</h2><p>System roles Admin and Staff are protected.</p></div></div>
-        <form asp-action="Edit" method="post" class="modern-form">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id" /><div asp-validation-summary="ModelOnly" class="validation-summary"></div>
-            <div class="field"><label asp-for="Name">Role Name</label><input asp-for="Name" /><span asp-validation-for="Name" class="field-error"></span></div>
-            <label class="check-row"><input asp-for="IsActive" type="checkbox" /><span><strong>Active Role</strong><small>Allow this role to be assigned to users.</small></span></label>
-            <div class="form-actions"><a asp-action="Index" class="btn-secondary-soft">Cancel</a><button type="submit" class="btn-primary-soft">Save Changes</button></div>
-        </form>
-    </section>
+
+<div class="role-editor-page">
+    <div class="role-editor-header">
+        <div>
+            <span class="role-editor-eyebrow">ACCESS CONTROL</span>
+            <h1>Edit role permissions</h1>
+            <p>Configure the tabs and operations this role can access.</p>
+        </div>
+        <a asp-action="Index" class="role-editor-back">← Back to roles</a>
+    </div>
+
+    <form asp-action="Edit" method="post" class="role-editor-layout">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="role-editor-validation"></div>
+
+        <section class="role-editor-main">
+            <div class="role-section-heading">
+                <span>1</span>
+                <div><h2>Role details</h2><p>Set the role name and availability.</p></div>
+            </div>
+            <div class="role-detail-grid">
+                <div class="role-field">
+                    <label asp-for="Name">Role name</label>
+                    <input asp-for="Name" />
+                    <span asp-validation-for="Name" class="role-editor-validation"></span>
+                </div>
+                <label class="role-status-toggle">
+                    <input asp-for="IsActive" type="checkbox" />
+                    <span><strong>Active role</strong><small>Allow assignment to users</small></span>
+                </label>
+            </div>
+
+            <div class="role-section-heading permission-heading">
+                <span>2</span>
+                <div><h2>Permissions</h2><p>Select the operations assigned to this role.</p></div>
+                <button type="button" class="permission-select-all" data-permission-toggle>Clear all</button>
+            </div>
+
+            <div class="permission-groups">
+                @foreach (var group in Model.AvailablePermissions.GroupBy(permission => permission.Group))
+                {
+                    var groupId = "permission-" + group.Key.ToLowerInvariant().Replace(" ", "-");
+                    <section class="permission-group">
+                        <div class="permission-group-heading">
+                            <div><strong>@group.Key</strong><span>@group.Count() permissions</span></div>
+                            <button type="button" data-group-toggle="@groupId">Select group</button>
+                        </div>
+                        <div class="permission-options" id="@groupId">
+                            @foreach (var permission in group)
+                            {
+                                var isSelected = Model.SelectedPermissions.Contains(permission.Name);
+                                <label class="permission-option">
+                                    <input type="checkbox"
+                                           name="SelectedPermissions"
+                                           value="@permission.Name"
+                                           data-permission-checkbox
+                                           @(isSelected ? "checked" : "") />
+                                    <span class="permission-check" aria-hidden="true"></span>
+                                    <span class="permission-copy">
+                                        <strong>@permission.Description</strong>
+                                        <small>@permission.Name</small>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        </section>
+
+        <aside class="role-editor-summary">
+            <span class="role-editor-eyebrow">CHANGE SUMMARY</span>
+            <h2>Selected permissions</h2>
+            <strong class="selected-count"><span id="selectedPermissionCount">@Model.SelectedPermissions.Count</span> selected</strong>
+            <p>Changes take effect after assigned users refresh or sign in again.</p>
+            <div class="role-editor-actions">
+                <button type="submit" class="role-save-button">Save permissions</button>
+                <a asp-action="Index" class="role-cancel-button">Cancel</a>
+            </div>
+        </aside>
+    </form>
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const checkboxes = Array.from(document.querySelectorAll('[data-permission-checkbox]'));
+            const count = document.getElementById('selectedPermissionCount');
+            const globalToggle = document.querySelector('[data-permission-toggle]');
+
+            const update = () => {
+                const selected = checkboxes.filter(item => item.checked).length;
+                count.textContent = selected;
+                globalToggle.textContent = selected === checkboxes.length ? 'Clear all' : 'Select all';
+            };
+
+            globalToggle?.addEventListener('click', () => {
+                const shouldSelect = checkboxes.some(item => !item.checked);
+                checkboxes.forEach(item => item.checked = shouldSelect);
+                update();
+            });
+
+            document.querySelectorAll('[data-group-toggle]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const group = document.getElementByById(button.dataset.groupToggle);
+                    const items = Array.from(group.querySelectorAll('[data-permission-checkbox]'));
+                    const shouldSelect = items.some(item => !item.checked);
+                    items.forEach(item => item.checked = shouldSelect);
+                    button.textContent = shouldSelect ? 'Clear group' : 'Select group';
+                    update();
+                });
+            });
+
+            checkboxes.forEach(item => item.addEventListener('change', update));
+            update();
+        })();
+    </script>
+}

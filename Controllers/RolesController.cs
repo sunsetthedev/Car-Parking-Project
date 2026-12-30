@@ -9,7 +9,7 @@ using SmartPark.ViewModels;
 
 namespace SmartPark.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.RoleManage)]
 public class RolesController : Controller
 {
     private readonly RoleManager<Role> _roleManager;
@@ -46,7 +46,11 @@ public class RolesController : Controller
     [HttpGet]
     public IActionResult Create()
     {
-        return View();
+        var model = new RoleViewModel
+        {
+            AvailablePermissions = PermissionCatalog.All.ToList()
+        };
+        return View(model);
     }
 
     [HttpPost]
@@ -54,7 +58,10 @@ public class RolesController : Controller
     public async Task<IActionResult> Create(RoleViewModel model)
     {
         if (!ModelState.IsValid)
+        {
+            model.AvailablePermissions = PermissionCatalog.All.ToList();
             return View(model);
+        }
 
         var roleName = model.Name.Trim();
 
@@ -84,6 +91,8 @@ public class RolesController : Controller
             return View(model);
         }
 
+        await ReplaceRolePermissionsAsync(role, model.SelectedPermissions);
+
         await _securityLogService.LogAsync(
             action: "Role Created",
             description: $"Created role: {roleName}",
@@ -108,7 +117,12 @@ public class RolesController : Controller
         {
             Id = role.Id,
             Name = role.Name!,
-            IsActive = role.IsActive
+            IsActive = role.IsActive,
+            AvailablePermissions = PermissionCatalog.All.ToList(),
+            SelectedPermissions = (await _roleManager.GetClaimsAsync(role))
+                .Where(claim => claim.Type == PermissionCatalog.Type)
+                .Select(claim => claim.Value)
+                .ToList()
         });
     }
 
@@ -117,7 +131,10 @@ public class RolesController : Controller
     public async Task<IActionResult> Edit(RoleViewModel model)
     {
         if (!ModelState.IsValid)
+        {
+            model.AvailablePermissions = PermissionCatalog.All.ToList();
             return View(model);
+        }
 
         var role = await _roleManager.FindByIdAsync(model.Id);
 
@@ -166,17 +183,88 @@ public class RolesController : Controller
             return View(model);
         }
 
+        await ReplaceRolePermissionsAsync(role, model.SelectedPermissions);
+
         await _securityLogService.LogAsync(
             action: "Role Updated",
             description:
                 $"Role changed: {oldName} -> {newName}; " +
-                $"Active: {oldStatus} -> {role.IsActive}",
+                $"Active: {oldStatus} -> {role.IsActive}; " +
+                $"Permissions: {(model.SelectedPermissions.Any() ? string.Join(", ", model.SelectedPermissions) : "none")}",
             userId: _userManager.GetUserId(User),
             userName: User.Identity?.Name
         );
 
         TempData["Success"] = "Role updated successfully.";
 
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task ReplaceRolePermissionsAsync(Role role, IEnumerable<string> permissions)
+    {
+        var selectedPermissions = (permissions ?? [])
+            .Where(permission => PermissionCatalog.All.Any(option => option.Name == permission))
+            .Distinct()
+            .ToList();
+
+        var existingClaims = await _roleManager.GetClaimsAsync(role);
+        foreach (var claim in existingClaims.Where(claim => claim.Type == PermissionCatalog.Type))
+        {
+            await _roleManager.RemoveClaimAsync(role, claim);
+        }
+
+        foreach (var permission in selectedPermissions)
+        {
+            await _roleManager.AddClaimAsync(role,
+                new System.Security.Claims.Claim(PermissionCatalog.Type, permission));
+        }
+
+        var usersInRole = await _userManager.GetUsersInRoleAsync(role.Name!);
+        foreach (var assignedUser in usersInRole)
+        {
+            await _userManager.UpdateSecurityStampAsync(assignedUser);
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var role = await _roleManager.FindByIdAsync(id);
+        if (role == null || role.DeletedAt != null)
+            return NotFound();
+
+        if (role.Name is "Admin" or "Staff" or "Cashier" or "Customer")
+        {
+            TempData["Error"] = "Built-in system roles cannot be deleted.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var usersInRole = await _userManager.GetUsersInRoleAsync(role.Name!);
+        if (usersInRole.Any(user => user.IsActive && user.DeletedAt == null))
+        {
+            TempData["Error"] = "This role is assigned to active users. Reassign or deactivate those users before deleting it.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        role.IsActive = false;
+        role.DeletedAt = DateTime.UtcNow;
+        role.UpdatedAt = DateTime.UtcNow;
+        var result = await _roleManager.UpdateAsync(role);
+        if (result.Succeeded)
+        {
+            await _securityLogService.LogAsync(
+                action: "Role Deleted",
+                description: $"Deleted role: {role.Name}",
+                userId: _userManager.GetUserId(User),
+                userName: User.Identity?.Name
+            );
+            TempData["Success"] = "Role deleted successfully.";
+        }
+        else
+        {
+            TempData["Error"] = string.Join(" ", result.Errors.Select(error => error.Description));
+        }
         return RedirectToAction(nameof(Index));
     }
 

@@ -22,6 +22,7 @@ public class SmartParkBusinessDbContext(DbContextOptions<SmartParkBusinessDbCont
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<ParkingPayment> ParkingPayments => Set<ParkingPayment>();
     public DbSet<MembershipPayment> MembershipPayments => Set<MembershipPayment>();
+    public DbSet<DailyCashHandoff> DailyCashHandoffs => Set<DailyCashHandoff>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -169,6 +170,16 @@ public class SmartParkBusinessDbContext(DbContextOptions<SmartParkBusinessDbCont
             entity.Property(payment => payment.PaymentStatus).HasMaxLength(20).IsRequired();
             entity.Property(payment => payment.TransactionReference).HasMaxLength(100);
             entity.Property(payment => payment.ReceivedByUserId).HasMaxLength(450).IsRequired();
+        });
+
+        modelBuilder.Entity<DailyCashHandoff>(entity =>
+        {
+            entity.ToTable("DailyCashHandoffs", "dbo");
+            entity.HasKey(handoff => handoff.DailyCashHandoffId);
+            entity.Property(handoff => handoff.ParkingIncome).HasColumnType("decimal(18,2)");
+            entity.Property(handoff => handoff.MembershipIncome).HasColumnType("decimal(18,2)");
+            entity.Property(handoff => handoff.TotalIncome).HasColumnType("decimal(18,2)");
+            entity.HasIndex(handoff => handoff.HandoffDate).IsUnique();
         });
     }
 }

@@ -45,6 +45,15 @@ public class ParkingZoneViewModel
 
     public string? FloorName { get; set; }
 
+    [Range(1, 26, ErrorMessage = "Create between 1 and 26 zones.")]
+    public int ZoneCount { get; set; } = 1;
+
+    [Range(1, 1000, ErrorMessage = "Each zone must have between 1 and 1,000 spots.")]
+    public int SpotsPerZone { get; set; } = 20;
+
+    [Range(1, 3, ErrorMessage = "Select a valid spot type.")]
+    public int SpotType { get; set; } = 1;
+
     // Parking Zone Availability
     public int TotalSpots { get; set; }
 

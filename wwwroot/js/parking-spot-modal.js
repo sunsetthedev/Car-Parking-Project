@@ -215,16 +215,16 @@ function initializeSpotTable() {
 
     const page = section.closest(".m3-page");
 
-    const searchInput = section.querySelector(
-        "[data-spot-search]"
-    );
-
     const typeFilter = section.querySelector(
         "[data-spot-type]"
     );
 
     const statusFilter = section.querySelector(
         "[data-spot-status]"
+    );
+
+    const floorFilter = section.querySelector(
+        "[data-spot-floor]"
     );
 
     const countLabel = section.querySelector(
@@ -236,7 +236,7 @@ function initializeSpotTable() {
     );
 
     const rows = Array.from(
-        section.querySelectorAll("[data-spot-row]")
+        section.querySelectorAll("[data-spot-row].parking-slot")
     );
 
 
@@ -281,29 +281,22 @@ function initializeSpotTable() {
 
     function filterTable() {
 
-        const searchText = searchInput.value
-            .trim()
-            .toLowerCase();
-
         const selectedType = typeFilter.value;
 
         const selectedStatus = statusFilter.value;
+        const selectedFloor = floorFilter ? floorFilter.value : "";
 
         let visibleCount = 0;
 
 
         rows.forEach(function (row) {
 
-            const rowName = (row.dataset.name || "")
-                .toLowerCase();
-
             const rowType = row.dataset.type;
 
             const rowStatus = row.dataset.status;
+            const floorName = row.closest("[data-floor-name]")
+                ?.dataset.floorName || "";
 
-
-            const matchesSearch =
-                rowName.includes(searchText);
 
             const matchesType =
                 selectedType === "" ||
@@ -312,12 +305,15 @@ function initializeSpotTable() {
             const matchesStatus =
                 selectedStatus === "" ||
                 rowStatus === selectedStatus;
+            const matchesFloor =
+                selectedFloor === "" ||
+                floorName === selectedFloor;
 
 
             const isVisible =
-                matchesSearch &&
                 matchesType &&
-                matchesStatus;
+                matchesStatus &&
+                matchesFloor;
 
 
             row.hidden = !isVisible;
@@ -331,9 +327,11 @@ function initializeSpotTable() {
                     "[data-spot-number]"
                 );
 
-                numberCell.textContent = String(
-                    visibleCount
-                ).padStart(2, "0");
+                if (numberCell) {
+                    numberCell.textContent = String(
+                        visibleCount
+                    ).padStart(2, "0");
+                }
 
             }
 
@@ -341,9 +339,21 @@ function initializeSpotTable() {
 
 
         const isFiltered =
-            searchText !== "" ||
             selectedType !== "" ||
-            selectedStatus !== "";
+            selectedStatus !== "" ||
+            selectedFloor !== "";
+
+        section.querySelectorAll("[data-floor-name]").forEach(floor => {
+            const matchesFloor = selectedFloor === "" ||
+                floor.dataset.floorName === selectedFloor;
+            floor.hidden = !matchesFloor;
+
+            floor.querySelectorAll("[data-zone-name]").forEach(zone => {
+                const visibleSlots = Array.from(zone.querySelectorAll("[data-spot-row].parking-slot"))
+                    .some(slot => !slot.hidden);
+                zone.hidden = !visibleSlots;
+            });
+        });
 
 
         const noun = rows.length === 1
@@ -372,14 +382,6 @@ function initializeSpotTable() {
     }
 
 
-    // Search input
-
-    searchInput.addEventListener(
-        "input",
-        filterTable
-    );
-
-
     // Type dropdown
 
     typeFilter.addEventListener(
@@ -391,6 +393,11 @@ function initializeSpotTable() {
     // Status dropdown
 
     statusFilter.addEventListener(
+        "change",
+        filterTable
+    );
+
+    floorFilter?.addEventListener(
         "change",
         filterTable
     );
@@ -439,6 +446,8 @@ function initializeSpotTable() {
         );
 
     }
+
+    filterTable();
 
 
     // Initial display

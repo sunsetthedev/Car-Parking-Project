@@ -4,19 +4,21 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Models.Business;
+using SmartPark.Models;
 
 namespace Car_Parking_Project.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.CustomerManage)]
 public class CustomersController : Controller
 {
     private readonly ICustomerService _customers;
     public CustomersController(ICustomerService customers) => _customers = customers;
 
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1, int pageSize = 10)
     {
         ViewData["Search"] = search;
-        return View(await _customers.GetAllAsync(search));
+        ViewData["PageSize"] = pageSize;
+        return View(await _customers.GetPagedAsync(search, page, pageSize));
     }
 
     [HttpGet]

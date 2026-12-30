@@ -3,10 +3,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data;
+using SmartPark.Models;
 
 namespace SmartPark.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.EmailLogView)]
 public class EmailLogsController : Controller
 {
     private readonly ApplicationDbContext _context;

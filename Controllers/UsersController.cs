@@ -9,7 +9,7 @@ using SmartPark.ViewModels;
 
 namespace SmartPark.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = PermissionCatalog.UserManage)]
 public class UsersController : Controller
 {
     private readonly UserManager<User> _userManager;
@@ -26,20 +26,35 @@ public class UsersController : Controller
         _securityLogService = securityLogService;
     }
 
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search, int page = 1, int pageSize = 10)
     {
-        var users = await _userManager.Users
-            .Where(u => u.DeletedAt == null)
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 5, 100);
+
+        var query = _userManager.Users.Where(u => u.DeletedAt == null);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(u =>
+                u.FullName.Contains(term) ||
+                (u.UserName != null && u.UserName.Contains(term)) ||
+                (u.Email != null && u.Email.Contains(term)));
+        }
+
+        var total = await query.CountAsync();
+        var users = await query
             .OrderBy(u => u.FullName)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
-        var result = new List<EditUserViewModel>();
+        var items = new List<EditUserViewModel>();
 
         foreach (var user in users)
         {
             var roles = await _userManager.GetRolesAsync(user);
 
-            result.Add(new EditUserViewModel
+            items.Add(new EditUserViewModel
             {
                 Id = user.Id,
                 FullName = user.FullName,
@@ -50,7 +65,15 @@ public class UsersController : Controller
             });
         }
 
-        return View(result);
+        ViewData["Search"] = search;
+        ViewData["PageSize"] = pageSize;
+        return View(new PagedResult<EditUserViewModel>
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = total
+        });
     }
 
     [HttpGet]
@@ -390,6 +413,57 @@ public class UsersController : Controller
                 result.Errors.Select(e => e.Description));
         }
 
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user == null || user.DeletedAt != null)
+            return NotFound();
+
+        var currentUserId = _userManager.GetUserId(User);
+        if (user.Id == currentUserId)
+        {
+            TempData["Error"] = "You cannot delete your own account.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (await _userManager.IsInRoleAsync(user, "Admin"))
+        {
+            var admins = await _userManager.GetUsersInRoleAsync("Admin");
+            var activeAdmins = admins.Count(admin =>
+                admin.Id != user.Id &&
+                admin.IsActive &&
+                admin.DeletedAt == null);
+            if (activeAdmins == 0)
+            {
+                TempData["Error"] = "You cannot delete the last active Admin.";
+                return RedirectToAction(nameof(Index));
+            }
+        }
+
+        user.IsActive = false;
+        user.DeletedAt = DateTime.UtcNow;
+        user.UpdatedAt = DateTime.UtcNow;
+        var result = await _userManager.UpdateAsync(user);
+        if (result.Succeeded)
+        {
+            await _userManager.UpdateSecurityStampAsync(user);
+            await _securityLogService.LogAsync(
+                action: "User Deleted",
+                description: $"Soft-deleted user: {user.UserName}",
+                userId: currentUserId,
+                userName: User.Identity?.Name
+            );
+            TempData["Success"] = "User deleted successfully.";
+        }
+        else
+        {
+            TempData["Error"] = string.Join(" ", result.Errors.Select(error => error.Description));
+        }
         return RedirectToAction(nameof(Index));
     }
 

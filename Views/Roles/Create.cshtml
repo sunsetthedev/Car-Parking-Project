@@ -1,12 +1,59 @@
 @model SmartPark.ViewModels.RoleViewModel
 @{ ViewData["Title"] = "Create Role"; }
-<div class="form-page">
-    <div class="page-heading"><div><span class="eyebrow">ACCESS CONTROL</span><h1>Create Role</h1><p>Add a role to the SmartPark system.</p></div><a asp-action="Index" class="text-link">← Back to Roles</a></div>
-    <section class="form-panel"><div class="form-panel-heading"><span class="panel-icon">♙</span><div><h2>Role Information</h2><p>Choose a clear name for this role.</p></div></div>
-        <form asp-action="Create" method="post" class="modern-form">@Html.AntiForgeryToken()<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
-            <div class="field"><label asp-for="Name">Role Name</label><input asp-for="Name" placeholder="e.g. Supervisor" autocomplete="off" /><span asp-validation-for="Name" class="field-error"></span></div>
-            <div class="form-actions"><a asp-action="Index" class="btn-secondary-soft">Cancel</a><button type="submit" class="btn-primary-soft">Create Role</button></div>
-        </form>
-    </section>
+
+<div class="role-editor-page">
+    <div class="role-editor-header">
+        <div><span class="role-editor-eyebrow">ACCESS CONTROL</span><h1>Create role</h1><p>Create a role and assign only the permissions it requires.</p></div>
+        <a asp-action="Index" class="role-editor-back">← Back to roles</a>
+    </div>
+
+    <form asp-action="Create" method="post" class="role-editor-layout">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="role-editor-validation"></div>
+        <section class="role-editor-main">
+            <div class="role-section-heading"><span>1</span><div><h2>Role details</h2><p>Choose a clear, unique role name.</p></div></div>
+            <div class="role-detail-grid">
+                <div class="role-field"><label asp-for="Name">Role name</label><input asp-for="Name" placeholder="e.g. Supervisor" /><span asp-validation-for="Name" class="role-editor-validation"></span></div>
+            </div>
+            <div class="role-section-heading permission-heading"><span>2</span><div><h2>Permissions</h2><p>Select the operations assigned to this role.</p></div></div>
+            <div class="permission-groups">
+                @foreach (var group in Model.AvailablePermissions.GroupBy(permission => permission.Group))
+                {
+                    var groupId = "create-" + group.Key.ToLowerInvariant().Replace(" ", "-");
+                    <section class="permission-group">
+                        <div class="permission-group-heading"><div><strong>@group.Key</strong><span>@group.Count() permissions</span></div></div>
+                        <div class="permission-options" id="@groupId">
+                            @foreach (var permission in group)
+                            {
+                                <label class="permission-option">
+                                    <input type="checkbox" name="SelectedPermissions" value="@permission.Name" data-permission-checkbox />
+                                    <span class="permission-check" aria-hidden="true"></span>
+                                    <span class="permission-copy"><strong>@permission.Description</strong><small>@permission.Name</small></span>
+                                </label>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        </section>
+        <aside class="role-editor-summary">
+            <span class="role-editor-eyebrow">CHANGE SUMMARY</span>
+            <h2>Selected permissions</h2>
+            <strong class="selected-count"><span id="selectedPermissionCount">0</span> selected</strong>
+            <p>The role is active immediately after creation.</p>
+            <div class="role-editor-actions"><button type="submit" class="role-save-button">Create role</button><a asp-action="Index" class="role-cancel-button">Cancel</a></div>
+        </aside>
+    </form>
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const checkboxes = Array.from(document.querySelectorAll('[data-permission-checkbox]'));
+            const count = document.getElementById('selectedPermissionCount');
+            const update = () => count.textContent = checkboxes.filter(item => item.checked).length;
+            checkboxes.forEach(item => item.addEventListener('change', update));
+        })();
+    </script>
+}

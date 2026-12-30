@@ -2,6 +2,7 @@ using Car_Parking_Project.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
+using SmartPark.ViewModels;
 
 namespace Car_Parking_Project.Services;
 
@@ -20,6 +21,45 @@ public class CustomerService : ICustomerService
                                      x.PhoneNumber.Contains(term) || (x.Email != null && x.Email.Contains(term)));
         }
         return await query.OrderByDescending(x => x.CustomerId).ToListAsync();
+    }
+
+    public async Task<PagedResult<Customer>> GetPagedAsync(
+        string? search = null,
+        int page = 1,
+        int pageSize = 10)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 5, 100);
+
+        var query = _db.Customers
+            .AsNoTracking()
+            .Include(x => x.Vehicles)
+            .Where(x => x.DeletedAt == null);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(x =>
+                x.MemberNumber.Contains(term) ||
+                x.CustomerName.Contains(term) ||
+                x.PhoneNumber.Contains(term) ||
+                (x.Email != null && x.Email.Contains(term)));
+        }
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(x => x.CustomerId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return new PagedResult<Customer>
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 
     public Task<Customer?> GetByIdAsync(int id) => _db.Customers.AsNoTracking()
