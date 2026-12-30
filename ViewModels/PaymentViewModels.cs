@@ -22,6 +22,27 @@ public sealed class PaymentRecordViewModel
     public string PaymentStatus { get; set; } = string.Empty;
     public string PaymentMethod { get; set; } = string.Empty;
     public string? TransactionReference { get; set; }
+    public string ReceivedByUserId { get; set; } = string.Empty;
+    public string ReceivedByName { get; set; } = "Unknown cashier";
+}
+
+public sealed class IncomeDashboardViewModel
+{
+    public decimal TodayIncome { get; set; }
+    public decimal MonthIncome { get; set; }
+    public decimal ParkingIncome { get; set; }
+    public decimal MembershipIncome { get; set; }
+    public int PaymentCount { get; set; }
+    public int ConfirmedHandoffs { get; set; }
+    public IReadOnlyList<CashierIncomeViewModel> Cashiers { get; set; } = [];
+}
+
+public sealed class CashierIncomeViewModel
+{
+    public string Name { get; set; } = "Unknown cashier";
+    public decimal TodayIncome { get; set; }
+    public decimal MonthIncome { get; set; }
+    public int PaymentCount { get; set; }
 }
 
 public sealed class PaymentCreateViewModel

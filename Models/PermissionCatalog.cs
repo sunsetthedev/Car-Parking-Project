@@ -57,12 +57,16 @@ public static class PermissionCatalog
         [
             DashboardView,
             ParkingEntry,
+            ParkingExit,
             ParkingActiveView,
             ParkingHistoryView,
             MembershipView,
             MembershipManage,
             PaymentView,
+            PaymentCreate,
             CashHandoffView,
+            CashHandoffSubmit,
+            CashHandoffConfirm,
             CashMonthlyView,
             CustomerManage,
             VehicleManage,
@@ -112,9 +116,9 @@ public static class PermissionCatalog
         string permission) =>
         permission switch
         {
-            PaymentCreate => roleName == "Cashier",
-            CashHandoffSubmit => roleName == "Staff",
-            CashHandoffConfirm => roleName == "Cashier",
+            PaymentCreate => roleName is "Admin" or "Cashier",
+            CashHandoffSubmit => roleName is "Admin" or "Staff",
+            CashHandoffConfirm => roleName is "Admin" or "Cashier",
             CashMonthlyView => roleName is "Admin" or "Cashier",
             _ => true
         };

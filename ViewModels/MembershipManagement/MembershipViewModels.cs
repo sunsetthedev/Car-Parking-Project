@@ -73,9 +73,11 @@ public class MembershipViewModel
 // Lesson 7 - Membership Purchase
 public class MembershipPurchaseViewModel
 {
-    [Range(1, int.MaxValue,
-        ErrorMessage = "Please select a vehicle.")]
     public int VehicleId { get; set; }
+
+    [Range(1, int.MaxValue,
+        ErrorMessage = "Please select a customer.")]
+    public int? ExistingCustomerId { get; set; }
 
     [Range(1, int.MaxValue,
         ErrorMessage = "Please select a membership plan.")]
@@ -83,8 +85,41 @@ public class MembershipPurchaseViewModel
 
     public int? ReservedParkingSpotId { get; set; }
 
+    public bool CreateNewCustomer { get; set; }
+
+    [StringLength(100)]
+    public string? NewCustomerName { get; set; }
+
+    [StringLength(20)]
+    [Phone]
+    public string? NewCustomerPhoneNumber { get; set; }
+
+    [StringLength(100)]
+    [EmailAddress]
+    public string? NewCustomerEmail { get; set; }
+
+    [StringLength(300)]
+    public string? NewCustomerAddress { get; set; }
+
+    [StringLength(20)]
+    public string? NewVehiclePlateNumber { get; set; }
+
+    [StringLength(30)]
+    public string? NewVehicleType { get; set; }
+
+    [StringLength(50)]
+    public string? NewVehicleBrand { get; set; }
+
+    [StringLength(50)]
+    public string? NewVehicleModel { get; set; }
+
+    [StringLength(30)]
+    public string? NewVehicleColor { get; set; }
+
     [Range(1, int.MaxValue, ErrorMessage = "Choose a payment method.")]
     public int? PaymentMethodId { get; set; }
+
+    public bool ActivateImmediately { get; set; } = true;
 
     [Required(ErrorMessage = "Choose how to submit the membership request.")]
     [StringLength(20)]

@@ -431,6 +431,39 @@ public class MembershipService : IMembershipService
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<SelectListItem>> GetPurchaseVehiclesAsync(int customerId)
+    {
+        if (customerId <= 0)
+            return [];
+
+        return await _context.Vehicles
+            .Where(vehicleItem =>
+                vehicleItem.DeletedAt == null &&
+                vehicleItem.CustomerId == customerId)
+            .OrderBy(vehicleItem => vehicleItem.PlateNumber)
+            .Select(vehicleItem => new SelectListItem
+            {
+                Value = vehicleItem.VehicleId.ToString(),
+                Text = vehicleItem.PlateNumber
+            })
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<SelectListItem>> GetPurchaseCustomersAsync()
+    {
+        return await _context.Set<Customer>()
+            .Where(customerItem =>
+                customerItem.DeletedAt == null)
+            .OrderBy(customerItem => customerItem.CustomerName)
+            .Select(customerItem => new SelectListItem
+            {
+                Value = customerItem.CustomerId.ToString(),
+                Text = customerItem.MemberNumber + " - " +
+                       customerItem.CustomerName
+            })
+            .ToListAsync();
+    }
+
     public async Task<IEnumerable<SelectListItem>> GetCustomerVehiclesAsync(
         string email)
     {
@@ -509,6 +542,24 @@ public class MembershipService : IMembershipService
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<SelectListItem>> GetCustomerPlansAsync()
+    {
+        return await _context.MembershipPlans
+            .Where(planItem =>
+                planItem.IsActive &&
+                planItem.DeletedAt == null &&
+                planItem.MembershipFee > 0 &&
+                planItem.MembershipType != 3)
+            .OrderBy(planItem => planItem.PlanName)
+            .Select(planItem => new SelectListItem
+            {
+                Value = planItem.MembershipPlanId.ToString(),
+                Text = planItem.PlanName + " - " +
+                       planItem.MembershipFee.ToString() + " MMK"
+            })
+            .ToListAsync();
+    }
+
     public async Task<IEnumerable<SelectListItem>> GetCustomerPaymentMethodsAsync()
     {
         return await _context.PaymentMethods
@@ -537,6 +588,10 @@ public class MembershipService : IMembershipService
             return "Invalid user.";
         }
 
+        await using var transaction = model.CreateNewCustomer
+            ? await _context.Database.BeginTransactionAsync()
+            : null;
+
         if (model.PaymentRequestMethod is not ("Cashier" or "Manual"))
         {
             return "Choose a valid membership request method.";
@@ -558,48 +613,92 @@ public class MembershipService : IMembershipService
             return "Cash is currently the only membership payment option. KBZ Pay will be enabled when the real merchant QR is configured.";
         }
 
-        // 2. Find vehicle
-        var vehicle = await _context.Vehicles
-            .FirstOrDefaultAsync(vehicleItem =>
-                vehicleItem.VehicleId == model.VehicleId &&
-                vehicleItem.DeletedAt == null);
+        // 2. Resolve vehicle, or prepare a cashier-created customer and vehicle.
+        Vehicle? vehicle = null;
 
-        if (vehicle == null)
+        if (!model.CreateNewCustomer)
         {
-            return "Please select a valid vehicle.";
-        }
-
-        if (!string.IsNullOrWhiteSpace(customerEmail))
-        {
-            bool vehicleBelongsToCustomer = await _context.Vehicles
-                .AnyAsync(vehicleItem =>
-                    vehicleItem.VehicleId == model.VehicleId &&
-                    vehicleItem.DeletedAt == null &&
-                    vehicleItem.CustomerId != null &&
-                    vehicleItem.Customer != null &&
-                    vehicleItem.Customer.DeletedAt == null &&
-                    vehicleItem.Customer.Email == customerEmail.Trim());
-
-            if (!vehicleBelongsToCustomer)
+            if (!model.ExistingCustomerId.HasValue ||
+                model.ExistingCustomerId <= 0)
             {
-                return "Select a vehicle registered to your customer account.";
+                return "Please select a customer.";
+            }
+
+            vehicle = await _context.Vehicles
+                .FirstOrDefaultAsync(vehicleItem =>
+                    vehicleItem.VehicleId == model.VehicleId &&
+                    vehicleItem.DeletedAt == null);
+
+            if (vehicle == null)
+            {
+                return "Please select a valid vehicle.";
+            }
+
+            if (!string.IsNullOrWhiteSpace(customerEmail))
+            {
+                bool vehicleBelongsToCustomer = await _context.Vehicles
+                    .AnyAsync(vehicleItem =>
+                        vehicleItem.VehicleId == model.VehicleId &&
+                        vehicleItem.DeletedAt == null &&
+                        vehicleItem.CustomerId != null &&
+                        vehicleItem.Customer != null &&
+                        vehicleItem.Customer.DeletedAt == null &&
+                        vehicleItem.Customer.Email == customerEmail.Trim());
+
+                if (!vehicleBelongsToCustomer)
+                {
+                    return "Select a vehicle registered to your customer account.";
+                }
+            }
+
+            if (vehicle.CustomerId == null)
+            {
+                return "Vehicle must have a registered customer.";
+            }
+
+            if (vehicle.CustomerId != model.ExistingCustomerId)
+            {
+                return "The selected vehicle does not belong to the selected customer.";
+            }
+
+            bool customerExists = await _context.Set<Customer>()
+                .AnyAsync(customerItem =>
+                    customerItem.CustomerId == vehicle.CustomerId &&
+                    customerItem.DeletedAt == null);
+
+            if (!customerExists)
+            {
+                return "Registered customer not found.";
             }
         }
-
-        // 3. Check customer
-        if (vehicle.CustomerId == null)
+        else
         {
-            return "Vehicle must have a registered customer.";
-        }
+            if (string.IsNullOrWhiteSpace(model.NewCustomerName))
+            {
+                return "Please enter the customer name.";
+            }
 
-        bool customerExists = await _context.Set<Customer>()
-            .AnyAsync(customerItem =>
-                customerItem.CustomerId == vehicle.CustomerId &&
-                customerItem.DeletedAt == null);
+            if (string.IsNullOrWhiteSpace(model.NewCustomerPhoneNumber))
+            {
+                return "Please enter the customer phone number.";
+            }
 
-        if (!customerExists)
-        {
-            return "Registered customer not found.";
+            if (string.IsNullOrWhiteSpace(model.NewVehiclePlateNumber))
+            {
+                return "Please enter the vehicle plate number.";
+            }
+
+            string plateNumber = model.NewVehiclePlateNumber.Trim().ToUpperInvariant();
+
+            bool plateExists = await _context.Vehicles
+                .AnyAsync(vehicleItem =>
+                    vehicleItem.PlateNumber.ToUpper() == plateNumber &&
+                    vehicleItem.DeletedAt == null);
+
+            if (plateExists)
+            {
+                return "This plate number is already registered.";
+            }
         }
 
         // 4. Find membership plan
@@ -621,6 +720,12 @@ public class MembershipService : IMembershipService
             return "Invalid membership type.";
         }
 
+        if (!string.IsNullOrWhiteSpace(customerEmail) &&
+            plan.MembershipType == 3)
+        {
+            return "Owned parking memberships can only be purchased by a cashier.";
+        }
+
         // 6. Check membership fee
         if (plan.MembershipFee <= 0)
         {
@@ -628,9 +733,9 @@ public class MembershipService : IMembershipService
         }
 
         // 7. Check existing membership
-        bool hasMembership = await _context.Set<Membership>()
+        bool hasMembership = vehicle != null && await _context.Set<Membership>()
             .AnyAsync(membershipItem =>
-                membershipItem.VehicleId == model.VehicleId &&
+                membershipItem.VehicleId == vehicle.VehicleId &&
                 (membershipItem.MembershipStatus == ActiveStatus ||
                  membershipItem.MembershipStatus == PendingStatus ||
                  membershipItem.MembershipStatus == SuspendedStatus));
@@ -725,10 +830,73 @@ public class MembershipService : IMembershipService
             }
         }
 
-        // 9. Calculate provisional dates
         DateTime now = DateTime.UtcNow;
 
-        // 10. Create pending membership
+        // 9. Create the customer and vehicle for a cashier-created account.
+        if (model.CreateNewCustomer)
+        {
+            var customer = new Customer
+            {
+                MemberNumber = $"SPK-{Guid.NewGuid():N}".Substring(0, 30),
+                CustomerName = model.NewCustomerName!.Trim(),
+                PhoneNumber = model.NewCustomerPhoneNumber!.Trim(),
+                Email = string.IsNullOrWhiteSpace(model.NewCustomerEmail)
+                    ? null
+                    : model.NewCustomerEmail.Trim(),
+                Address = string.IsNullOrWhiteSpace(model.NewCustomerAddress)
+                    ? null
+                    : model.NewCustomerAddress.Trim(),
+                CreatedAt = now
+            };
+
+            _context.Customers.Add(customer);
+
+            try
+            {
+                await _context.SaveChangesAsync();
+
+                vehicle = new Vehicle
+                {
+                    CustomerId = customer.CustomerId,
+                    PlateNumber = model.NewVehiclePlateNumber!.Trim().ToUpperInvariant(),
+                    VehicleType = string.IsNullOrWhiteSpace(model.NewVehicleType)
+                        ? null
+                        : model.NewVehicleType.Trim(),
+                    Brand = string.IsNullOrWhiteSpace(model.NewVehicleBrand)
+                        ? null
+                        : model.NewVehicleBrand.Trim(),
+                    Model = string.IsNullOrWhiteSpace(model.NewVehicleModel)
+                        ? null
+                        : model.NewVehicleModel.Trim(),
+                    Color = string.IsNullOrWhiteSpace(model.NewVehicleColor)
+                        ? null
+                        : model.NewVehicleColor.Trim(),
+                    CreatedAt = now
+                };
+
+                _context.Vehicles.Add(vehicle);
+                await _context.SaveChangesAsync();
+
+                model.VehicleId = vehicle.VehicleId;
+            }
+            catch (DbUpdateException)
+            {
+                if (transaction != null)
+                {
+                    await transaction.RollbackAsync();
+                }
+
+                _context.ChangeTracker.Clear();
+                return "Unable to create the customer account or vehicle. Refresh the page before trying again.";
+            }
+        }
+
+        bool activateImmediately =
+            model.ActivateImmediately &&
+            string.IsNullOrWhiteSpace(customerEmail) &&
+            model.PaymentMethodId.HasValue;
+
+        // 10. Create the membership
         var membership = new Membership
         {
             VehicleId = model.VehicleId,
@@ -742,14 +910,73 @@ public class MembershipService : IMembershipService
             StartDate = now,
             ExpiryDate = now.AddMonths(plan.DurationMonths),
 
-            MembershipStatus = PendingStatus,
+            MembershipStatus = activateImmediately
+                ? ActiveStatus
+                : PendingStatus,
             SoldByUserId = userId,
             CreatedAt = now
         };
 
         _context.Set<Membership>().Add(membership);
 
-        return await SaveChangesSafelyAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+
+            if (activateImmediately)
+            {
+                _context.MembershipPayments.Add(new MembershipPayment
+                {
+                    ReceiptId = $"SPK-{Guid.NewGuid():N}",
+                    ParkingMembershipId = membership.ParkingMembershipId,
+                    PaymentMethodId = model.PaymentMethodId!.Value,
+                    Amount = plan.MembershipFee,
+                    PaymentDate = now,
+                    PaymentStatus = "Paid",
+                    TransactionReference = "Cashier immediate activation",
+                    ReceivedByUserId = userId
+                });
+
+                if (reservedSpotId.HasValue)
+                {
+                    var ownedSpot = await _context.ParkingSpots
+                        .FirstOrDefaultAsync(spot =>
+                            spot.ParkingSpotId == reservedSpotId.Value &&
+                            spot.DeletedAt == null);
+
+                    if (ownedSpot is null)
+                    {
+                        if (transaction != null)
+                            await transaction.RollbackAsync();
+                        _context.ChangeTracker.Clear();
+                        return "The owned parking slot is no longer available.";
+                    }
+
+                    ownedSpot.SpotStatus = "Reserved";
+                    ownedSpot.IsAvailableForUse = true;
+                    ownedSpot.UpdatedAt = now;
+                }
+
+                await _context.SaveChangesAsync();
+            }
+
+            if (transaction != null)
+            {
+                await transaction.CommitAsync();
+            }
+
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            if (transaction != null)
+            {
+                await transaction.RollbackAsync();
+            }
+
+            _context.ChangeTracker.Clear();
+            return "Unable to save the membership or create the customer account. Refresh the page before trying again.";
+        }
     }
 
     // ========================================

@@ -90,16 +90,8 @@
                     <span asp-validation-for="PaymentMethodId" class="field-error"></span>
                 </fieldset>
 
-                <div class="customer-field" id="ownedSpotField" hidden>
-                    <label asp-for="ReservedParkingSpotId">Owned parking spot</label>
-                    <select asp-for="ReservedParkingSpotId" class="form-control" id="customerOwnedSpot">
-                        <option value="">Choose an owned spot</option>
-                        @foreach (var spot in ownedSpots)
-                        {
-                            <option value="@spot.Value">@spot.Text</option>
-                        }
-                    </select>
-                    <span class="field-hint">Owned membership plans reserve one specific spot.</span>
+                <div class="customer-membership-notice">
+                    Owned parking slots are sold by a cashier. Customers can request Normal or VIP membership plans only.
                 </div>
 
                 <div class="customer-membership-notice">
@@ -119,19 +111,7 @@
     <script>
         (() => {
             const plan = document.getElementById('customerMembershipPlan');
-            const spotField = document.getElementById('ownedSpotField');
-            const spot = document.getElementById('customerOwnedSpot');
-            if (!plan || !spotField || !spot) return;
-
-            const updateSpot = () => {
-                const isOwnedPlan = plan.selectedOptions[0]?.dataset.planType === '3';
-                spotField.hidden = !isOwnedPlan;
-                spot.required = isOwnedPlan;
-                if (!isOwnedPlan) spot.value = '';
-            };
-
-            plan.addEventListener('change', updateSpot);
-            updateSpot();
+            if (!plan) return;
 
             const requestMethods = document.querySelectorAll('input[name="PaymentRequestMethod"]');
             const cashOptions = document.getElementById('cashPaymentOptions');

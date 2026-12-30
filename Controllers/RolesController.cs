@@ -71,6 +71,7 @@ public class RolesController : Controller
                 nameof(model.Name),
                 "This role already exists.");
 
+            model.AvailablePermissions = PermissionCatalog.All.ToList();
             return View(model);
         }
 
@@ -203,9 +204,7 @@ public class RolesController : Controller
 
     private async Task ReplaceRolePermissionsAsync(Role role, IEnumerable<string> permissions)
     {
-        var selectedPermissions = role.Name is "Admin" or "Staff" or "Cashier"
-            ? PermissionCatalog.ForRole(role.Name!).ToList()
-            : (permissions ?? [])
+        var selectedPermissions = (permissions ?? [])
             .Where(permission =>
                 PermissionCatalog.All.Any(option => option.Name == permission)
                 && PermissionCatalog.CanAssignOperationalPermission(role.Name!, permission))

@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Payments";
     var localToday = DateTime.UtcNow.AddMinutes(330).Date;
+    var activeTab = ViewBag.ActiveTab as string ?? "daily";
 }
 
 <section class="page-heading">
@@ -11,7 +12,7 @@
         <p class="page-intro">Staff submits daily totals; Cashiers reconcile, collect payments, and activate memberships.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        @if (User.IsInRole("Cashier"))
+        @if (User.IsInRole("Cashier") || User.IsInRole("Admin"))
         {
             <a class="button button-secondary" asp-controller="ParkingSessions" asp-action="Exit">Open exit desk</a>
             <a class="button button-primary" asp-action="Create">Record cash payment</a>
@@ -20,14 +21,22 @@
 </section>
 
 <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Payment workspace sections">
-    <a class="button button-secondary" href="#daily-cash">Daily cash</a>
+    @if (User.IsInRole("Admin"))
+    {
+        <a class="button @(activeTab == "income" ? "button-primary" : "button-secondary")"
+           asp-action="Index" asp-route-tab="income">Income dashboard</a>
+    }
+    <a class="button @(activeTab == "daily" ? "button-primary" : "button-secondary")"
+       asp-action="Index" asp-route-tab="daily">Daily cash report</a>
     @if (User.HasClaim("Permission", "CashHandoff.Monthly.View"))
     {
-        <a class="button button-secondary" href="#monthly-cash">Monthly cash</a>
+        <a class="button @(activeTab == "monthly" ? "button-primary" : "button-secondary")"
+           asp-action="Index" asp-route-tab="monthly">Monthly cash report</a>
     }
-    @if (User.HasClaim("Permission", "Payment.View"))
+    @if (activeTab == "payments" && User.HasClaim("Permission", "Payment.View"))
     {
-        <a class="button button-secondary" href="#payments">Payments</a>
+        <a class="button @(activeTab == "payments" ? "button-primary" : "button-secondary")"
+           asp-action="Index" asp-route-tab="payments">Payments</a>
     }
 </nav>
 
@@ -36,6 +45,89 @@
     <div class="notice notice-success" role="status">@successMessage</div>
 }
 
+@if (activeTab == "income")
+{
+    var income = ViewBag.IncomeDashboard as SmartPark.ViewModels.IncomeDashboardViewModel
+        ?? new SmartPark.ViewModels.IncomeDashboardViewModel();
+    <section class="panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <h2>Income overview</h2>
+                <p>Grid view of collected parking and membership income.</p>
+            </div>
+            <span class="result-count">@income.PaymentCount payments</span>
+        </div>
+        <div class="d-grid gap-3 p-3" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+            <div class="panel p-3"><span class="table-secondary">Today</span><h2 class="mb-0">@income.TodayIncome.ToString("N2") MMK</h2></div>
+            <div class="panel p-3"><span class="table-secondary">This month</span><h2 class="mb-0">@income.MonthIncome.ToString("N2") MMK</h2></div>
+            <div class="panel p-3"><span class="table-secondary">Parking income</span><h2 class="mb-0">@income.ParkingIncome.ToString("N2") MMK</h2></div>
+            <div class="panel p-3"><span class="table-secondary">Membership income</span><h2 class="mb-0">@income.MembershipIncome.ToString("N2") MMK</h2></div>
+            <div class="panel p-3"><span class="table-secondary">Confirmed handoffs</span><h2 class="mb-0">@income.ConfirmedHandoffs</h2></div>
+        </div>
+    </section>
+
+    <section class="panel mb-4">
+        <div class="panel-heading">
+            <div><h2>Cashier income</h2><p>Which cashier collected each amount.</p></div>
+        </div>
+        @if (income.Cashiers.Count == 0)
+        {
+            <div class="empty-state"><p>No paid transactions recorded yet.</p></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Cashier</th><th class="numeric">Today</th><th class="numeric">This month</th><th class="numeric">Payments</th></tr></thead>
+                    <tbody>
+                        @foreach (var cashier in income.Cashiers)
+                        {
+                            <tr>
+                                <td><strong>@cashier.Name</strong></td>
+                                <td class="numeric amount-cell">@cashier.TodayIncome.ToString("N2") MMK</td>
+                                <td class="numeric amount-cell">@cashier.MonthIncome.ToString("N2") MMK</td>
+                                <td class="numeric">@cashier.PaymentCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel mb-4">
+        <div class="panel-heading">
+            <div><h2>Recent received payments</h2><p>Day, payment type, amount, receipt, and cashier.</p></div>
+        </div>
+        @if (Model.Payments.Count == 0)
+        {
+            <div class="empty-state"><p>No payments have been received.</p></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>Receipt</th><th>Type</th><th>Cashier</th><th class="numeric">Amount</th></tr></thead>
+                    <tbody>
+                        @foreach (var payment in Model.Payments)
+                        {
+                            <tr>
+                                <td>@DateTime.SpecifyKind(payment.PaymentDate, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                                <td><span class="receipt-code">@payment.ReceiptId</span></td>
+                                <td>@payment.PaymentType</td>
+                                <td>@payment.ReceivedByName</td>
+                                <td class="numeric amount-cell">@payment.Amount.ToString("N2") MMK</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@if (activeTab == "daily")
+{
 <section id="daily-cash" class="panel mb-4">
     <div class="panel-heading">
         <div>
@@ -63,6 +155,9 @@
     }
     @if (handoffs.Count > 0)
     {
+        <div class="p-3">
+            <a class="button button-secondary" asp-action="ExportDailyCsv">Export Excel-style CSV</a>
+        </div>
         <div class="table-wrap">
             <table class="data-table">
                 <thead><tr><th>Date</th><th>Parking</th><th>Membership</th><th>Total</th><th>Submitted by</th><th>Status</th><th class="numeric">Action</th></tr></thead>
@@ -78,7 +173,7 @@
                             <td><span class="status-pill status-@handoff.Status.ToLowerInvariant()">@handoff.Status</span></td>
                             <td class="numeric">
                                 @if (handoff.Status != "Confirmed"
-                                    && User.IsInRole("Cashier")
+                                    && (User.IsInRole("Cashier") || User.IsInRole("Admin"))
                                     && User.HasClaim("Permission", "CashHandoff.Confirm"))
                                 {
                                     <form asp-action="ConfirmDailyHandoff" method="post" class="d-inline">
@@ -95,8 +190,9 @@
         </div>
     }
 </section>
+}
 
-@if (User.HasClaim("Permission", "CashHandoff.Monthly.View"))
+@if (activeTab == "monthly" && User.HasClaim("Permission", "CashHandoff.Monthly.View"))
 {
     var monthlyCash = ViewBag.MonthlyCash as IReadOnlyList<SmartPark.ViewModels.MonthlyCashViewModel>
         ?? Array.Empty<SmartPark.ViewModels.MonthlyCashViewModel>();
@@ -106,6 +202,7 @@
                 <h2>Monthly cash report</h2>
                 <p>Confirmed daily handoffs grouped by month.</p>
             </div>
+            <a class="button button-secondary" asp-action="ExportMonthlyCsv">Export Excel-style CSV</a>
         </div>
         @if (monthlyCash.Count == 0)
         {
@@ -160,7 +257,7 @@
                             <td>@membership.Description</td>
                             <td class="numeric amount-cell">@membership.Amount.ToString("N2") MMK</td>
                             <td class="numeric">
-                                @if (User.IsInRole("Cashier") && User.HasClaim("Permission", "Payment.Create"))
+                                @if ((User.IsInRole("Cashier") || User.IsInRole("Admin")) && User.HasClaim("Permission", "Payment.Create"))
                                 {
                                 <a class="button button-primary" asp-action="Create" asp-route-paymentType="Membership" asp-route-parkingMembershipId="@membership.Id">Collect cash &amp; activate</a>
                                 }
@@ -197,7 +294,7 @@
                             <td>@session.Description</td>
                             <td class="numeric amount-cell">@session.Amount.ToString("N2") MMK</td>
                             <td class="numeric">
-                                @if (User.IsInRole("Cashier") && User.HasClaim("Permission", "Payment.Create"))
+                                @if ((User.IsInRole("Cashier") || User.IsInRole("Admin")) && User.HasClaim("Permission", "Payment.Create"))
                                 {
                                 <a class="button button-primary" asp-action="Create" asp-route-paymentType="Parking" asp-route-parkingSessionId="@session.Id">Collect cash</a>
                                 }

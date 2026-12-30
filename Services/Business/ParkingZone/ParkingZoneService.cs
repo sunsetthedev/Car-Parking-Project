@@ -12,6 +12,8 @@ public class ParkingZoneService : IParkingZoneService
     // Note by Thiha: Keep existing database status values in one place.
     private const string ActiveStatus = "Active";
     private const string AvailableStatus = "Available";
+    private const string PendingStatus = "Pending";
+    private const string SuspendedStatus = "Suspended";
 
     private readonly SmartParkBusinessDbContext _context;
 
@@ -313,6 +315,28 @@ public class ParkingZoneService : IParkingZoneService
         if (hasParkedCars)
         {
             return "Cannot delete a zone with parked cars.";
+        }
+
+        var ownedSpotIds = await _context.ParkingSpots
+            .IgnoreQueryFilters()
+            .Where(spotItem =>
+                spotItem.ParkingZoneId == id &&
+                spotItem.DeletedAt == null)
+            .Select(spotItem => spotItem.ParkingSpotId)
+            .ToListAsync();
+
+        bool hasOwnedAssignment = await _context.ParkingMemberships
+            .IgnoreQueryFilters()
+            .AnyAsync(membershipItem =>
+                membershipItem.ReservedParkingSpotId != null &&
+                ownedSpotIds.Contains(membershipItem.ReservedParkingSpotId.Value) &&
+                (membershipItem.MembershipStatus == ActiveStatus ||
+                 membershipItem.MembershipStatus == PendingStatus ||
+                 membershipItem.MembershipStatus == SuspendedStatus));
+
+        if (hasOwnedAssignment)
+        {
+            return "Cannot delete a zone with an active, pending, or suspended owned parking slot assignment.";
         }
 
         var now = DateTime.UtcNow;

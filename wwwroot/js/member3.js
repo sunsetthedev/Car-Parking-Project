@@ -28,6 +28,12 @@ document.addEventListener("click", function (event) {
             !dialog.open
         ) {
             dialog.showModal();
+
+            if (openButton.dataset.createOwned === "true") {
+                const ownedType =
+                    dialog.querySelector("#createSpotType");
+                if (ownedType) ownedType.value = "3";
+            }
         }
 
         return;

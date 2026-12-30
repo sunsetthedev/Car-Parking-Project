@@ -1,6 +1,11 @@
 @model IEnumerable<SmartPark.ViewModels.RoleViewModel>
 @{ ViewData["Title"] = "Role Management"; }
 <div class="page-shell">
+    <div class="mm-tabs" style="margin-bottom:20px">
+        <a asp-controller="Users" asp-action="Index" class="mm-tab">User Accounts</a>
+        <a asp-controller="Roles" asp-action="Index" class="mm-tab selected">Roles &amp; Permissions</a>
+        <a asp-controller="Customers" asp-action="Index" class="mm-tab">Customer Accounts</a>
+    </div>
     <div class="page-heading">
         <div><span class="eyebrow">ACCESS CONTROL</span><h1>Role Management</h1><p>Manage system roles and account access.</p></div>
         <a asp-action="Create" class="btn-primary-soft">＋ Create Role</a>

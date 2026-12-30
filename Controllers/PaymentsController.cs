@@ -7,19 +7,48 @@ using Microsoft.AspNetCore.Authorization;
 using SmartPark.Models;
 using SmartPark.Data.Business;
 using SmartPark.Models.Business;
+using SmartPark.Data;
+using System.Text;
 
 namespace SmartPark.Controllers;
 
 public sealed class PaymentsController(
     PaymentService paymentService,
     SmartParkBusinessDbContext businessContext,
+    ApplicationDbContext applicationContext,
     ILogger<PaymentsController> logger) : Controller
 {
     [HttpGet]
     [Authorize(Policy = PermissionCatalog.CashHandoffView)]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? tab, CancellationToken cancellationToken)
     {
+        ViewBag.ActiveTab = tab?.Trim().ToLowerInvariant() switch
+        {
+            "payments" => "payments",
+            "monthly" => "monthly",
+            "daily" => "daily",
+            "income" => "income",
+            _ => User.IsInRole("Admin") ? "income" : "daily"
+        };
         var payments = await paymentService.GetRecentPaymentsAsync(cancellationToken);
+        var receivedByIds = payments
+            .Select(payment => payment.ReceivedByUserId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct()
+            .ToList();
+        var receiverNames = await applicationContext.Users
+            .AsNoTracking()
+            .Where(user => receivedByIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.FullName, user.UserName })
+            .ToListAsync(cancellationToken);
+        foreach (var payment in payments)
+        {
+            var receiver = receiverNames.FirstOrDefault(user => user.Id == payment.ReceivedByUserId);
+            payment.ReceivedByName = !string.IsNullOrWhiteSpace(receiver?.FullName)
+                ? receiver.FullName
+                : receiver?.UserName ?? "Unknown cashier";
+        }
+
         var pendingMemberships = await paymentService.GetPendingMembershipsAsync(cancellationToken);
         var unpaidParkingSessions = await paymentService.GetUnpaidParkingSessionsAsync(cancellationToken);
         ViewBag.DailyHandoffs = await businessContext.DailyCashHandoffs
@@ -73,6 +102,99 @@ public sealed class PaymentsController(
                 .Take(24)
                 .ToList();
         }
+
+        if (User.HasClaim(PermissionCatalog.Type, PermissionCatalog.CashHandoffView))
+        {
+                var localNow = DateTime.UtcNow.AddMinutes(330);
+                var localToday = localNow.Date;
+                var todayStartUtc = localToday.AddMinutes(-330);
+                var monthStartUtc = new DateTime(localToday.Year, localToday.Month, 1, 0, 0, 0, DateTimeKind.Utc)
+                    .AddMinutes(-330);
+
+                var parkingPayments = await businessContext.ParkingPayments
+                    .AsNoTracking()
+                    .Where(payment => payment.PaymentStatus == "Paid")
+                    .ToListAsync(cancellationToken);
+                var membershipPayments = await businessContext.MembershipPayments
+                    .AsNoTracking()
+                    .Where(payment => payment.PaymentStatus == "Paid")
+                    .ToListAsync(cancellationToken);
+
+                var todayParking = parkingPayments
+                    .Where(payment => payment.PaymentDate >= todayStartUtc)
+                    .Sum(payment => payment.Amount);
+                var todayMembership = membershipPayments
+                    .Where(payment => payment.PaymentDate >= todayStartUtc)
+                    .Sum(payment => payment.Amount);
+                var monthParking = parkingPayments
+                    .Where(payment => payment.PaymentDate >= monthStartUtc)
+                    .Sum(payment => payment.Amount);
+                var monthMembership = membershipPayments
+                    .Where(payment => payment.PaymentDate >= monthStartUtc)
+                    .Sum(payment => payment.Amount);
+
+                var cashierRows = parkingPayments
+                    .Select(payment => new
+                    {
+                        payment.ReceivedByUserId,
+                        payment.Amount,
+                        payment.PaymentDate
+                    })
+                    .Concat(membershipPayments.Select(payment => new
+                    {
+                        payment.ReceivedByUserId,
+                        payment.Amount,
+                        payment.PaymentDate
+                    }))
+                    .GroupBy(payment => payment.ReceivedByUserId)
+                    .Select(group => new
+                    {
+                        UserId = group.Key,
+                        Today = group
+                            .Where(payment => payment.PaymentDate >= todayStartUtc)
+                            .Sum(payment => payment.Amount),
+                        Month = group
+                            .Where(payment => payment.PaymentDate >= monthStartUtc)
+                            .Sum(payment => payment.Amount),
+                        Count = group.Count()
+                    })
+                    .ToList();
+
+                var cashierUserIds = cashierRows.Select(row => row.UserId).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+                var cashierUsers = await applicationContext.Users
+                    .AsNoTracking()
+                    .Where(user => cashierUserIds.Contains(user.Id))
+                    .Select(user => new { user.Id, user.FullName, user.UserName })
+                    .ToListAsync(cancellationToken);
+
+                ViewBag.IncomeDashboard = new IncomeDashboardViewModel
+                {
+                    TodayIncome = todayParking + todayMembership,
+                    MonthIncome = monthParking + monthMembership,
+                    ParkingIncome = parkingPayments.Sum(payment => payment.Amount),
+                    MembershipIncome = membershipPayments.Sum(payment => payment.Amount),
+                    PaymentCount = parkingPayments.Count + membershipPayments.Count,
+                    ConfirmedHandoffs = await businessContext.DailyCashHandoffs
+                        .CountAsync(handoff => handoff.Status == "Confirmed", cancellationToken),
+                    Cashiers = cashierRows
+                        .Select(row =>
+                        {
+                            var cashier = cashierUsers.FirstOrDefault(user => user.Id == row.UserId);
+                            return new CashierIncomeViewModel
+                            {
+                                Name = !string.IsNullOrWhiteSpace(cashier?.FullName)
+                                    ? cashier.FullName
+                                    : cashier?.UserName ?? "Unknown cashier",
+                                TodayIncome = row.Today,
+                                MonthIncome = row.Month,
+                                PaymentCount = row.Count
+                            };
+                        })
+                        .OrderByDescending(row => row.MonthIncome)
+                        .ToList()
+                };
+        }
+
         return View(new PaymentListViewModel(payments, pendingMemberships, unpaidParkingSessions));
     }
 
@@ -84,9 +206,6 @@ public sealed class PaymentsController(
         int? parkingMembershipId,
         CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Cashier"))
-            return Forbid();
-
         var viewModel = new PaymentCreateViewModel
         {
             PaymentType = paymentType is "Parking" or "Membership" ? paymentType : string.Empty,
@@ -105,9 +224,6 @@ public sealed class PaymentsController(
         PaymentCreateViewModel viewModel,
         CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Cashier"))
-            return Forbid();
-
         if (!ModelState.IsValid)
         {
             await PopulateMethodsAsync(viewModel, cancellationToken);
@@ -160,9 +276,6 @@ public sealed class PaymentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitDailyHandoff(DateTime date, CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Staff"))
-            return Forbid();
-
         var handoffDate = DateTime.SpecifyKind(date.Date, DateTimeKind.Utc);
         var localToday = DateTime.UtcNow.AddMinutes(330).Date;
         if (date.Date > localToday)
@@ -220,9 +333,6 @@ public sealed class PaymentsController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmDailyHandoff(int id, CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Cashier"))
-            return Forbid();
-
         var handoff = await businessContext.DailyCashHandoffs
             .FirstOrDefaultAsync(item => item.DailyCashHandoffId == id, cancellationToken);
         if (handoff is null)
@@ -251,6 +361,78 @@ public sealed class PaymentsController(
         TempData["SuccessMessage"] =
             $"Daily handoff for {handoff.HandoffDate:dd MMM yyyy} was confirmed.";
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    [Authorize(Policy = PermissionCatalog.CashHandoffView)]
+    public async Task<IActionResult> ExportDailyCsv(CancellationToken cancellationToken)
+    {
+        var handoffs = await businessContext.DailyCashHandoffs
+            .AsNoTracking()
+            .OrderByDescending(handoff => handoff.HandoffDate)
+            .Take(500)
+            .ToListAsync(cancellationToken);
+
+        var csv = new StringBuilder();
+        csv.AppendLine("Date,Parking Income,Membership Income,Total Income,Submitted By,Submitted At,Status");
+        foreach (var handoff in handoffs)
+        {
+            csv.AppendLine(string.Join(",",
+                EscapeCsv(handoff.HandoffDate.ToString("yyyy-MM-dd")),
+                handoff.ParkingIncome.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                handoff.MembershipIncome.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                handoff.TotalIncome.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                EscapeCsv(handoff.SubmittedByName),
+                EscapeCsv(handoff.SubmittedAt.ToString("yyyy-MM-dd HH:mm:ss")),
+                EscapeCsv(handoff.Status)));
+        }
+
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
+            "text/csv", $"daily-cash-{DateTime.UtcNow:yyyyMMdd}.csv");
+    }
+
+    [HttpGet]
+    [Authorize(Policy = PermissionCatalog.CashMonthlyView)]
+    public async Task<IActionResult> ExportMonthlyCsv(CancellationToken cancellationToken)
+    {
+        var monthly = await businessContext.DailyCashHandoffs
+            .AsNoTracking()
+            .Where(handoff => handoff.Status == "Confirmed")
+            .ToListAsync(cancellationToken);
+
+        var csv = new StringBuilder();
+        csv.AppendLine("Month,Parking Income,Membership Income,Total Income,Confirmed Handoffs");
+        foreach (var month in monthly
+                     .GroupBy(handoff => new { handoff.HandoffDate.Year, handoff.HandoffDate.Month })
+                     .Select(group => new
+                     {
+                         group.Key.Year,
+                         group.Key.Month,
+                         Parking = group.Sum(item => item.ParkingIncome),
+                         Membership = group.Sum(item => item.MembershipIncome),
+                         Total = group.Sum(item => item.TotalIncome),
+                         Count = group.Count()
+                     })
+                     .OrderByDescending(item => item.Year)
+                     .ThenByDescending(item => item.Month))
+        {
+            csv.AppendLine(string.Join(",",
+                EscapeCsv(new DateTime(month.Year, month.Month, 1).ToString("yyyy-MM")),
+                month.Parking.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                month.Membership.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                month.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                month.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(),
+            "text/csv", $"monthly-cash-{DateTime.UtcNow:yyyyMMdd}.csv");
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        return value;
     }
 
     private bool IsCashier() =>

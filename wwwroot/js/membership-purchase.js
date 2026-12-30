@@ -12,11 +12,35 @@
     const vehicleSelect =
         page.querySelector("#VehicleId");
 
+    const customerSelect =
+        page.querySelector("#ExistingCustomerId");
+
+    const customerModeInputs =
+        page.querySelectorAll("input[name='CreateNewCustomer']");
+
+    const existingCustomerField =
+        page.querySelector("#mpuExistingCustomerField");
+
+    const newCustomerFields =
+        page.querySelector("#mpuNewCustomerFields");
+
+    const newCustomerName =
+        page.querySelector("#NewCustomerName");
+
+    const newCustomerPhone =
+        page.querySelector("#NewCustomerPhoneNumber");
+
+    const newVehiclePlate =
+        page.querySelector("#NewVehiclePlateNumber");
+
     const planSelect =
         page.querySelector("#MembershipPlanId");
 
     const spotSelect =
         page.querySelector("#ReservedParkingSpotId");
+
+    const paymentMethodSelect =
+        page.querySelector("#PaymentMethodId");
 
     const ownedField =
         page.querySelector("#mpuOwnedField");
@@ -166,8 +190,23 @@
 
         const selectedPlan = getSelectedPlan();
 
-        const hasVehicle =
+        const createNewCustomer =
+            Array.from(customerModeInputs)
+                .some(function (input) {
+                    return input.checked &&
+                        input.value === "true";
+                });
+
+        const hasVehicle = createNewCustomer ||
             Number(vehicleSelect.value) > 0;
+
+        const hasExistingCustomer = createNewCustomer ||
+            Number(customerSelect?.value) > 0;
+
+        const hasNewCustomer = !createNewCustomer ||
+            (newCustomerName.value.trim().length > 0 &&
+             newCustomerPhone.value.trim().length > 0 &&
+             newVehiclePlate.value.trim().length > 0);
 
         const hasPlan =
             selectedPlan !== undefined;
@@ -183,17 +222,101 @@
         submitButton.disabled =
             isSubmitting ||
             !hasVehicle ||
+            !hasExistingCustomer ||
+            !hasNewCustomer ||
             !hasPlan ||
-            !hasRequiredSpot;
+            !hasRequiredSpot ||
+            Number(paymentMethodSelect?.value) <= 0;
+    }
+
+    function updateCustomerMode() {
+
+        const createNewCustomer =
+            Array.from(customerModeInputs)
+                .some(function (input) {
+                    return input.checked &&
+                        input.value === "true";
+                });
+
+        existingCustomerField.hidden = createNewCustomer;
+        newCustomerFields.hidden = !createNewCustomer;
+        vehicleSelect.disabled = createNewCustomer;
+        vehicleSelect.required = !createNewCustomer;
+        customerSelect.disabled = createNewCustomer;
+        customerSelect.required = !createNewCustomer;
+
+        if (createNewCustomer) {
+            vehicleSelect.value = "";
+            customerSelect.value = "";
+            newCustomerName.required = true;
+            newCustomerPhone.required = true;
+            newVehiclePlate.required = true;
+        } else {
+            newCustomerName.required = false;
+            newCustomerPhone.required = false;
+            newVehiclePlate.required = false;
+        }
+
+        updateButton();
     }
 
     vehicleSelect.addEventListener(
         "change", updateButton);
 
+    customerSelect?.addEventListener(
+        "change", updateButton);
+
+    customerSelect?.addEventListener("change", async function () {
+
+        const customerId = Number(customerSelect.value);
+
+        vehicleSelect.innerHTML =
+            '<option value="">Select vehicle</option>';
+        vehicleSelect.value = "";
+
+        if (customerId <= 0) {
+            updateButton();
+            return;
+        }
+
+        const response = await fetch(
+            "/Memberships/CustomerVehicles?customerId=" +
+            encodeURIComponent(customerId),
+            { headers: { "Accept": "application/json" } });
+
+        if (!response.ok) {
+            updateButton();
+            return;
+        }
+
+        const vehicles = await response.json();
+
+        vehicles.forEach(function (vehicle) {
+            const option = document.createElement("option");
+            option.value = vehicle.id;
+            option.textContent = vehicle.text;
+            vehicleSelect.appendChild(option);
+        });
+
+        updateButton();
+    });
+
+    customerModeInputs.forEach(function (input) {
+        input.addEventListener("change", updateCustomerMode);
+    });
+
+    [newCustomerName, newCustomerPhone, newVehiclePlate]
+        .forEach(function (input) {
+            input.addEventListener("input", updateButton);
+        });
+
     planSelect.addEventListener(
         "change", updatePlan);
 
     spotSelect.addEventListener(
+        "change", updateButton);
+
+    paymentMethodSelect?.addEventListener(
         "change", updateButton);
 
     form.addEventListener("submit", function (event) {
@@ -267,6 +390,7 @@
         }
     }
 
+    updateCustomerMode();
     updatePlan();
 
 });
