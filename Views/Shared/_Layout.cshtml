@@ -126,13 +126,14 @@ else if (User.Identity?.IsAuthenticated == true)
                     </a>
                 }
 
-                @if (User.HasClaim("Permission", "Payment.View"))
+                @if (User.HasClaim("Permission", "Payment.View")
+                    || User.HasClaim("Permission", "CashHandoff.View"))
                 {
                     <a asp-controller="Payments"
                        asp-action="Index"
                        class="sidebar-link @(pageController == "Payments" ? "active" : "")">
                         <span class="sidebar-icon">$</span>
-                        <span class="sidebar-text">Payments</span>
+                        <span class="sidebar-text">Payments &amp; Income</span>
                     </a>
                 }
 

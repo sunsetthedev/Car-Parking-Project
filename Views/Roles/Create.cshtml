@@ -2,6 +2,11 @@
 @{ ViewData["Title"] = "Create Role"; }
 
 <div class="role-editor-page">
+    <div class="mm-tabs" style="margin-bottom:20px">
+        <a asp-controller="Users" asp-action="Index" class="mm-tab">User Accounts</a>
+        <a asp-controller="Roles" asp-action="Index" class="mm-tab selected">Roles &amp; Permissions</a>
+        <a asp-controller="Customers" asp-action="Index" class="mm-tab">Customer Accounts</a>
+    </div>
     <div class="role-editor-header">
         <div><span class="role-editor-eyebrow">ACCESS CONTROL</span><h1>Create role</h1><p>Create a role and assign only the permissions it requires.</p></div>
         <a asp-action="Index" class="role-editor-back">← Back to roles</a>

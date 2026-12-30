@@ -2,6 +2,11 @@
 @{ ViewData["Title"] = "Edit Role"; }
 
 <div class="role-editor-page">
+    <div class="mm-tabs" style="margin-bottom:20px">
+        <a asp-controller="Users" asp-action="Index" class="mm-tab">User Accounts</a>
+        <a asp-controller="Roles" asp-action="Index" class="mm-tab selected">Roles &amp; Permissions</a>
+        <a asp-controller="Customers" asp-action="Index" class="mm-tab">Customer Accounts</a>
+    </div>
     <div class="role-editor-header">
         <div>
             <span class="role-editor-eyebrow">ACCESS CONTROL</span>
@@ -40,10 +45,6 @@
             </div>
 
             <div class="permission-groups">
-                @if (Model.IsSystemRole)
-                {
-                    <div class="notice notice-info">Built-in role permissions are fixed. They cannot be changed here.</div>
-                }
                 @foreach (var group in Model.AvailablePermissions.GroupBy(permission => permission.Group))
                 {
                     var groupId = "permission-" + group.Key.ToLowerInvariant().Replace(" ", "-");
@@ -61,7 +62,6 @@
                                            name="SelectedPermissions"
                                            value="@permission.Name"
                                            data-permission-checkbox
-                                           @(Model.IsSystemRole ? "disabled" : "")
                                            @(isSelected ? "checked" : "") />
                                     <span class="permission-check" aria-hidden="true"></span>
                                     <span class="permission-copy">

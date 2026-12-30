@@ -4,6 +4,7 @@ using Car_Parking_Project.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SmartPark.Data.Business;
 using SmartPark.Models;
@@ -103,11 +104,11 @@ public sealed class CustomerPortalController(
             return CompleteCustomerProfile();
 
         ViewBag.Vehicles = await membershipService.GetCustomerVehiclesAsync(customer.Email!);
-        ViewBag.Plans = await membershipService.GetPurchasePlansAsync();
+        ViewBag.Plans = await membershipService.GetCustomerPlansAsync();
         ViewBag.PlanTypes = (await membershipService.GetAllPlansAsync())
             .Where(plan => plan.IsActive)
             .ToDictionary(plan => plan.MembershipPlanId, plan => plan.MembershipType);
-        ViewBag.OwnedSpots = await membershipService.GetAvailableOwnedSpotsAsync();
+        ViewBag.OwnedSpots = Array.Empty<SelectListItem>();
         var paymentMethods = await membershipService.GetCustomerPaymentMethodsAsync();
         ViewBag.PaymentMethods = paymentMethods;
         return View(new MembershipPurchaseViewModel
@@ -148,11 +149,11 @@ public sealed class CustomerPortalController(
         }
 
         ViewBag.Vehicles = await membershipService.GetCustomerVehiclesAsync(customer.Email!);
-        ViewBag.Plans = await membershipService.GetPurchasePlansAsync();
+        ViewBag.Plans = await membershipService.GetCustomerPlansAsync();
         ViewBag.PlanTypes = (await membershipService.GetAllPlansAsync())
             .Where(plan => plan.IsActive)
             .ToDictionary(plan => plan.MembershipPlanId, plan => plan.MembershipType);
-        ViewBag.OwnedSpots = await membershipService.GetAvailableOwnedSpotsAsync();
+        ViewBag.OwnedSpots = Array.Empty<SelectListItem>();
         ViewBag.PaymentMethods = await membershipService.GetCustomerPaymentMethodsAsync();
         return View(model);
     }

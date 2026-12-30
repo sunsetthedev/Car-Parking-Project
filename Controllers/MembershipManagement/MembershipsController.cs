@@ -27,7 +27,10 @@ public class MembershipsController : Controller
         await LoadPurchaseDataAsync();
 
         ViewBag.PurchaseModel =
-            new MembershipPurchaseViewModel();
+            new MembershipPurchaseViewModel
+            {
+                ActivateImmediately = true
+            };
 
         return View(memberships);
     }
@@ -36,13 +39,13 @@ public class MembershipsController : Controller
     [Authorize(Policy = PermissionCatalog.MembershipManage)]
     public async Task<IActionResult> Purchase()
     {
-        if (!User.IsInRole("Cashier"))
-            return Forbid();
-
         await LoadPurchaseDataAsync();
 
         return View("Form",
-            new MembershipPurchaseViewModel());
+            new MembershipPurchaseViewModel
+            {
+                ActivateImmediately = true
+            });
     }
 
     [HttpPost]
@@ -51,9 +54,6 @@ public class MembershipsController : Controller
     public async Task<IActionResult> Purchase(
         MembershipPurchaseViewModel model)
     {
-        if (!User.IsInRole("Cashier"))
-            return Forbid();
-
         string? userId =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -70,7 +70,9 @@ public class MembershipsController : Controller
             if (error == null)
             {
                 TempData["Success"] =
-                    "Membership created. Payment is pending.";
+                    model.ActivateImmediately
+                        ? "Membership activated. Cash payment recorded."
+                        : "Membership created. Payment is pending.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -87,16 +89,34 @@ public class MembershipsController : Controller
             await _service.GetAllMembershipsAsync());
     }
 
+    [HttpGet]
+    [Authorize(Policy = PermissionCatalog.MembershipManage)]
+    public async Task<IActionResult> CustomerVehicles(int customerId)
+    {
+        var vehicles = await _service.GetPurchaseVehiclesAsync(customerId);
+        return Json(vehicles.Select(vehicle => new
+        {
+            id = vehicle.Value,
+            text = vehicle.Text
+        }));
+    }
+
     private async Task LoadPurchaseDataAsync()
     {
         ViewBag.Vehicles =
             await _service.GetPurchaseVehiclesAsync();
+
+        ViewBag.Customers =
+            await _service.GetPurchaseCustomersAsync();
 
         ViewBag.MembershipPlans =
             await _service.GetPurchasePlansAsync();
 
         ViewBag.OwnedSpots =
             await _service.GetAvailableOwnedSpotsAsync();
+
+        ViewBag.PaymentMethods =
+            await _service.GetCustomerPaymentMethodsAsync();
 
         var plans = await _service.GetAllPlansAsync();
 
@@ -154,9 +174,6 @@ public class MembershipsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Renew(int id)
     {
-        if (!User.IsInRole("Cashier"))
-            return Forbid();
-
         string? userId =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -188,9 +205,6 @@ public class MembershipsController : Controller
     public async Task<IActionResult> Cancel(
         int id, string reason)
     {
-        if (!User.IsInRole("Cashier"))
-            return Forbid();
-
         string? userId =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 

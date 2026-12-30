@@ -28,11 +28,17 @@ public interface IMembershipService
 
     Task<IEnumerable<SelectListItem>> GetPurchaseVehiclesAsync();
 
+    Task<IEnumerable<SelectListItem>> GetPurchaseVehiclesAsync(int customerId);
+
+    Task<IEnumerable<SelectListItem>> GetPurchaseCustomersAsync();
+
     Task<IEnumerable<SelectListItem>> GetCustomerVehiclesAsync(string email);
 
     Task<List<MembershipViewModel>> GetCustomerMembershipsAsync(string email);
 
     Task<IEnumerable<SelectListItem>> GetPurchasePlansAsync();
+
+    Task<IEnumerable<SelectListItem>> GetCustomerPlansAsync();
 
     Task<IEnumerable<SelectListItem>> GetCustomerPaymentMethodsAsync();
 

@@ -122,7 +122,8 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
                 PaymentDate = payment.PaymentDate,
                 PaymentStatus = payment.PaymentStatus,
                 PaymentMethod = method.MethodName,
-                TransactionReference = payment.TransactionReference
+                TransactionReference = payment.TransactionReference,
+                ReceivedByUserId = payment.ReceivedByUserId
             })
             .Take(100)
             .ToListAsync(cancellationToken);
@@ -141,7 +142,8 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
                 PaymentDate = payment.PaymentDate,
                 PaymentStatus = payment.PaymentStatus,
                 PaymentMethod = method.MethodName,
-                TransactionReference = payment.TransactionReference
+                TransactionReference = payment.TransactionReference,
+                ReceivedByUserId = payment.ReceivedByUserId
             })
             .Take(100)
             .ToListAsync(cancellationToken);
@@ -272,6 +274,26 @@ public sealed class PaymentService(SmartParkBusinessDbContext dbContext)
             membership.ExpiryDate = paymentDate.AddMonths(planDuration.Value);
             membership.MembershipStatus = "Active";
             membership.UpdatedAt = paymentDate;
+
+            if (membership.ReservedParkingSpotId.HasValue)
+            {
+                var ownedSpot = await dbContext.ParkingSpots
+                    .FirstOrDefaultAsync(
+                        spot => spot.ParkingSpotId == membership.ReservedParkingSpotId.Value,
+                        cancellationToken);
+
+                if (ownedSpot is null ||
+                    ownedSpot.SpotType != 3 ||
+                    ownedSpot.DeletedAt != null)
+                {
+                    return PaymentCreationResult.Failure(
+                        "The owned parking slot assigned to this membership is no longer available.");
+                }
+
+                ownedSpot.SpotStatus = "Reserved";
+                ownedSpot.IsAvailableForUse = true;
+                ownedSpot.UpdatedAt = paymentDate;
+            }
         }
         else
         {

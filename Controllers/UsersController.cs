@@ -53,6 +53,8 @@ public class UsersController : Controller
         foreach (var user in users)
         {
             var roles = await _userManager.GetRolesAsync(user);
+            if (roles.Contains("Customer", StringComparer.OrdinalIgnoreCase))
+                continue;
 
             items.Add(new EditUserViewModel
             {
@@ -470,7 +472,9 @@ public class UsersController : Controller
     private async Task LoadRolesAsync()
     {
         ViewBag.Roles = await _roleManager.Roles
-            .Where(r => r.IsActive && r.DeletedAt == null)
+            .Where(r => r.IsActive &&
+                        r.DeletedAt == null &&
+                        r.Name != "Customer")
             .OrderBy(r => r.Name)
             .Select(r => r.Name!)
             .ToListAsync();

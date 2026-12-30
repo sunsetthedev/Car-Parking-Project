@@ -68,6 +68,40 @@
 
         <div class="mpu-field">
 
+            <label>Customer account</label>
+
+            <label class="mpu-choice">
+                <input asp-for="CreateNewCustomer"
+                       type="radio"
+                       value="false"
+                       checked />
+                Existing customer
+            </label>
+
+            <label class="mpu-choice">
+                <input asp-for="CreateNewCustomer"
+                       type="radio"
+                       value="true" />
+                Create new customer
+            </label>
+
+        </div>
+
+        <div class="mpu-field"
+             id="mpuExistingCustomerField">
+
+        <div class="mpu-field">
+            <label asp-for="ExistingCustomerId">Customer <span class="mpu-required">*</span></label>
+            <select asp-for="ExistingCustomerId"
+                    asp-items="ViewBag.Customers"
+                    class="mpu-select"
+                    required>
+                <option value="">Select customer</option>
+            </select>
+        </div>
+
+        <div class="mpu-field">
+
             <label asp-for="VehicleId">
 
                 Vehicle Plate Number
@@ -87,6 +121,62 @@
             <span asp-validation-for="VehicleId"
                   class="mpu-validation">
             </span>
+
+        </div>
+
+        </div>
+
+        <div id="mpuNewCustomerFields"
+             hidden>
+
+            <div class="mpu-field">
+                <label asp-for="NewCustomerName">Customer name <span class="mpu-required">*</span></label>
+                <input asp-for="NewCustomerName" class="mpu-select" placeholder="Supermarket or customer name" />
+                <span asp-validation-for="NewCustomerName" class="mpu-validation"></span>
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewCustomerPhoneNumber">Phone number <span class="mpu-required">*</span></label>
+                <input asp-for="NewCustomerPhoneNumber" class="mpu-select" placeholder="Phone number" />
+                <span asp-validation-for="NewCustomerPhoneNumber" class="mpu-validation"></span>
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewCustomerEmail">Email</label>
+                <input asp-for="NewCustomerEmail" class="mpu-select" placeholder="Email address" />
+                <span asp-validation-for="NewCustomerEmail" class="mpu-validation"></span>
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewCustomerAddress">Address</label>
+                <input asp-for="NewCustomerAddress" class="mpu-select" placeholder="Address" />
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewVehiclePlateNumber">Vehicle plate number <span class="mpu-required">*</span></label>
+                <input asp-for="NewVehiclePlateNumber" class="mpu-select" placeholder="Example: 9A-1234" />
+                <span asp-validation-for="NewVehiclePlateNumber" class="mpu-validation"></span>
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewVehicleType">Vehicle type</label>
+                <input asp-for="NewVehicleType" class="mpu-select" placeholder="Car, SUV, truck..." />
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewVehicleBrand">Brand</label>
+                <input asp-for="NewVehicleBrand" class="mpu-select" placeholder="Toyota, Honda..." />
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewVehicleModel">Model</label>
+                <input asp-for="NewVehicleModel" class="mpu-select" placeholder="Model" />
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="NewVehicleColor">Color</label>
+                <input asp-for="NewVehicleColor" class="mpu-select" placeholder="Color" />
+            </div>
 
         </div>
 
@@ -153,6 +243,30 @@
 
                 No owned parking spots available.
 
+            </div>
+
+            <div class="mpu-field">
+                <label asp-for="PaymentMethodId">
+                    Payment Method
+                    <span class="mpu-required">*</span>
+                </label>
+                <select asp-for="PaymentMethodId"
+                        asp-items="ViewBag.PaymentMethods"
+                        class="mpu-select"
+                        required>
+                    <option value="">Select payment method</option>
+                </select>
+                <span asp-validation-for="PaymentMethodId" class="mpu-validation"></span>
+            </div>
+
+            <div class="mpu-field">
+                <label class="mpu-choice">
+                    <input asp-for="ActivateImmediately" type="checkbox" />
+                    Activate immediately after collecting cash
+                </label>
+                <small class="mpu-help">
+                    Creates the membership payment and activates the plan during checkout.
+                </small>
             </div>
 
         </div>
