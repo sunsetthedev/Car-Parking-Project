@@ -231,19 +231,35 @@ public class ParkingFloorService : IParkingFloorService
             return "Cannot delete a floor with parked cars.";
         }
 
-        bool hasZones = await _context.ParkingZones
-            .AnyAsync(zoneItem =>
+        var now = DateTime.UtcNow;
+        var zones = await _context.ParkingZones
+            .IgnoreQueryFilters()
+            .Where(zoneItem =>
                 zoneItem.ParkingFloorId == id &&
-                zoneItem.DeletedAt == null);
-
-        if (hasZones)
+                zoneItem.DeletedAt == null)
+            .ToListAsync();
+        var zoneIds = zones.Select(zone => zone.ParkingZoneId).ToList();
+        var spots = await _context.ParkingSpots
+            .IgnoreQueryFilters()
+            .Where(spotItem =>
+                zoneIds.Contains(spotItem.ParkingZoneId) &&
+                spotItem.DeletedAt == null)
+            .ToListAsync();
+        foreach (var spot in spots)
         {
-            return "Cannot delete a floor with existing zones.";
+            spot.IsAvailableForUse = false;
+            spot.DeletedAt = now;
+            spot.UpdatedAt = now;
         }
-
+        foreach (var zone in zones)
+        {
+            zone.IsActive = false;
+            zone.DeletedAt = now;
+            zone.UpdatedAt = now;
+        }
         floor.IsActive = false;
-        floor.DeletedAt = DateTime.UtcNow;
-        floor.UpdatedAt = DateTime.UtcNow;
+        floor.DeletedAt = now;
+        floor.UpdatedAt = now;
 
         return await SaveChangesSafelyAsync();
     }

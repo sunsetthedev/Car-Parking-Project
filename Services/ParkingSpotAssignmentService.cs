@@ -81,7 +81,6 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
                   AND ps.SpotStatus = N'Available'
                   AND pz.IsActive = 1 AND pz.DeletedAt IS NULL
                   AND pf.IsActive = 1 AND pf.DeletedAt IS NULL
-                  AND (pz.ZoneName LIKE N'%Walk-in%' OR pz.ZoneName LIKE N'%Walkin%' OR pz.ZoneName LIKE N'%Walk In%')
                 ORDER BY ps.SpotNumber
                 """).ToListAsync();
         }
@@ -115,9 +114,6 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
                   AND ps.SpotStatus = N'Available'
                   AND pz.IsActive = 1 AND pz.DeletedAt IS NULL
                   AND pf.IsActive = 1 AND pf.DeletedAt IS NULL
-                  AND pz.ZoneName NOT LIKE N'%Walk-in%'
-                  AND pz.ZoneName NOT LIKE N'%Walkin%'
-                  AND pz.ZoneName NOT LIKE N'%Walk In%'
                 ORDER BY ps.SpotNumber
                 """).ToListAsync();
         }
@@ -132,9 +128,6 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
               AND ps.SpotStatus = N'Available'
               AND pz.IsActive = 1 AND pz.DeletedAt IS NULL
               AND pf.IsActive = 1 AND pf.DeletedAt IS NULL
-              AND pz.ZoneName NOT LIKE N'%Walk-in%'
-              AND pz.ZoneName NOT LIKE N'%Walkin%'
-              AND pz.ZoneName NOT LIKE N'%Walk In%'
             ORDER BY ps.SpotNumber
             """).ToListAsync();
     }
@@ -145,12 +138,12 @@ public class ParkingSpotAssignmentService : IParkingSpotAssignmentService
         bool isWalkIn)
     {
         var walkInClause = isWalkIn
-            ? "ps.SpotType = 1 AND (pz.ZoneName LIKE N'%Walk-in%' OR pz.ZoneName LIKE N'%Walkin%' OR pz.ZoneName LIKE N'%Walk In%')"
+            ? "ps.SpotType = 1"
             : membershipType == 3
                 ? "ps.ParkingSpotId = @reservedSpotId AND ps.SpotType = 3"
                 : membershipType == 2
-                    ? "ps.SpotType = 2 AND pz.ZoneName NOT LIKE N'%Walk-in%' AND pz.ZoneName NOT LIKE N'%Walkin%' AND pz.ZoneName NOT LIKE N'%Walk In%'"
-                    : "ps.SpotType = 1 AND pz.ZoneName NOT LIKE N'%Walk-in%' AND pz.ZoneName NOT LIKE N'%Walkin%' AND pz.ZoneName NOT LIKE N'%Walk In%'";
+                    ? "ps.SpotType = 2"
+                    : "ps.SpotType = 1";
 
         if (membershipType == 3 && !reservedParkingSpotId.HasValue)
             return [];

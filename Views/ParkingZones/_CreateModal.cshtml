@@ -102,6 +102,39 @@
                     New zones are active by default.
 
                 </div>
+                <div class="m3-form-group">
+                    <label for="createZoneCount" class="m3-label">Number of zones</label>
+                    <input type="number"
+                           name="ZoneCount"
+                           id="createZoneCount"
+                           class="m3-input"
+                           value="1"
+                           min="1"
+                           max="26"
+                           required />
+                </div>
+                <div class="m3-form-group">
+                    <label for="createZoneSpots" class="m3-label">Slots in each zone</label>
+                    <input type="number"
+                           name="SpotsPerZone"
+                           id="createZoneSpots"
+                           class="m3-input"
+                           value="20"
+                           min="1"
+                           max="1000"
+                           required />
+                </div>
+                <div class="m3-form-group">
+                    <label for="createZoneSpotType" class="m3-label">Slot type</label>
+                    <select name="SpotType"
+                            id="createZoneSpotType"
+                            class="m3-select"
+                            required>
+                        <option value="1">Walk-in</option>
+                        <option value="2">VIP</option>
+                        <option value="3">Owned</option>
+                    </select>
+                </div>
 
             </div>
 

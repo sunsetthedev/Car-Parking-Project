@@ -121,25 +121,53 @@ public class ParkingZoneService : IParkingZoneService
             return "Please select an active parking floor.";
         }
 
-        // Check duplicate zone name
-        bool isDuplicate = await IsDuplicateNameAsync(zoneName, model.ParkingFloorId);
+        if (model.ZoneCount < 1 || model.ZoneCount > 26)
+            return "Create between 1 and 26 zones.";
+        if (model.SpotsPerZone < 1 || model.SpotsPerZone > 1000)
+            return "Each zone must have between 1 and 1,000 spots.";
+        if ((long)model.ZoneCount * model.SpotsPerZone > 1000)
+            return "Create no more than 1000 parking spots at a time.";
+        if (model.SpotType < 1 || model.SpotType > 3)
+            return "Invalid spot type.";
 
-        if (isDuplicate)
+        var now = DateTime.UtcNow;
+        var zones = new List<ParkingZone>(model.ZoneCount);
+        for (var zoneIndex = 0; zoneIndex < model.ZoneCount; zoneIndex++)
         {
-            return "Zone name already exists on this floor.";
+            var generatedName = model.ZoneCount == 1
+                ? zoneName
+                : $"{zoneName} {ToLetters(zoneIndex)}";
+            if (generatedName.Length > 50)
+                return "Zone name is too long for the generated zone names.";
+            if (await IsDuplicateNameAsync(generatedName, model.ParkingFloorId))
+                return $"Zone name '{generatedName}' already exists on this floor.";
+
+            var zone = new ParkingZone
+            {
+                ParkingFloorId = model.ParkingFloorId,
+                ZoneName = generatedName,
+                Description = null,
+                IsActive = true,
+                CreatedAt = now
+            };
+
+            for (var spotIndex = 1; spotIndex <= model.SpotsPerZone; spotIndex++)
+            {
+                var spotNumber = $"{ToLetters(zoneIndex)}-{spotIndex:D3}";
+                zone.ParkingSpots.Add(new ParkingSpot
+                {
+                    ParkingZone = zone,
+                    SpotNumber = spotNumber,
+                    SpotType = (byte)model.SpotType,
+                    SpotStatus = AvailableStatus,
+                    IsAvailableForUse = true,
+                    CreatedAt = now
+                });
+            }
+            zones.Add(zone);
         }
 
-        // Create parking zone
-        var zone = new ParkingZone
-        {
-            ParkingFloorId = model.ParkingFloorId,
-            ZoneName = zoneName,
-            Description = null,
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        _context.ParkingZones.Add(zone);
+        _context.ParkingZones.AddRange(zones);
 
         return await SaveChangesSafelyAsync();
     }
@@ -287,21 +315,23 @@ public class ParkingZoneService : IParkingZoneService
             return "Cannot delete a zone with parked cars.";
         }
 
-        // Check existing parking spots
-        bool hasSpots = await _context.ParkingSpots
-            .AnyAsync(spotItem =>
+        var now = DateTime.UtcNow;
+        var spots = await _context.ParkingSpots
+            .IgnoreQueryFilters()
+            .Where(spotItem =>
                 spotItem.ParkingZoneId == id &&
-                spotItem.DeletedAt == null);
-
-        if (hasSpots)
+                spotItem.DeletedAt == null)
+            .ToListAsync();
+        foreach (var spot in spots)
         {
-            return "Cannot delete a zone with parking spots.";
+            spot.IsAvailableForUse = false;
+            spot.DeletedAt = now;
+            spot.UpdatedAt = now;
         }
 
-        // Soft delete
         zone.IsActive = false;
-        zone.DeletedAt = DateTime.UtcNow;
-        zone.UpdatedAt = DateTime.UtcNow;
+        zone.DeletedAt = now;
+        zone.UpdatedAt = now;
 
         return await SaveChangesSafelyAsync();
     }
@@ -329,6 +359,17 @@ public class ParkingZoneService : IParkingZoneService
             zoneItem.ZoneName == zoneName &&
             zoneItem.ParkingFloorId == floorId &&
             (!excludeId.HasValue || zoneItem.ParkingZoneId != excludeId.Value));
+    }
+
+    private static string ToLetters(int value)
+    {
+        var letters = string.Empty;
+        do
+        {
+            letters = (char)('A' + value % 26) + letters;
+            value = value / 26 - 1;
+        } while (value >= 0);
+        return letters;
     }
 
     // Note by Thiha: Return a friendly error when a database write fails.

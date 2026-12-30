@@ -1,6 +1,10 @@
 @model Car_Parking_Project.ViewModels.VehicleEntryViewModel
 @{ ViewData["Title"] = "Vehicle entry checking"; }
 
+<link rel="stylesheet"
+      href="~/css/parking-spot-modal.css"
+      asp-append-version="true" />
+
 <div class="operations-page entry-workspace">
     <div class="operations-header">
         <div>
@@ -65,14 +69,66 @@
                                     <option value="">No driver selected</option>
                                 </select>
                             </div>
-                            <div>
-                                <label asp-for="ParkingSpotId">Parking spot</label>
-                                <select asp-for="ParkingSpotId" asp-items="Model.AvailableSpots">
-                                    <option value="">Automatic assignment</option>
-                                </select>
-                            </div>
+                            <input asp-for="ParkingSpotId" type="hidden" id="selectedEntrySpot" />
                         </div>
-                        <span class="operation-help">@Model.AvailableSpots.Count() compatible spot(s) currently available.</span>
+                        <div class="entry-floor-picker">
+                            <div class="entry-floor-heading">
+                                <div><h3>Choose a parking floor</h3><p>Select a floor, then choose a green available slot.</p></div>
+                                <span class="entry-spot-count">@Model.SpotAvailability.Count(item => item.IsAvailable) available</span>
+                            </div>
+                            @{
+                                var entryFloors = Model.SpotAvailability
+                                    .GroupBy(item => item.FloorName)
+                                    .OrderBy(group => group.Key);
+                            }
+                            @if (entryFloors.Any())
+                            {
+                                <div class="entry-floor-tabs" role="tablist" aria-label="Parking floors">
+                                    @foreach (var floor in entryFloors)
+                                    {
+                                        <button type="button"
+                                                class="entry-floor-tab"
+                                                data-entry-floor="@floor.Key">
+                                            @floor.Key
+                                            <span>@floor.Count(item => item.IsAvailable) free</span>
+                                        </button>
+                                    }
+                                </div>
+                                <div class="entry-slot-matrix">
+                                    @foreach (var floor in entryFloors)
+                                    {
+                                        <section class="entry-floor-grid" data-entry-floor-panel="@floor.Key">
+                                            @foreach (var zone in floor.GroupBy(item => item.ZoneName).OrderBy(group => group.Key))
+                                            {
+                                                <div class="entry-zone">
+                                                    <div class="entry-zone-heading">
+                                                        <strong>@zone.Key</strong>
+                                                        <span>@floor.Key</span>
+                                                    </div>
+                                                    <div class="entry-slot-grid">
+                                                        @foreach (var spot in zone.OrderBy(item => item.SpotNumber))
+                                                        {
+                                                            <button type="button"
+                                                                    class="entry-slot @(spot.IsAvailable ? "entry-slot-available" : "entry-slot-unavailable")"
+                                                                    data-entry-slot="@spot.ParkingSpotId"
+                                                                    disabled="@(!spot.IsAvailable)"
+                                                                    title="@spot.SpotNumber - @(spot.IsAvailable ? "Available" : spot.SpotStatus)">
+                                                                <strong>@spot.SpotNumber</strong>
+                                                                <span>@(spot.IsAvailable ? "Available" : spot.SpotStatus)</span>
+                                                            </button>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+                                        </section>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="operation-notice operation-notice-warning">No compatible parking spots are configured for this vehicle category.</div>
+                            }
+                        </div>
                         <button type="submit" class="operation-primary-button">Confirm entry and allocate spot</button>
                     </form>
                 </div>
@@ -92,4 +148,29 @@
         </aside>
     </div>
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const tabs = Array.from(document.querySelectorAll('[data-entry-floor]'));
+            const panels = Array.from(document.querySelectorAll('[data-entry-floor-panel]'));
+            const slots = Array.from(document.querySelectorAll('[data-entry-slot]'));
+            const selectedSpot = document.getElementById('selectedEntrySpot');
+            if (!tabs.length) return;
+
+            const showFloor = (floor) => {
+                tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.entryFloor === floor));
+                panels.forEach(panel => panel.hidden = panel.dataset.entryFloorPanel !== floor);
+            };
+
+            tabs.forEach(tab => tab.addEventListener('click', () => showFloor(tab.dataset.entryFloor)));
+            slots.forEach(slot => slot.addEventListener('click', () => {
+                slots.forEach(item => item.classList.remove('selected'));
+                slot.classList.add('selected');
+                if (selectedSpot) selectedSpot.value = slot.dataset.entrySlot;
+            }));
+
+            showFloor(tabs[0].dataset.entryFloor);
+        })();
+    </script>
+}
